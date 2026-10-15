@@ -9,6 +9,29 @@ No generalnie robimy projekt co tu dużo mówić
 
 ## Project structure
 ```text
+├── README.md
+├── data
+│   ├── POLstmfout.csv
+│   ├── STMFNote.pdf
+│   └── STMFmetadata.pdf
+├── notes
+│   └── metody_odpornej_estymacji_w_danych_energetycznych.md
+├── requirements.txt
+└── scr
+    ├── EDA.ipynb
+    ├── app
+    │   ├── config.py
+    │   └── main.py
+    ├── automated_analysis
+    │   └── analyzer.py
+    ├── estim_methods
+    │   ├── baselines.py
+    │   └── custom.py
+    └── preprocessing
+        └── unify_timeaxis.py
+
+OLD:
+
 engineering_project/
 ├── data
 │   └── POLstmfout.csv

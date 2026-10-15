@@ -183,5 +183,10 @@ cython_debug/
 # Claude Code
 .claude/
 
+#Continue
+.continue/
+
 # Dane
 *.csv
+
+

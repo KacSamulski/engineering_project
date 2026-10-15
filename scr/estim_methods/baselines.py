@@ -4,7 +4,7 @@ import pywt
 from scipy.optimize import curve_fit
 
 # ========================================================================
-# TODO:KIEDY DODAJESZ JAKĄŚ METODĘ UŻYJ @register_method('nazwa metody')
+# NOTE:KIEDY DODAJESZ JAKĄŚ METODĘ UŻYJ @register_method('nazwa metody')
 # Dzięki temu automatycznie mamy spis tego co jest napisane 
 # co przyda się do automatycznej analizy
 # ========================================================================
