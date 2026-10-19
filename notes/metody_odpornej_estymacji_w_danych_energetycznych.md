@@ -14,7 +14,7 @@ Zanim przystąpi się do estymacji trendu, konieczne jest zidentyfikowanie i zne
 Metoda bazowa (benchmark). Oznacza brak jakiejkolwiek ingerencji w surowe dane. Szereg po "przefiltrowaniu" jest identyczny z szeregiem wejściowym.
 $$ P_t^{ORG} = P_t $$
 
-### VPT1 (Variable Price Threshold)
+### VPT1 (Variable Price Threshold) Filip
 Metoda oparta na zmiennym, lokalnym progu cenowym (ang. *Variable Price Threshold*). Analizuje ona otoczenie każdego punktu danych w przesuwnym oknie o stałej szerokości $W$.
 
 Dla każdej chwili $t$ obliczana jest lokalna średnia arytmetyczna $\mu_t$ oraz lokalne odchylenie standardowe $\sigma_t$ na podstawie okna danych:
@@ -54,7 +54,7 @@ $$
 
 ## 2. Estymacja Krótkoterminowej Sezonowości
 
-### RSC (Robust Seasonal Component)
+### RSC (Robust Seasonal Component) Kacper
 Odporny komponent sezonowy, stosowany zazwyczaj do wyodrębniania profilu dni tygodnia (ang. *Short-Term Seasonal Component* - STSC). Klasyczne metody używają średniej arytmetycznej dla danego dnia tygodnia, co jest bardzo wrażliwe na nieprzefiltrowane skoki cen (nawet jeden ogromny skok w poniedziałek zawyża średnią dla wszystkich poniedziałków).
 
 Metoda RSC wykorzystuje **medianę** – miarę statystyczną wysoce odporną na wartości skrajne (jej punkt załamania, ang. *breakdown point*, wynosi 50%).
@@ -69,7 +69,7 @@ gdzie $M$ to liczba tygodni w analizowanym zbiorze danych. Wartości $s_k$ są n
 
 Komponent LTSC (ang. *Long-Term Seasonal Component*) ma za zadanie uchwycić wolnozmienne tendencje makroekonomiczne (trend) oraz cykl roczny (zima/lato), ignorując wahania dzienne i tygodniowe.
 
-### Wavelet LTSC (Dekompozycja Falkowa)
+### Wavelet LTSC (Dekompozycja Falkowa) Szymon
 Metoda ta opiera się na Dyskretnej Transformacie Falkowej (ang. *Discrete Wavelet Transform* - DWT). Sygnał cenowy $P_t$ jest dekomponowany na ortogonalne komponenty o różnych częstotliwościach za pomocą wybranej falki matki (np. Daubechies - db4).
 
 Sygnał można zapisać jako sumę aproksymacji na poziomie $J$ (niskie częstotliwości) oraz detali z poziomów od $1$ do $J$ (wysokie częstotliwości):
@@ -79,7 +79,7 @@ Aby wyznaczyć gładki, długoterminowy trend $LTSC$, odrzuca się wszystkie det
 $$ LTSC_t^{Wavelet} = A_J(t) $$
 Metoda ta jest z natury nieparametryczna i bardzo elastycznie dopasowuje się do nieliniowych zmian trendu.
 
-### sin-EWMA LTSC
+### sin-EWMA LTSC   Maks
 Jest to metoda parametryczno-stochastyczna, która modeluje trend długoterminowy jako sumę dwóch komponentów: deterministycznej sezonowości rocznej oraz stochastycznego trendu makroekonomicznego.
 
 **Krok 1: Sezonowość roczna (sin)**
