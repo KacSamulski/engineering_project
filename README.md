@@ -9,22 +9,28 @@ No generalnie robimy projekt co tu dużo mówić
 
 ## Project structure
 ```text
-engineering_project/
-├── data
-│   └── POLstmfout.csv
-├── notes    #folder na notatki dla nas dla ułatwienia komunikacji
-│   └── metody_odpornej_estymacji_w_danych_energetycznych.md
-        #wgenerowane żebyśmy mogli sobie podpatrzyć co jest w baseline'owych sposobach
 ├── README.md
+├── data
+│   ├── POLstmfout.csv
+│   ├── STMFNote.pdf
+│   └── STMFmetadata.pdf
+├── notebooks
+│   └── EDA.ipynb
+├── notes
+│   └── metody_odpornej_estymacji_w_danych_energetycznych.md
 ├── requirements.txt
 └── scr
-    ├── automated_analysis  #będzie klasa odpowiedzialna za automatyczne analizy
+    ├── app
+    │   ├── config.py
+    │   └── main.py
+    ├── automated_analysis
     │   └── analyzer.py
-    ├── EDA.ipynb #notatnik do analizy danych. Proponuję żeby każdy miał swój na branchu
     ├── estim_methods
-    │   └── baselines.py        #podstawowe metody podpatrzone z prezki
+    │   ├── baselines.py
+    │   └── custom.py
     └── preprocessing
-        └── unify_timeaxis.py       #metoda do robienia jakiejś sensownej osi czasowej
+        └── unify_timeaxis.py
+
 ```
 ## Installation
 
@@ -34,7 +40,7 @@ Tworzenie wirtualnego środowiska
 
 Aktywacja wirtualnego środowiska
 
-`source/.venv/bin/activate`
+`source .venv/bin/activate`
 
 lub na windows:
 
@@ -43,3 +49,7 @@ lub na windows:
 Instalacja pakietów
 
 `pip install -r requirements.txt`
+
+Instalacja projektu w trybie edytowalnym (dzięki temu `import scr...` działa z każdego katalogu, także w notebookach)
+
+`pip install -e .`
