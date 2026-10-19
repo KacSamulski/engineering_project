@@ -6,13 +6,13 @@ from streamlit_dynamic_filters import DynamicFilters
 from config import string_data, int_data, float_data, remaining_int_data
 from estim_methods.baselines import BASELINE_ESTIMATION_METHODS
 from estim_methods.custom import CUSTOM_ESTIMATION_METHODS
+from automated_analysis.analyzer import Analyzer
 
 #region ======= streamlit config ========
-
 st.set_page_config(layout="wide")
 
 col1, col2 = st.columns([1,3])
-
+#endregion
 
 with col1:
 
@@ -26,6 +26,9 @@ with col1:
     expander = st.expander(label='Informacje o danych')
 
     df = load_data()
+    #region ======= analysis engine =========
+    analyzer = Analyzer(df = df)
+
 
     expander.write(df.describe())
     expander.text('Tu napisać coś ładnego o strukturze danych.')
@@ -64,3 +67,10 @@ with col1:
         st.write(f"Wybrane metody podstawowe:  {baseline_methods}")
         st.write(f"Wybrane metody własne:   {custom_methods}")
 #endregion
+
+with col2:
+    st.subheader('Plots')
+
+    fig = analyzer.generate_plot(age_groups=age_groups, all_methods=all_methods)
+    
+    st.plotly_chart(fig, use_container_width=True)
