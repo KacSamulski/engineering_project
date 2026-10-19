@@ -44,7 +44,7 @@ with st.sidebar:
     
     age_groups = st.multiselect(label="Grupa wiekowa",
                                    options = filters['Grupa wiekowa'],
-                                   default=filters['Grupa wiekowa'])
+                                   default="Total.1")
 
     baseline_methods = st.multiselect(label="Metody podstawowe",
                                          options = filters['Metody podstawowe'],
@@ -69,8 +69,8 @@ with col1:
 #endregion
 
 with col2:
-    st.subheader('Plots')
+    st.subheader('Wykresy')
 
     fig = analyzer.generate_plot(age_groups=age_groups, all_methods=all_methods)
     
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')
