@@ -34,7 +34,7 @@ P_t, & \text{w przeciwnym wypadku}
 \end{cases} 
 $$
 
-### RFD (Recursive Filter on Differences) Albert
+### RFD (Recursive Filter on Differences)
 Filtr rekursywny oparty na różnicach (przyrostach) cen. Rynki energii charakteryzują się tym, że skoki są często jednodniowe (cena gwałtownie rośnie, a następnego dnia spada do normalnego poziomu). RFD analizuje logarytmiczne lub absolutne zwroty cenowe:
 $$ \Delta P_t = P_t - P_{t-1} $$
 
@@ -50,6 +50,18 @@ P_t, & \text{w przeciwnym wypadku}
 \end{cases} 
 $$
 
+### LASSO-DFM (Lasso w modelu czynnikowym) Albert
+Metoda Chou, Yen, Yen (2020), opisana w przeglądzie Peña i Yohai (2026), sekcja 2.3.2. W odróżnieniu od filtrów powyżej działa jednocześnie na wielu szeregach. U nas to $m = 10$ szeregów tygodniowych log-współczynników zgonów: 5 grup wieku (0–14, 15–64, 65–74, 75–84, 85+) osobno dla mężczyzn i kobiet. Tworzą one macierz $X$ o wymiarach $T \times m$ (kolumny scentrowane).
+ 
+Dane rozkłada się na wspólny trend, rzadką macierz outlierów $J$ i szum:
+$$ X = FP' + J + N $$
+gdzie $F$ to czynniki (wspólny trend), a $P$ to ładunki (wrażliwość każdego szeregu na trend). Dla jednego czynnika jest to model Lee–Cartera. Parametry wyznacza się z zadania lasso:
+$$ \min_{F,P,J} \|X - FP' - J\|_F^2 + \delta\|J\|_1, \qquad F'F/T = I_r $$
+ 
+Algorytm startuje od $J^{(0)} = 0$ i naprzemiennie: (1) szacuje $F$ i $P$ metodą PCA na danych $X - J$, (2) aktualizuje outliery miękkim progowaniem reszt $L = X - FP'$:
+$$ J_{it} = \operatorname{sign}(L_{it})\big(|L_{it}| - \delta/2\big)_+ , \qquad \delta = \hat\sigma\sqrt{8\ln T} $$
+gdzie $\hat\sigma$ to średnie odchylenie standardowe reszt z PCA. Oczyszczone dane to $X - J$.
+ 
 ---
 
 ## 2. Estymacja Krótkoterminowej Sezonowości
