@@ -14,7 +14,6 @@ No generalnie robimy projekt co tu dużo mówić
 │   ├── POLstmfout.csv
 │   ├── STMFNote.pdf
 │   └── STMFmetadata.pdf
-├── notes   #folder na notatki dla nas dla ułatwienia komunikacji
 ├── notebooks
 │   └── EDA.ipynb
 ├── notes
