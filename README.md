@@ -14,11 +14,12 @@ No generalnie robimy projekt co tu dużo mówić
 │   ├── POLstmfout.csv
 │   ├── STMFNote.pdf
 │   └── STMFmetadata.pdf
-├── notes
+├── notes   #folder na notatki dla nas dla ułatwienia komunikacji
 │   └── metody_odpornej_estymacji_w_danych_energetycznych.md
+        #wgenerowane żebyśmy mogli sobie podpatrzyć co jest w baseline'owych sposobach
 ├── requirements.txt
 └── scr
-    ├── EDA.ipynb
+    ├── EDA.ipynb   
     ├── app
     │   ├── config.py
     │   └── main.py
@@ -29,25 +30,6 @@ No generalnie robimy projekt co tu dużo mówić
     │   └── custom.py
     └── preprocessing
         └── unify_timeaxis.py
-
-OLD:
-
-engineering_project/
-├── data
-│   └── POLstmfout.csv
-├── notes    #folder na notatki dla nas dla ułatwienia komunikacji
-│   └── metody_odpornej_estymacji_w_danych_energetycznych.md
-        #wgenerowane żebyśmy mogli sobie podpatrzyć co jest w baseline'owych sposobach
-├── README.md
-├── requirements.txt
-└── scr
-    ├── automated_analysis  #będzie klasa odpowiedzialna za automatyczne analizy
-    │   └── analyzer.py
-    ├── EDA.ipynb #notatnik do analizy danych. Proponuję żeby każdy miał swój na branchu
-    ├── estim_methods
-    │   └── baselines.py        #podstawowe metody podpatrzone z prezki
-    └── preprocessing
-        └── unify_timeaxis.py       #metoda do robienia jakiejś sensownej osi czasowej
 ```
 ## Installation
 
@@ -66,3 +48,7 @@ lub na windows:
 Instalacja pakietów
 
 `pip install -r requirements.txt`
+
+Uruchomienie aplikacji
+
+`PYTHONPATH=./scr streamlit run scr/app/main.py`
