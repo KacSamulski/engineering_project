@@ -3,7 +3,6 @@ import pandas as pd
 import numpy as np
 
 from streamlit_dynamic_filters import DynamicFilters
-from config import string_data, int_data, float_data, remaining_int_data
 from estim_methods.baselines import BASELINE_ESTIMATION_METHODS
 from estim_methods.custom import CUSTOM_ESTIMATION_METHODS
 from automated_analysis.analyzer import Analyzer
