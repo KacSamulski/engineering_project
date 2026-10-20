@@ -7,6 +7,8 @@ from config import string_data, int_data, float_data, remaining_int_data
 from estim_methods.baselines import BASELINE_ESTIMATION_METHODS
 from estim_methods.custom import CUSTOM_ESTIMATION_METHODS
 from automated_analysis.analyzer import Analyzer
+from scr.app.config import string_data, int_data, float_data, remaining_int_data
+from scr.paths import STMF_CSV
 
 #region ======= streamlit config ========
 st.set_page_config(layout="wide")

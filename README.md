@@ -15,6 +15,9 @@ No generalnie robimy projekt co tu dużo mówić
 │   ├── STMFNote.pdf
 │   └── STMFmetadata.pdf
 ├── notes   #folder na notatki dla nas dla ułatwienia komunikacji
+├── notebooks
+│   └── EDA.ipynb
+├── notes
 │   └── metody_odpornej_estymacji_w_danych_energetycznych.md
         #wgenerowane żebyśmy mogli sobie podpatrzyć co jest w baseline'owych sposobach
 ├── requirements.txt
@@ -39,7 +42,7 @@ Tworzenie wirtualnego środowiska
 
 Aktywacja wirtualnego środowiska
 
-`source/.venv/bin/activate`
+`source .venv/bin/activate`
 
 lub na windows:
 
@@ -48,6 +51,10 @@ lub na windows:
 Instalacja pakietów
 
 `pip install -r requirements.txt`
+
+Instalacja projektu w trybie edytowalnym (dzięki temu `import scr...` działa z każdego katalogu, także w notebookach)
+
+`pip install -e .`
 
 Uruchomienie aplikacji
 
