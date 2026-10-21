@@ -18,8 +18,10 @@ No generalnie robimy projekt co tu dużo mówić
 │   └── EDA.ipynb
 ├── notes
 │   └── metody_odpornej_estymacji_w_danych_energetycznych.md
+        #wgenerowane żebyśmy mogli sobie podpatrzyć co jest w baseline'owych sposobach
 ├── requirements.txt
 └── scr
+    ├── EDA.ipynb   
     ├── app
     │   ├── config.py
     │   └── main.py
@@ -30,7 +32,6 @@ No generalnie robimy projekt co tu dużo mówić
     │   └── custom.py
     └── preprocessing
         └── unify_timeaxis.py
-
 ```
 ## Installation
 
@@ -53,3 +54,7 @@ Instalacja pakietów
 Instalacja projektu w trybie edytowalnym (dzięki temu `import scr...` działa z każdego katalogu, także w notebookach)
 
 `pip install -e .`
+
+Uruchomienie aplikacji
+
+`PYTHONPATH=./scr streamlit run scr/app/main.py`
