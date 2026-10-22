@@ -34,7 +34,7 @@ P_t, & \text{w przeciwnym wypadku}
 \end{cases} 
 $$
 
-### RFD (Recursive Filter on Differences)
+### RFD (Recursive Filter on Differences) Filip
 Filtr rekursywny oparty na różnicach (przyrostach) cen. Rynki energii charakteryzują się tym, że skoki są często jednodniowe (cena gwałtownie rośnie, a następnego dnia spada do normalnego poziomu). RFD analizuje logarytmiczne lub absolutne zwroty cenowe:
 $$ \Delta P_t = P_t - P_{t-1} $$
 
