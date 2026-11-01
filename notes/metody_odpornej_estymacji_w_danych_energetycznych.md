@@ -98,6 +98,7 @@ Jest to metoda parametryczno-stochastyczna, która modeluje trend długoterminow
 Zakładamy, że cykl roczny można opisać funkcją trygonometryczną. Dopasowujemy do danych metodą najmniejszych kwadratów (NLS) funkcję sinusoidalną:
 $$ S_t = A \sin \left( \frac{2\pi t}{365.25} + \phi \right) + C $$
 gdzie $A$ to amplituda, $\phi$ to przesunięcie fazowe, a $C$ to stała bazowa.
+* dla naszych danych inaczej zdefiniujemy sezonowość
 
 **Krok 2: Trend stochastyczny (EWMA)**
 Odejmujemy dopasowany cykl roczny od cen (lub przefiltrowanych cen), uzyskując reszty:
