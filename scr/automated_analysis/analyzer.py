@@ -13,6 +13,10 @@ SEX_LABELS = {'b': 'obie płcie', 'm': 'mężczyźni', 'f': 'kobiety'}
 EXCESS_POS_COLORS = ('rgb(214,39,40)', 'rgba(214,39,40,0.6)')
 EXCESS_NEG_COLORS = ('rgb(31,119,180)', 'rgba(31,119,180,0.6)')
 
+# Dane syntetyczne mają kolumny true_baseline_<grupa> ze znaną linią bazową
+TRUE_BASELINE_PREFIX = 'true_baseline_'
+TRUTH_COLOR = 'rgb(255,230,0)'
+
 
 @dataclass
 class Analyzer:
@@ -94,6 +98,27 @@ class Analyzer:
         """Excess_t = P_t / LTSC_t - 1."""
         P = self._prepare(sex)[col].to_numpy(dtype=float)
         return P / self.estimate(method, col, sex) - 1
+
+    def true_baseline(self, col, sex):
+        """Prawdziwa linia bazowa - tylko dla danych syntetycznych (kolumna true_baseline_<grupa>), inaczej None."""
+        truth_col = TRUE_BASELINE_PREFIX + self.age_label(col)
+        if truth_col not in self.df.columns:
+            return None
+        return self._prepare(sex)[truth_col].to_numpy(dtype=float)
+
+    def true_excess(self, col, sex):
+        """Prawdziwy Excess_t = P_t / prawdziwa linia bazowa - 1 (None dla danych rzeczywistych)."""
+        truth = self.true_baseline(col, sex)
+        if truth is None:
+            return None
+        return self._prepare(sex)[col].to_numpy(dtype=float) / truth - 1
+
+    def baseline_error(self, method, col, sex):
+        """Średni błąd względny linii bazowej metody: mean |LTSC_t / prawdziwa linia bazowa - 1|."""
+        truth = self.true_baseline(col, sex)
+        if truth is None:
+            return None
+        return np.mean(np.abs(self.estimate(method, col, sex) / truth - 1))
     #endregion
 
     #region ======== wygląd ========
@@ -159,9 +184,22 @@ class Analyzer:
                     )
                 )
 
+            truth = self.true_baseline(col, sex)
+            if truth is not None:
+                fig.add_trace(
+                    go.Scatter(
+                        x=x,
+                        y=truth,
+                        name=f"Prawdziwa linia bazowa | {self.age_label(col)}",
+                        line=dict(color=TRUTH_COLOR, width=2.5, dash='dash'),
+                        customdata=weeks,
+                        hovertemplate=hovertemplate,
+                    )
+                )
+
 
         fig.update_layout(
-            title = f'Time Series - 2000-2026 week by week ({SEX_LABELS[sex]})',
+            title = f'Time Series - {df_filtered.Year.min()}-{df_filtered.Year.max()} week by week ({SEX_LABELS[sex]})',
             barmode='stack',
             xaxis_tickangle=-45,
             xaxis_tickformat='d',      # lata bez separatora tysięcy
@@ -187,24 +225,33 @@ class Analyzer:
             raise ValueError('Brak metod do wykresu Excess (ORG jest pomijana)')
 
         excesses = {(m, c): self.excess(m, c, sex) for m, c in panels}
+        # Dla danych syntetycznych - prawdziwy Excess (None dla rzeczywistych)
+        true_excesses = {c: self.true_excess(c, sex) for c in groups}
 
         # Wspólny zakres Y w obrębie grupy wiekowej (różne grupy mają różną zmienność)
         yranges = {}
         for col in groups:
-            values = np.concatenate([excesses[(m, col)] for m in methods])
+            values = np.concatenate([excesses[(m, col)] for m in methods]
+                                    + ([true_excesses[col]] if true_excesses[col] is not None else []))
             lo, hi = np.nanmin(values), np.nanmax(values)
             pad = 0.05 * (hi - lo)
             yranges[col] = [lo - pad, hi + pad]
+
+        def panel_title(method, col):
+            title = f'{self.method_label(method)} | {self.age_label(col)}'
+            error = self.baseline_error(method, col, sex)
+            return title if error is None else f'{title} | błąd linii bazowej: {error:.2%}'
 
         fig = make_subplots(
             rows=len(panels), cols=1,
             shared_xaxes=True,
             vertical_spacing=min(0.25 / len(panels), 0.08),
-            subplot_titles=[f'{self.method_label(m)} | {self.age_label(c)}' for m, c in panels],
+            subplot_titles=[panel_title(m, c) for m, c in panels],
         )
 
         for row, (method, col) in enumerate(panels, start=1):
             excess = excesses[(method, col)]
+            true_excess = true_excesses[col]
 
             # Dwie warstwy przycięte do zera zamiast fill_between(where=...),
             # dzięki czemu przejście przez 0 nie zostawia dziur ani zakładek.
@@ -222,13 +269,35 @@ class Analyzer:
                     row=row, col=1,
                 )
 
+            # Prawdziwy Excess (dane syntetyczne) - linia na wierzchu wypełnień
+            if true_excess is not None:
+                fig.add_trace(
+                    go.Scatter(
+                        x=x, y=true_excess,
+                        # cienka i półprzezroczysta - Excess metody i prawdziwy prawie się
+                        # pokrywają, więc gruba linia całkiem zasłaniałaby wypełnienia
+                        mode='lines', line=dict(width=0.7, color=TRUTH_COLOR), opacity=0.75,
+                        hoverinfo='skip',
+                        showlegend=False,
+                    ),
+                    row=row, col=1,
+                )
+
             # Niewidoczna linia z jedną podpowiedzią na tydzień, w kolorze znaku nadwyżki
+            weeks = df_filtered[['Year', 'Week']].to_numpy()
+            if true_excess is None:
+                customdata = weeks
+                hovertemplate = '%{customdata[0]}, tydz. %{customdata[1]}: %{y:+.1%}<extra></extra>'
+            else:
+                customdata = np.column_stack([weeks, true_excess]).astype(object)
+                hovertemplate = ('%{customdata[0]}, tydz. %{customdata[1]}: %{y:+.1%}'
+                                 ' (prawdziwy: %{customdata[2]:+.1%})<extra></extra>')
             fig.add_trace(
                 go.Scatter(
                     x=x, y=excess,
                     mode='lines', line=dict(width=0, color='rgba(0,0,0,0)'),
-                    customdata=df_filtered[['Year', 'Week']].to_numpy(),
-                    hovertemplate='%{customdata[0]}, tydz. %{customdata[1]}: %{y:+.1%}<extra></extra>',
+                    customdata=customdata,
+                    hovertemplate=hovertemplate,
                     hoverlabel=dict(bgcolor=np.where(excess >= 0, EXCESS_POS_COLORS[0], EXCESS_NEG_COLORS[0]),
                                     font_color='white'),
                     showlegend=False,
