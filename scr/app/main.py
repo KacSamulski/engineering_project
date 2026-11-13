@@ -56,10 +56,12 @@ with st.sidebar:
                        options=list(SEX_LABELS),
                        format_func=SEX_LABELS.get)
 
-    age_groups = st.multiselect(label="Grupa wiekowa",
-                                   options = filters['Grupa wiekowa'],
-                                   default="Total.1",
-                                   format_func=Analyzer.age_label)
+    age_group = st.selectbox(label="Grupa wiekowa",
+                             options = filters['Grupa wiekowa'],
+                             index = filters['Grupa wiekowa'].index("Total.1"),
+                             format_func=Analyzer.age_label)
+    # Analyzer przyjmuje listę grup - przekazujemy jedną
+    age_groups = [age_group]
 
     baseline_methods = st.multiselect(label="Metody podstawowe",
                                          options = filters['Metody podstawowe'],
@@ -75,13 +77,10 @@ with col1:
 
     all_methods = baseline_methods + custom_methods
 
-    if not all_methods and not age_groups:
-        st.write("Nie wybrano żadnych parametrów")
-    else:
-        st.write(f"Wybrana płeć: {SEX_LABELS[sex]}")
-        st.write(f"Wybrane grupy wiekowe: {[Analyzer.age_label(g) for g in age_groups]}")
-        st.write(f"Wybrane metody podstawowe:  {baseline_methods}")
-        st.write(f"Wybrane metody własne:   {custom_methods}")
+    st.write(f"Wybrana płeć: {SEX_LABELS[sex]}")
+    st.write(f"Wybrana grupa wiekowa: {Analyzer.age_label(age_group)}")
+    st.write(f"Wybrane metody podstawowe:  {baseline_methods}")
+    st.write(f"Wybrane metody własne:   {custom_methods}")
 #endregion
 
 with col2:
@@ -93,9 +92,7 @@ with col2:
 
     st.subheader('Excess')
 
-    if not age_groups:
-        st.write("Wybierz co najmniej jedną grupę wiekową, żeby zobaczyć Excess.")
-    elif not analyzer.excess_methods(all_methods):
+    if not analyzer.excess_methods(all_methods):
         st.write("Wybierz co najmniej jedną metodę estymacji (ORG nie ma Excess), żeby zobaczyć Excess.")
     else:
         # Panele - każda metoda osobno, wspólna skala Y w obrębie grupy wiekowej
