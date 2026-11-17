@@ -21,8 +21,9 @@ def register_method(display_name):
 def _mad(x):
     return 1.4826 * np.median(np.abs(x - np.median(x)))
 
+#region ====== Wavelet LTSC ======
 @register_method("Wavelet LTSC - odporna")
-def wavelet_ltsc(data: np.ndarray , levels: int=6, max_iter: int=3, threshold_k: float=3.0):
+def wavelet_ltsc_robust(data: np.ndarray , levels: int=6, max_iter: int=3, threshold_k: float=3.0):
     """
     Odporna wersja algorytmu Wavelet LTSC (à trous) z iteracyjnym usuwaniem outlierów (MAD).
     
@@ -65,4 +66,5 @@ def wavelet_ltsc(data: np.ndarray , levels: int=6, max_iter: int=3, threshold_k:
             break 
             
         signal_clean[outlier_mask] = ltsc[outlier_mask] + median_res
-    return ltsc, signal_clean
+    return ltsc
+#endregion
