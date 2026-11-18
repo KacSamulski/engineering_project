@@ -89,69 +89,101 @@ def sin_ewma_robust(data, p=365.2425 / 7, K=2, tukey_c=4.685, clip=2.5, span=104
     return np.exp(S + T)
 #endregion
 
-#region ===== sin-EWMA (odporny) ======
-# Implementacja: notebooks/sin-ewma.ipynb, wersja nieodporna: baselines.sin_ewma.
-# Różnice względem wersji nieodpornej:
-#   1. S_t dopasowane metodą IRLS z wagami Tukeya - tygodnie z dużymi resztami
-#      (epidemie, COVID) dostają małe albo zerowe wagi,
-#   2. reszty przycięte do mediana ± clip·MAD, zanim trafią do EWMA,
-#   3. EWMA dwustronna (średnia z przebiegu w przód i w tył) - bez opóźnienia,
-#      ale korzysta z przyszłych tygodni, więc nadaje się do analizy wstecznej,
-#      a nie do bieżącego monitoringu.
-
-def _mad(x):
-    return 1.4826 * np.median(np.abs(x - np.median(x)))
-
-
-def _tukey_irls(X, y, c, n_iter=50):
-    """Odporna regresja liniowa: IRLS z wagami Tukeya (bisquare)."""
-    beta = np.linalg.lstsq(X, y, rcond=None)[0]  # start: zwykłe MNK
-    w = np.ones_like(y)
-    for _ in range(n_iter):
-        r = y - X @ beta
-        scale = c * _mad(r)
-        if scale == 0:  # idealne dopasowanie - nie ma czego ważyć
-            break
-        u = r / scale
-        w = np.where(np.abs(u) < 1, (1 - u**2) ** 2, 0.0)  # wagi Tukeya
-        sw = np.sqrt(w)
-        new_beta = np.linalg.lstsq(X * sw[:, None], y * sw, rcond=None)[0]
-        converged = np.allclose(new_beta, beta, atol=1e-8)
-        beta = new_beta
-        if converged:
-            break
-    return beta, w
-
-
-@register_method('sin-EWMA - odporny (Tukey IRLS)', short_name='sin-EWMA odporny', robust=True)
-def sin_ewma_robust(data, p=365.2425 / 7, K=2, tukey_c=4.685, clip=2.5, span=104):
-    """LTSC_t = exp(S_t + T_t) dla tygodniowego szeregu współczynników zgonów P_t.
-
-    tukey_c - mniejsze = agresywniejsze odrzucanie anomalii przy dopasowaniu S_t,
-    clip    - próg przycięcia reszt przed EWMA (w jednostkach MAD),
-    span    - gładkość dryfu T_t (104 ~ 2 lata).
-    """
-    y = np.log(np.asarray(data, dtype=float))
-    t = np.arange(len(y), dtype=float)
-    X = _sin_ewma_design_matrix(t, p, K)
-
-    beta, _ = _tukey_irls(X, y, c=tukey_c)
-    S = X @ beta
-
-    R = y - S
-    center, spread = np.median(R), clip * _mad(R)
-    r = pd.Series(np.clip(R, center - spread, center + spread))
-
-    forward = r.ewm(span=span).mean()
-    backward = r[::-1].ewm(span=span).mean()[::-1]
-    T = ((forward + backward) / 2).to_numpy()
-
-    return np.exp(S + T)
-#endregion
-
 #region ====== Wavelet LTSC ======
-@register_method("Wavelet LTSC - odporna")
+@register_method("Wavelet LTSC - odporna (levels: 6)", short_name="Wavelet LTSC odporny (lev: 6)", robust=True)
 def wavelet_ltsc_robust(data: np.ndarray , levels: int=6, max_iter: int=3, threshold_k: float=3.0):
+    """
+    Odporna wersja algorytmu Wavelet LTSC (à trous) z iteracyjnym usuwaniem outlierów (MAD).
+    
+    Parametry:
+    - signal: 1D tablica NumPy z danymi szeregu czasowego.
+    - levels: poziom dekompozycji (dla danych tygodniowych: 6).
+    - max_iter: liczba iteracji korekty odpornej (zazwyczaj 2-3 w zupełności wystarczą).
+    - threshold_k: mnożnik MAD definiujący próg odcięcia anomalii (domyślnie 3.0).
+    
+    Zwraca:
+    - ltsc_robust: odporny, wygładzony trend długoterminowy.
+    - signal_clean: oczyszczony z wstrząsów sygnał roboczy.
+    """
+
+    h0 = np.array([1/16, 1/4, 3/8, 1/4, 1/16], dtype=float)
+
+    signal_clean = data.astype(float).copy()
+    ltsc = None
+    
+    for i in range(max_iter):
+        current_approx = signal_clean.copy()
+        for j in range(levels):
+            step = 2**j
+            dilated_h = np.zeros(len(h0) + (len(h0) - 1) * (step - 1))
+            dilated_h[::step] = h0
+            pad_len = len(dilated_h) // 2
+            padded = np.pad(current_approx, pad_len, mode='reflect')
+            current_approx = np.convolve(padded, dilated_h, mode='valid')
+        
+        ltsc = current_approx
+        
+        residuals = data - ltsc
+
+        median_res = np.median(residuals)
+        sigma_mad = _mad(residuals) if _mad(residuals) > 0 else 1e-8
+
+        outlier_mask = np.abs(residuals - median_res) > (threshold_k * sigma_mad)
+        
+        if not np.any(outlier_mask):
+            break 
+            
+        signal_clean[outlier_mask] = ltsc[outlier_mask] + median_res
+    return ltsc
+
+@register_method("Wavelet LTSC - odporna (levels: 4)", short_name="Wavelet LTSC odporny (lev: 4)", robust=True)
+def wavelet_ltsc_robust(data: np.ndarray , levels: int=4, max_iter: int=3, threshold_k: float=3.0):
+    """
+    Odporna wersja algorytmu Wavelet LTSC (à trous) z iteracyjnym usuwaniem outlierów (MAD).
+    
+    Parametry:
+    - signal: 1D tablica NumPy z danymi szeregu czasowego.
+    - levels: poziom dekompozycji (dla danych tygodniowych: 6).
+    - max_iter: liczba iteracji korekty odpornej (zazwyczaj 2-3 w zupełności wystarczą).
+    - threshold_k: mnożnik MAD definiujący próg odcięcia anomalii (domyślnie 3.0).
+    
+    Zwraca:
+    - ltsc_robust: odporny, wygładzony trend długoterminowy.
+    - signal_clean: oczyszczony z wstrząsów sygnał roboczy.
+    """
+
+    h0 = np.array([1/16, 1/4, 3/8, 1/4, 1/16], dtype=float)
+
+    signal_clean = data.astype(float).copy()
+    ltsc = None
+    
+    for i in range(max_iter):
+        current_approx = signal_clean.copy()
+        for j in range(levels):
+            step = 2**j
+            dilated_h = np.zeros(len(h0) + (len(h0) - 1) * (step - 1))
+            dilated_h[::step] = h0
+            pad_len = len(dilated_h) // 2
+            padded = np.pad(current_approx, pad_len, mode='reflect')
+            current_approx = np.convolve(padded, dilated_h, mode='valid')
+        
+        ltsc = current_approx
+        
+        residuals = data - ltsc
+
+        median_res = np.median(residuals)
+        sigma_mad = _mad(residuals) if _mad(residuals) > 0 else 1e-8
+
+        outlier_mask = np.abs(residuals - median_res) > (threshold_k * sigma_mad)
+        
+        if not np.any(outlier_mask):
+            break 
+            
+        signal_clean[outlier_mask] = ltsc[outlier_mask] + median_res
+    return ltsc
+
+@register_method("Wavelet LTSC - odporna (levels: 3)", short_name="Wavelet LTSC odporny (lev: 3)", robust=True)
+def wavelet_ltsc_robust(data: np.ndarray , levels: int=3, max_iter: int=3, threshold_k: float=3.0):
     """
     Odporna wersja algorytmu Wavelet LTSC (à trous) z iteracyjnym usuwaniem outlierów (MAD).
     
