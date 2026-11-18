@@ -56,17 +56,82 @@ def _ewma(r, span):
 
 
 @register_method('sin-EWMA - podstawowy (nieodporny)', short_name='sin-EWMA', robust=False)
-def sin_ewma(data, p=365.2425 / 7, K=2, span=104):
+def sin_ewma(data, p=365.2425 / 7, K=2, span=104, return_components=False):
     """LTSC_t = exp(S_t + T_t) dla tygodniowego szeregu współczynników zgonów P_t.
 
     S_t - trend liniowy + K harmonicznych o okresie p (MNK na log P_t),
     T_t - EWMA reszt r_t = log P_t - S_t.
     Wersja nieodporna: anomalie (np. COVID) wpływają na S_t i T_t.
+
+    return_components=True zwraca (LTSC, trend, sezonowość) w skali poziomów:
+    trend = exp(stała + trend liniowy + T_t), sezonowość = LTSC - trend.
     """
     y = np.log(np.asarray(data, dtype=float))
-    _, S = _sin_ewma_fit_parametric(y, p, K)
+    theta, S = _sin_ewma_fit_parametric(y, p, K)
     T = _ewma(y - S, span)
-    return np.exp(S + T)
+    ltsc = np.exp(S + T)
+    if return_components:
+        t = np.arange(len(y), dtype=float)
+        trend = np.exp(theta[0] + theta[1] * t / p + T)
+        return ltsc, trend, ltsc - trend
+    return ltsc
+#endregion
+
+#region ===== sin-EWMA (odporny) ======
+# Implementacja: notebooks/sin-ewma.ipynb
+
+def _mad(x):
+    return 1.4826 * np.median(np.abs(x - np.median(x)))
+
+
+def _sin_ewma_robust_fit(X, y, c, n_iter=50):
+    """IRLS z wagami Tukeya (biweight)."""
+    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    for _ in range(n_iter):
+        r = y - X @ beta
+        scale = c * _mad(r)
+        if scale == 0:  # idealne dopasowanie - nie ma czego ważyć
+            break
+        u = r / scale
+        w = np.where(np.abs(u) < 1, (1 - u**2) ** 2, 0.0)
+        sw = np.sqrt(w)
+        new_beta = np.linalg.lstsq(X * sw[:, None], y * sw, rcond=None)[0]
+        converged = np.allclose(new_beta, beta, atol=1e-8)
+        beta = new_beta
+        if converged:
+            break
+    return beta
+
+
+@register_method('sin-EWMA - odporny (IRLS Tukey + przycięta EWMA)', short_name='sin-EWMA odp.', robust=True)
+def sin_ewma_robust(data, p=365.2425 / 7, K=2, tukey_c=4.685, clip=2.5, span=104,
+                    return_components=False):
+    """LTSC_t = exp(S_t + T_t), wersja odporna.
+
+    S_t - trend liniowy + K harmonicznych o okresie p, dopasowane na log P_t
+          metodą IRLS z wagami Tukeya (tygodnie epidemiczne dostają wagę ~0),
+    T_t - dwustronna EWMA reszt przyciętych do mediana ± clip·MAD.
+
+    return_components=True zwraca (LTSC, trend, sezonowość) w skali poziomów:
+    trend = exp(stała + trend liniowy + T_t), sezonowość = LTSC - trend.
+    """
+    y = np.log(np.asarray(data, dtype=float))
+    t = np.arange(len(y), dtype=float)
+    X = _sin_ewma_design_matrix(t, p, K)
+
+    beta = _sin_ewma_robust_fit(X, y, tukey_c)
+    S = X @ beta
+
+    R = y - S
+    med, s = np.median(R), _mad(R)
+    R = pd.Series(np.clip(R, med - clip * s, med + clip * s))
+    T = ((R.ewm(span=span).mean() + R[::-1].ewm(span=span).mean()[::-1]) / 2).to_numpy()
+
+    ltsc = np.exp(S + T)
+    if return_components:
+        trend = np.exp(X[:, :2] @ beta[:2] + T)
+        return ltsc, trend, ltsc - trend
+    return ltsc
 #endregion
 
 #--------------------------------------
