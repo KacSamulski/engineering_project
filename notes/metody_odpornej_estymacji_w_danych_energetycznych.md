@@ -34,7 +34,7 @@ P_t, & \text{w przeciwnym wypadku}
 \end{cases} 
 $$
 
-### RFD (Recursive Filter on Differences)
+### RFD (Recursive Filter on Differences) Filip
 Filtr rekursywny oparty na różnicach (przyrostach) cen. Rynki energii charakteryzują się tym, że skoki są często jednodniowe (cena gwałtownie rośnie, a następnego dnia spada do normalnego poziomu). RFD analizuje logarytmiczne lub absolutne zwroty cenowe:
 $$ \Delta P_t = P_t - P_{t-1} $$
 
@@ -98,6 +98,7 @@ Jest to metoda parametryczno-stochastyczna, która modeluje trend długoterminow
 Zakładamy, że cykl roczny można opisać funkcją trygonometryczną. Dopasowujemy do danych metodą najmniejszych kwadratów (NLS) funkcję sinusoidalną:
 $$ S_t = A \sin \left( \frac{2\pi t}{365.25} + \phi \right) + C $$
 gdzie $A$ to amplituda, $\phi$ to przesunięcie fazowe, a $C$ to stała bazowa.
+* dla naszych danych inaczej zdefiniujemy sezonowość
 
 **Krok 2: Trend stochastyczny (EWMA)**
 Odejmujemy dopasowany cykl roczny od cen (lub przefiltrowanych cen), uzyskując reszty:
