@@ -19,11 +19,18 @@ from .baselines import _sin_ewma_design_matrix
 #region ===== methods-registry ======
 CUSTOM_ESTIMATION_METHODS = {}
 
-def register_method(display_name, short_name=None, robust=False):
+permitted_tags = [
+                    'robust', 
+                    'requires detrending',    #wymaga usunięcia trendu
+                    'no denoising',
+                    '',
+                  ]
+
+def register_method(display_name, short_name=None, tags:list[str]=None):
     def decorator(func):
         func.display_name = display_name
         func.short_name = short_name or display_name
-        func.robust = robust
+        func.tags = tags or []
         CUSTOM_ESTIMATION_METHODS[display_name] = func
         return func
     return decorator
@@ -63,7 +70,7 @@ def _tukey_irls(X, y, c, n_iter=50):
     return beta, w
 
 
-@register_method('sin-EWMA - odporny (Tukey IRLS)', short_name='sin-EWMA odporny', robust=True)
+@register_method('sin-EWMA - odporny (Tukey IRLS)', short_name='sin-EWMA odporny', tags=['robust', 'no denoising'])
 def sin_ewma_robust(data, p=365.2425 / 7, K=2, tukey_c=4.685, clip=2.5, span=104):
     """LTSC_t = exp(S_t + T_t) dla tygodniowego szeregu współczynników zgonów P_t.
 
@@ -90,7 +97,7 @@ def sin_ewma_robust(data, p=365.2425 / 7, K=2, tukey_c=4.685, clip=2.5, span=104
 #endregion
 
 #region ====== Wavelet LTSC ======
-@register_method("Wavelet LTSC - odporna (levels: 6)", short_name="Wavelet LTSC odporny (lev: 6)", robust=True)
+@register_method("Wavelet LTSC - odporna (levels: 6)", short_name="Wavelet LTSC odporny (lev: 6)", tags=['robust', 'no denoising'])
 def wavelet_ltsc_robust(data: np.ndarray , levels: int=6, max_iter: int=3, threshold_k: float=3.0):
     """
     Odporna wersja algorytmu Wavelet LTSC (à trous) z iteracyjnym usuwaniem outlierów (MAD).
@@ -136,7 +143,7 @@ def wavelet_ltsc_robust(data: np.ndarray , levels: int=6, max_iter: int=3, thres
         signal_clean[outlier_mask] = ltsc[outlier_mask] + median_res
     return ltsc
 
-@register_method("Wavelet LTSC - odporna (levels: 4)", short_name="Wavelet LTSC odporny (lev: 4)", robust=True)
+@register_method("Wavelet LTSC - odporna (levels: 4)", short_name="Wavelet LTSC odporny (lev: 4)", tags=['robust', 'no denoising'])
 def wavelet_ltsc_robust(data: np.ndarray , levels: int=4, max_iter: int=3, threshold_k: float=3.0):
     """
     Odporna wersja algorytmu Wavelet LTSC (à trous) z iteracyjnym usuwaniem outlierów (MAD).
@@ -182,7 +189,7 @@ def wavelet_ltsc_robust(data: np.ndarray , levels: int=4, max_iter: int=3, thres
         signal_clean[outlier_mask] = ltsc[outlier_mask] + median_res
     return ltsc
 
-@register_method("Wavelet LTSC - odporna (levels: 3)", short_name="Wavelet LTSC odporny (lev: 3)", robust=True)
+@register_method("Wavelet LTSC - odporna (levels: 3)", short_name="Wavelet LTSC odporny (lev: 3)", tags=['robust', 'no denoising'])
 def wavelet_ltsc_robust(data: np.ndarray , levels: int=3, max_iter: int=3, threshold_k: float=3.0):
     """
     Odporna wersja algorytmu Wavelet LTSC (à trous) z iteracyjnym usuwaniem outlierów (MAD).
