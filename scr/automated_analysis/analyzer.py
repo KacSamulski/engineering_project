@@ -5,8 +5,6 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from scr.preprocessing.unify_timeaxis import include_weeks_in_years
 
-#TODO: dokończyć logikę
-
 SEX_LABELS = {'b': 'obie płcie', 'm': 'mężczyźni', 'f': 'kobiety'}
 
 # (linia, wypełnienie) - matplotlibowe tab:red / tab:blue z alpha=0.6, jak w notebooku

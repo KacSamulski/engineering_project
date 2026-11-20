@@ -3,24 +3,31 @@ import pandas as pd
 from patsy import dmatrix
 
 # ========================================================================
-#
-# NOTE:KIEDY DODAJESZ JAKĄŚ METODĘ UŻYJ @register_method('nazwa metody')
-# Dzięki temu automatycznie mamy spis tego co jest napisane
+# NOTE:KIEDY DODAJESZ JAKĄŚ METODĘ UŻYJ @register_method('nazwa metody', 'skrócona nazwa metody', tagi)
+# Dzięki temu automatycznie mamy spis tego co jest napisane 
 # co przyda się do automatycznej analizy
 #
+#   short_name - krótka nazwa do tytułów wykresów, legend i tabel
+#   tags     - lista właściwości z permitted_tags (lista jest po to zeby wiedziec czy to
+#               czego potrzebujesz juz jest w formie tagu czy musisz sam go dodac)
+#
+# Każda metoda dostaje szereg P_t (np.ndarray) i zwraca LTSC_t tej samej długości.
 # ========================================================================
 
 #region ===== methods-registry ======
 BASELINE_ESTIMATION_METHODS = {}
 
-# short_name - krótka nazwa do tytułów wykresów, legend i tabel
-# robust     - True dla metod odpornych na anomalie (np. COVID)
-# Każda metoda dostaje szereg P_t (np.ndarray) i zwraca LTSC_t tej samej długości.
-def register_method(display_name, short_name=None, robust=False):
+permitted_tags = [
+                    'robust', 
+                    'requires detrending',    #wymaga usunięcia trendu
+                    'no denoising',
+                  ]
+
+def register_method(display_name, short_name=None, tags:list[str] | None =None):
     def decorator(func):
         func.display_name = display_name
         func.short_name = short_name or display_name
-        func.robust = robust
+        func.tags = tags or []
         BASELINE_ESTIMATION_METHODS[display_name] = func
         return func
     return decorator
@@ -30,7 +37,7 @@ def register_method(display_name, short_name=None, robust=False):
 # więc wykres Excess ją pomija
 ORG_METHOD_NAME = "ORG - Metoda Oryginalna"
 
-@register_method(ORG_METHOD_NAME, short_name='ORG')
+@register_method(ORG_METHOD_NAME, short_name='ORG', tags=None)
 def filter_org(data):
     return np.copy(data)
 
@@ -55,7 +62,7 @@ def _ewma(r, span):
     return pd.Series(r).ewm(span=span, adjust=False).mean().to_numpy()
 
 
-@register_method('sin-EWMA - podstawowy (nieodporny)', short_name='sin-EWMA', robust=False)
+@register_method('sin-EWMA - podstawowy (nieodporny)', short_name='sin-EWMA', tags=None)
 def sin_ewma(data, p=365.2425 / 7, K=2, span=104):
     """LTSC_t = exp(S_t + T_t) dla tygodniowego szeregu współczynników zgonów P_t.
 
@@ -131,7 +138,7 @@ def _clean_residuals_rfd_iterative(residuals, threshold=3.0, max_iter=50):
 
 # główne metody do rejestru aplikacji
 
-@register_method("OLS - Bazowa regresja harmoniczno-splajnowa", short_name='OLS', robust=False)
+@register_method("OLS - Bazowa regresja harmoniczno-splajnowa", short_name='OLS', tags=None)
 def baseline_ols_raw(data, df_trend=6, period=52.1775, return_components=False):
     """
     Czysta estymacja OLS bez usuwania outlierów.
@@ -143,7 +150,7 @@ def baseline_ols_raw(data, df_trend=6, period=52.1775, return_components=False):
     )
 
 
-@register_method("OLS + RFD - Regresja harmoniczno-splajnowa z iteracyjnym RFD", short_name='OLS + RFD', robust=True)
+@register_method("OLS + RFD - Regresja harmoniczno-splajnowa z iteracyjnym RFD", short_name='OLS + RFD', tags=['robust', 'no denoising'])
 def baseline_ols_rfd(data, threshold=3.0, max_iter=50, df_trend=6, period=52.1775, return_components=False):
     """
     Metoda OLS + RFD opisana w notebooku RFD.ipynb 
@@ -191,7 +198,7 @@ def _clean_residuals_vpt1_one_sided(residuals, percentile=95.0):
 
 # rejestracja metody OLS + VPT1 
 
-@register_method("OLS + VPT1 - Regresja harmoniczno-splajnowa z jednostronnym VPT1", short_name='OLS + VPT1', robust=True)
+@register_method("OLS + VPT1 - Regresja harmoniczno-splajnowa z jednostronnym VPT1", short_name='OLS + VPT1', tags=['robust', 'no denoising'])
 def baseline_ols_vpt(data, percentile=95.0, df_trend=6, period=52.1775, return_components=False):
     """
     Metoda OLS + VPT1 opisana w notebooku VPT.ipynb
