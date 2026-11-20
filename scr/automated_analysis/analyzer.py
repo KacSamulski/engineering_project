@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from scr.preprocessing.unify_timeaxis import include_weeks_in_years
-from scr.automated_analysis.pipelines import EstimPipeline
 
 #TODO: dokończyć logikę
 
@@ -20,7 +19,6 @@ class Analyzer:
     df:pd.DataFrame
     timecol:str = "Year/Week"
     sexcol:str = "Sex"
-    pipelines:list = field(default_factory=list)
     # Wyniki metod (LTSC) - każda metoda liczy się raz na (płeć, grupa), a nie osobno
     # dla każdego wykresu i tabeli. Klucz zawiera obiekt funkcji, więc po przeładowaniu
     # zmienionego modułu z metodami wynik liczy się od nowa.
@@ -55,9 +53,6 @@ class Analyzer:
         """Krótka nazwa z oznaczeniem odporności, np. 'sin-EWMA [nieodporna]'."""
         return f"{self.short_name(method)} [{'odporna' if ('robust' in self.get_tags(method)) else 'nieodporna'}]"
 
-    def add_pipeline(self, **kwargs):
-        """Dodaje nowy pipeline do listy."""
-        self.pipelines.append(EstimPipeline(**kwargs))
 
     
     #endregion
