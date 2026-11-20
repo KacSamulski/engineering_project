@@ -2,6 +2,11 @@ import streamlit as st
 from dataclasses import dataclass
 from collections.abc import Callable
 
+from scr.estim_methods.baselines import BASELINE_ESTIMATION_METHODS
+from scr.estim_methods.custom import CUSTOM_ESTIMATION_METHODS
+from scr.automated_analysis.analyzer import Analyzer, SEX_LABELS
+from scr.app.config import float_data
+
 @dataclass
 class EstimPipeline:
     name: str | None = None
@@ -14,6 +19,23 @@ class EstimPipeline:
 
     def __call__(self, series):
         pass
+
+df = st.session_state["df"]
+analyzer = st.session_state["analyzer"]
+
+# Słownik dostępnych metod: nazwa -> callable (lub None)
+ALL_METHODS: dict[str, Callable | None] = {
+    "Brak": None,
+    **BASELINE_ESTIMATION_METHODS,
+    **CUSTOM_ESTIMATION_METHODS,
+}
+METHOD_NAMES = list(ALL_METHODS.keys())
+
+def get_method_name(func: Callable | None) -> str:
+    for name, f in ALL_METHODS.items():
+        if f is func:
+            return name
+    return "Brak"
 
 if "pipelines" not in st.session_state:
     st.session_state["pipelines"] = [EstimPipeline(name="baseline")]
@@ -34,7 +56,6 @@ with st.sidebar:
     st.button("Dodaj pipeline", on_click=add_pipeline)
 
     st.write("Edytuj pipeline")
-
     selected_idx = st.selectbox(
         label="Pipeline",
         options=range(len(pipelines)),
@@ -45,3 +66,28 @@ with st.sidebar:
 
     st.text_input(label="Nazwa", key="pipeline_name_input")
     st.button("Nazwij", on_click=rename_pipeline)
+
+    # Wybór metod (przypisuje callable lub None do aktualnego pipeline'u)
+    denoising_name = st.selectbox(
+        label="1. Denoising",
+        options=METHOD_NAMES,
+        index=METHOD_NAMES.index(get_method_name(current_pipeline.denoising)),
+        key=f"denoising_{selected_idx}",
+    )
+    current_pipeline.denoising = ALL_METHODS[denoising_name]
+
+    trend_name = st.selectbox(
+        label="2. Trend (LTSC)",
+        options=METHOD_NAMES,
+        index=METHOD_NAMES.index(get_method_name(current_pipeline.trend)),
+        key=f"trend_{selected_idx}",
+    )
+    current_pipeline.trend = ALL_METHODS[trend_name]
+
+    seasonality_name = st.selectbox(
+        label="3. Sezonowość (STSC)",
+        options=METHOD_NAMES,
+        index=METHOD_NAMES.index(get_method_name(current_pipeline.seasonality)),
+        key=f"seasonality_{selected_idx}",
+    )
+    current_pipeline.seasonality = ALL_METHODS[seasonality_name]
