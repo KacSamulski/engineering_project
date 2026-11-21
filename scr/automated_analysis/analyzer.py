@@ -79,7 +79,9 @@ class Analyzer:
 
         df_filtered = include_weeks_in_years(df=df_filtered)
 
-        return df_filtered.sort_values(self.timecol).reset_index(drop=True)
+        # Sortujemy po (Year, Week), a nie po Year + Week/52: tydzień 53 i tydzień 1
+        # następnego roku mają tę samą wartość Year/Week i ich kolejność byłaby przypadkowa
+        return df_filtered.sort_values(['Year', 'Week']).reset_index(drop=True)
 
     def estimate(self, method, col, sex):
         """LTSC_t metody dla jednej grupy i płci (z pamięci, jeśli już liczone)."""
@@ -87,7 +89,13 @@ class Analyzer:
         key = (sex, col, method, func)
         if key not in self._cache:
             P = self._prepare(sex)[col].to_numpy(dtype=float, copy=True)
-            self._cache[key] = np.asarray(func(P), dtype=float)
+            if 'multivariate' in getattr(func, 'tags', []):
+                # Metody wielowymiarowe (np. LASSO-DFM) potrzebują pozostałych szeregów:
+                # dostają całą tabelę danych i informację, o który szereg chodzi
+                LTSC = func(P, df=self.df, sex=sex, col=col)
+            else:
+                LTSC = func(P)
+            self._cache[key] = np.asarray(LTSC, dtype=float)
         return self._cache[key]
 
     def excess(self, method, col, sex):
