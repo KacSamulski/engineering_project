@@ -3,9 +3,7 @@ import numpy as np
 from dataclasses import dataclass, field
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-from preprocessing.unify_timeaxis import include_weeks_in_years
-
-#TODO: dokończyć logikę
+from scr.preprocessing.unify_timeaxis import include_weeks_in_years
 
 SEX_LABELS = {'b': 'obie płcie', 'm': 'mężczyźni', 'f': 'kobiety'}
 
@@ -46,12 +44,15 @@ class Analyzer:
     def short_name(self, method):
         return getattr(self._get_method(method), 'short_name', method)
 
-    def is_robust(self, method):
-        return getattr(self._get_method(method), 'robust', False)
+    def get_tags(self, method):
+        return getattr(self._get_method(method), 'tags', method)
 
     def method_label(self, method):
         """Krótka nazwa z oznaczeniem odporności, np. 'sin-EWMA [nieodporna]'."""
-        return f"{self.short_name(method)} [{'odporna' if self.is_robust(method) else 'nieodporna'}]"
+        return f"{self.short_name(method)} [{'odporna' if ('robust' in self.get_tags(method)) else 'nieodporna'}]"
+
+
+    
     #endregion
 
     #region ======== dane i obliczenia ========
