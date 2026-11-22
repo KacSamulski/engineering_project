@@ -118,4 +118,4 @@ with st.sidebar:
     )
     current_pipeline.seasonality = ALL_METHODS[seasonality_name]
 
-st.title()
+st.title("Porównywarka metod")
