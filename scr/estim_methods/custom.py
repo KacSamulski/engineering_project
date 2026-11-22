@@ -6,12 +6,13 @@ import numpy as np
 from .baselines import _sin_ewma_design_matrix
 
 # ========================================================================
-# NOTE:KIEDY DODAJESZ JAKĄŚ METODĘ UŻYJ @register_method('nazwa metody')
+# NOTE:KIEDY DODAJESZ JAKĄŚ METODĘ UŻYJ @register_method('nazwa metody', 'skrócona nazwa metody', tagi)
 # Dzięki temu automatycznie mamy spis tego co jest napisane 
 # co przyda się do automatycznej analizy
 #
 #   short_name - krótka nazwa do tytułów wykresów, legend i tabel
-#   robust     - True dla metod odpornych na anomalie (np. COVID)
+#   tags     - lista właściwości z permitted_tags (lista jest po to zeby wiedziec czy to
+#               czego potrzebujesz juz jest w formie tagu czy musisz sam go dodac)
 #
 # Każda metoda dostaje szereg P_t (np.ndarray) i zwraca LTSC_t tej samej długości.
 # ========================================================================
@@ -19,11 +20,17 @@ from .baselines import _sin_ewma_design_matrix
 #region ===== methods-registry ======
 CUSTOM_ESTIMATION_METHODS = {}
 
-def register_method(display_name, short_name=None, robust=False):
+permitted_tags = [
+                    'robust', 
+                    'requires detrending',    #wymaga usunięcia trendu
+                    'no denoising',
+                  ]
+
+def register_method(display_name, short_name=None, tags:list[str] | None = None):
     def decorator(func):
         func.display_name = display_name
         func.short_name = short_name or display_name
-        func.robust = robust
+        func.tags = tags or []
         CUSTOM_ESTIMATION_METHODS[display_name] = func
         return func
     return decorator
@@ -63,7 +70,7 @@ def _tukey_irls(X, y, c, n_iter=50):
     return beta, w
 
 
-@register_method('sin-EWMA - odporny (Tukey IRLS)', short_name='sin-EWMA odporny', robust=True)
+@register_method('sin-EWMA - odporny (Tukey IRLS)', short_name='sin-EWMA odporny', tags=['robust', 'no denoising'])
 def sin_ewma_robust(data, p=365.2425 / 7, K=2, tukey_c=4.685, clip=2.5, span=104):
     """LTSC_t = exp(S_t + T_t) dla tygodniowego szeregu współczynników zgonów P_t.
 
@@ -90,7 +97,7 @@ def sin_ewma_robust(data, p=365.2425 / 7, K=2, tukey_c=4.685, clip=2.5, span=104
 #endregion
 
 #region ====== Wavelet LTSC ======
-@register_method("Wavelet LTSC - odporna (levels: 6)", short_name="Wavelet LTSC odporny (lev: 6)", robust=True)
+@register_method("Wavelet LTSC - odporna (levels: 6)", short_name="Wavelet LTSC odporny (lev: 6)", tags=['robust', 'no denoising'])
 def wavelet_ltsc_robust(data: np.ndarray , levels: int=6, max_iter: int=3, threshold_k: float=3.0):
     """
     Odporna wersja algorytmu Wavelet LTSC (à trous) z iteracyjnym usuwaniem outlierów (MAD).
@@ -136,7 +143,7 @@ def wavelet_ltsc_robust(data: np.ndarray , levels: int=6, max_iter: int=3, thres
         signal_clean[outlier_mask] = ltsc[outlier_mask] + median_res
     return ltsc
 
-@register_method("Wavelet LTSC - odporna (levels: 4)", short_name="Wavelet LTSC odporny (lev: 4)", robust=True)
+@register_method("Wavelet LTSC - odporna (levels: 4)", short_name="Wavelet LTSC odporny (lev: 4)", tags=['robust', 'no denoising'])
 def wavelet_ltsc_robust(data: np.ndarray , levels: int=4, max_iter: int=3, threshold_k: float=3.0):
     """
     Odporna wersja algorytmu Wavelet LTSC (à trous) z iteracyjnym usuwaniem outlierów (MAD).
@@ -182,7 +189,7 @@ def wavelet_ltsc_robust(data: np.ndarray , levels: int=4, max_iter: int=3, thres
         signal_clean[outlier_mask] = ltsc[outlier_mask] + median_res
     return ltsc
 
-@register_method("Wavelet LTSC - odporna (levels: 3)", short_name="Wavelet LTSC odporny (lev: 3)", robust=True)
+@register_method("Wavelet LTSC - odporna (levels: 3)", short_name="Wavelet LTSC odporny (lev: 3)", tags=['robust', 'no denoising'])
 def wavelet_ltsc_robust(data: np.ndarray , levels: int=3, max_iter: int=3, threshold_k: float=3.0):
     """
     Odporna wersja algorytmu Wavelet LTSC (à trous) z iteracyjnym usuwaniem outlierów (MAD).
@@ -227,4 +234,38 @@ def wavelet_ltsc_robust(data: np.ndarray , levels: int=3, max_iter: int=3, thres
             
         signal_clean[outlier_mask] = ltsc[outlier_mask] + median_res
     return ltsc
+#endregion
+#region ====== RSC ======
+@register_method(
+    "RSC - odporna sezonowość (kwartalna)",
+    short_name="RSC (13 tyg.)",
+    tags=['robust', 'requires detrending', 'no denoising'],
+)
+def rsc(data: np.ndarray, period: int = 13) -> np.ndarray:
+    """
+    Odporny komponent sezonowy (Robust Seasonal Component) oparty na medianie.
+
+    Parametry:
+    - data: 1D tablica NumPy z zdetrendowanym szeregiem czasowym (bez prognoz).
+    - period: długość cyklu sezonowego w tygodniach (domyślnie 13 = 1 kwartał).
+
+    Zwraca:
+    - rsc_full: 1D tablica NumPy tej samej długości co `data` ze zrekonstruowaną sezonowością.
+    """
+    y = np.asarray(data, dtype=float)
+    n = len(y)
+    full_cycles = n // period
+
+    if full_cycles == 0:
+        return np.full(n, np.median(y), dtype=float)
+
+    cycles_data = y[:full_cycles * period].reshape(full_cycles, period)
+    medians = np.median(cycles_data, axis=0)
+
+    rsc_full = np.tile(medians, full_cycles)
+    remainder = n % period
+    if remainder > 0:
+        rsc_full = np.concatenate([rsc_full, medians[:remainder]])
+
+    return rsc_full
 #endregion
