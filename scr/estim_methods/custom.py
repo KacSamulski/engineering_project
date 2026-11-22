@@ -24,6 +24,7 @@ permitted_tags = [
                     'robust', 
                     'requires detrending',    #wymaga usunięcia trendu
                     'no denoising',
+                    'trend+seasonality'
                   ]
 
 def register_method(display_name, short_name=None, tags:list[str] | None = None):
@@ -70,7 +71,7 @@ def _tukey_irls(X, y, c, n_iter=50):
     return beta, w
 
 
-@register_method('sin-EWMA - odporny (Tukey IRLS)', short_name='sin-EWMA odporny', tags=['robust', 'no denoising'])
+@register_method('sin-EWMA - odporny (Tukey IRLS)', short_name='sin-EWMA odporny', tags=['robust', 'no denoising', 'trend+seasonality'])
 def sin_ewma_robust(data, p=365.2425 / 7, K=2, tukey_c=4.685, clip=2.5, span=104):
     """LTSC_t = exp(S_t + T_t) dla tygodniowego szeregu współczynników zgonów P_t.
 
