@@ -118,8 +118,33 @@ def peak_error(
 excess_estim_metrics = [cum_excess_error,cum_excess_rel_error, peak_error]
 #endregion
 
+#region ======== compare to baseline metrics ========
+
+def skill_score(pred,true):
+    """
+    Skill score (SS) - miara jakości predykcji w stosunku do baseline'u
+    Args:
+        pred (np.array): predykcja BASELINE'U
+        true (np.array): BASELINE
+
+    Returns:
+        np.float: wynik
+    """
+    return 1 - mse(pred,true)/mse(np.zeros_like(true),true)
+
+def points_over_baseline(pred,true):
+    """
+    Procent punktów powyżej baseline'u
+    Args:
+        pred (np.array): predykcja BASELINE'U
+        true (np.array): BASELINE
+
+    Returns:
+        np.float: wynik
+    """
+    return np.mean(pred > true)
+
 #region ========= other =========
 #TODO: dodać better than baseline,
 # rozrzut i stabilność, 
 # czas obliczeń moze???
-
