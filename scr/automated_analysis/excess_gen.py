@@ -48,13 +48,17 @@ class ExcessGenerator:
 
         return eps
 
+    def normalize_excess(self, excess):
+        return self.B_true*excess / (1e-6+np.max(excess))
+
 
     def get_excess(self,p_spike=0.01, min_gamma_spike=0.5, max_gamma_spike=1.5,
                     p_wave=0.003, min_gamma_wave=0.3, max_gamma_wave=1.2,
                     k=None, theta=None, 
                     min_k=1+1e-6, max_k=10, 
                     min_theta=1e-6, max_theta=100,
-                    sigma=1, phi=0.0):
+                    #sigma=1, phi=0.0
+                    ):
         spikes = self.create_spikes(p_spike, min_gamma_spike, max_gamma_spike)
 
         if k is None:
@@ -64,7 +68,10 @@ class ExcessGenerator:
 
         waves = self.create_waves(k, theta, p_wave, min_gamma_wave, max_gamma_wave)
 
-        epsilon = self.generate_epsilon(sigma, phi)
+        #epsilon = self.generate_epsilon(sigma, phi)
 
-        return spikes+waves+epsilon
+        raw_excess = (spikes+waves) #usunięto epsilon z sumy
+
+        excess = self.normalize_excess(raw_excess)
+        return excess
         

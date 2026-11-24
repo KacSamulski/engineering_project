@@ -55,11 +55,11 @@ class EstimPipeline:
     def get_B_pred(self, series):
         self.update_methods()
         if 'trend+seasonality' in (self.seasonality.tags):
-            print('using only seasonality')
+            #print('using only seasonality')
             return self.get_seasonality(series)
         elif 'trend+seasonality' in (self.trend.tags):
-            print('using only trend')
+            #print('using only trend')
             return self.get_trend(series)
         else:
-            print('uainf both trend and seasonality')
+            #print('uainf both trend and seasonality')
             return (self.get_trend(series)+self.get_seasonality(series))
