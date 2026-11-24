@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from collections.abc import Callable
+import numpy as np
 
 @dataclass
 class EstimPipeline:
@@ -20,11 +21,11 @@ class EstimPipeline:
         uzupełniamy jako funkcję identycznościowa
         """
         if self.denoising is None:
-            self.denoising = lambda x: x
+            self.denoising = lambda x: np.zeros_like(x, dtype=float)
             self.denoising.tags = []
         if self.trend is None:
             self.trend = lambda x: x
-            self.trend_tags = []
+            self.trend.tags = []
         if self.seasonality is None:
             self.seasonality = lambda x: x
             self.seasonality.tags = []

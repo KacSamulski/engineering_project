@@ -1,35 +1,97 @@
 import numpy as np
 import pandas as pd
 
-from scr.automated_analysis.baseline_gen import *
-from scr.automated_analysis.baseline_gen import trend_functions
-from scr.automated_analysis.estim_pipeline import EstimPipeline
+from scr.automated_analysis.baseline_gen import BaselineGenerator, trend_functions
 from scr.automated_analysis.excess_gen import ExcessGenerator
 
+
 class MonteCarloTester:
-    def __init__(self, bgen_kwargs=dict(n = 2000, trend_functions=trend_functions), egen_kwargs=dict()):
-        self.bgen = BaselineGenerator(**bgen_kwargs)
-        self.egen_kwargs = egen_kwargs
+    def __init__(self, bgen_kwargs=None, egen_kwargs=None, seed=None):
+        self.rng = np.random.default_rng(seed)
+
+        bgen_params = {"n": 2000, "trend_functions": trend_functions}
+        if bgen_kwargs is not None:
+            bgen_params.update(bgen_kwargs)
+        bgen_params.setdefault("seed", self.rng.integers(0, 2**32 - 1))
+
+        self.bgen = BaselineGenerator(**bgen_params)
+        self.egen_kwargs = dict(egen_kwargs) if egen_kwargs is not None else {}
         self.results = []
 
-    def perform_test(self, n_simulations, pipelines, baseline_estim_metrics,
-                     excess_estim_metrics, bgen_gen_kwargs=dict(), egen_gen_kwargs=dict(p_spike=0.05, min_gamma_spike=0.3, max_gamma_spike=1.0)):
-        for i in range(n_simulations):
-            b_t = self.bgen.create_trend(**bgen_gen_kwargs)
-            egen = ExcessGenerator(b_t, **self.egen_kwargs)
+    def perform_test(
+        self,
+        n_simulations,
+        pipelines,
+        baseline_estim_metrics,
+        excess_estim_metrics,
+        bgen_gen_kwargs=None,
+        egen_gen_kwargs=None,
+        eps_kwargs=None,
+    ):
+        bgen_gen_kwargs = dict(bgen_gen_kwargs) if bgen_gen_kwargs is not None else {}
+        egen_gen_kwargs = (
+            dict(egen_gen_kwargs)
+            if egen_gen_kwargs is not None
+            else {"p_spike": 0.05, "min_gamma_spike": 0.3, "max_gamma_spike": 1.0}
+        )
+        eps_kwargs = (
+            dict(eps_kwargs)
+            if eps_kwargs is not None
+            else {"sigma": 0.02, "phi": 0.01}
+        )
+
+        run_results = []
+
+        for sim_id in range(n_simulations):
+            b_t = self.bgen.create_baseline(**bgen_gen_kwargs)
+            
+            egen = ExcessGenerator(b_t, rng=self.rng, **self.egen_kwargs)
             excess = egen.get_excess(**egen_gen_kwargs)
-            eps = egen.generate_epsilon(sigma = 0.02, phi=0.01)
+            eps = egen.generate_epsilon(**eps_kwargs)
+
+            y = (b_t + excess) * np.exp(eps)
+            for name, arr in [("b_t", b_t), ("excess", excess), ("eps", eps)]:
+                if not np.isfinite(arr).all():
+                    raise ValueError(f"Sim {sim_id}: NaN/inf w {name}")
 
             for pipeline in pipelines:
-                b_hat = pipeline.get_B_pred(b_t+excess+eps)
-                ex_hat = b_t+excess+eps-b_hat
-                metrics = []
-                for metric in baseline_estim_metrics:
-                    metrics.append(metric(b_hat, b_t))
-                for metric in excess_estim_metrics:
-                    metrics.append(metric(ex_hat, excess))
-                self.results.append([pipeline.name]+metrics)
-        columns = ['pipeline']+[func.__name__ for func in baseline_estim_metrics]+[func.__name__ for func in excess_estim_metrics]
+                b_hat = pipeline.get_B_pred(y)
+                ex_hat = y - b_hat
 
-        df = pd.DataFrame(self.results, columns=columns)
-        return df
+                metrics = [
+                    metric(b_hat, b_t) for metric in baseline_estim_metrics
+                ] + [
+                    metric(ex_hat, excess) for metric in excess_estim_metrics
+                ]
+                run_results.append([sim_id, pipeline.name] + metrics)
+
+                b_hat = pipeline.get_B_pred(y)
+
+                if not np.isfinite(b_hat).all():
+                    n_nans = np.isnan(b_hat).sum()
+                    raise ValueError(f"Sim {sim_id}, pipeline '{pipeline.name}': b_hat ma {n_nans} NaN-ów!")
+
+                ex_hat = y - b_hat
+
+                for metric in baseline_estim_metrics:
+                    val = metric(b_hat, b_t)
+                    if not np.isfinite(val):
+                        raise ValueError(f"Sim {sim_id}, '{pipeline.name}': baseline_{metric.__name__} = {val}")
+
+                for metric in excess_estim_metrics:
+                    val = metric(ex_hat, excess)
+                    if not np.isfinite(val):
+                        raise ValueError(
+                            f"Sim {sim_id}, '{pipeline.name}': excess_{metric.__name__} = {val} "
+                            f"(max excess={np.max(excess):.4f})"
+                        )
+
+        self.results = run_results
+
+        columns = (
+            ["simulation_id", "pipeline"]
+            + [f"baseline_{func.__name__}" for func in baseline_estim_metrics]
+            + [f"excess_{func.__name__}" for func in excess_estim_metrics]
+        )
+
+        return pd.DataFrame(run_results, columns=columns)

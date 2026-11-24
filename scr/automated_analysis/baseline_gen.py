@@ -2,22 +2,26 @@ import numpy as np
 
 
 def linear(x, a):
-    return x*a
+    return x * a
 
-def quadratic(x, a,b):
-    return x**2*a + x*b
 
-def sine(x, a,b):
-    return np.sin(x*a*2*np.pi+b)
+def quadratic(x, a, b):
+    return x**2 * a + x * b
+
+
+def sine(x, a, b):
+    return np.sin(x * a * 2 * np.pi + b)
+
 
 trend_functions = {
-    linear : [(-1, 1)],
-    quadratic: [(-1,1), (-1,1)],
-    sine: [(0.25, 0.5), (0,2*np.pi)]
+    linear: [(-1, 1)],
+    quadratic: [(-1, 1), (-1, 1)],
+    sine: [(0.25, 0.5), (0, 2 * np.pi)],
 }
 
+
 class BaselineGenerator:
-    def __init__(self, n, trend_functions, seed=None):
+    def __init__(self, n, trend_functions=trend_functions, seed=None):
         self.n = n
         self.x = np.linspace(0, 1, self.n)
         self.trend_functions = trend_functions
@@ -35,10 +39,39 @@ class BaselineGenerator:
         if span < 1e-12:
             return np.full(self.n, (min_y + max_y) / 2.0)
 
-        scaled_trend = (trend_line - t_min) / span * (max_y - min_y) + min_y
-        return scaled_trend
+        return (trend_line - t_min) / span * (max_y - min_y) + min_y
 
-    #TODO: dodać tworzenie sezonowości
+    def create_seasonality(self, period=365, n_harmonics=3, amplitude=0.03):
+        t = np.arange(self.n)
+        seasonality = np.zeros(self.n, dtype=float)
 
-    
-        
+        for h in range(1, n_harmonics + 1):
+            
+            weight = self.rng.uniform(0.2, 1.0) / h
+            phase = self.rng.uniform(0, 2 * np.pi)
+            seasonality += weight * np.sin(2 * np.pi * h * t / period + phase)
+
+        max_abs = np.max(np.abs(seasonality))
+        if max_abs < 1e-12:
+            return seasonality
+
+        return seasonality / max_abs * amplitude
+
+    def create_baseline(
+        self,
+        min_y=0.05,
+        max_y=0.25,
+        use_seasonality=True,
+        period=365,
+        n_harmonics=3,
+        seasonality_amp=0.03,
+    ):
+        baseline = self.create_trend(min_y=min_y, max_y=max_y)
+        if use_seasonality:
+            seasonality = self.create_seasonality(
+                period=period, n_harmonics=n_harmonics, amplitude=seasonality_amp
+            )
+            baseline = baseline + seasonality
+            
+            baseline = np.clip(baseline, a_min=1e-6, a_max=None)
+        return baseline
