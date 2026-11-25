@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 
 #=============NOTE:kiedy dodajesz nowa metrykę 
 # KONIECZNIE dwa pierwsze argumenty to pred, true,
@@ -143,6 +144,91 @@ def points_over_baseline(pred,true):
         np.float: wynik
     """
     return np.mean(pred > true)
+
+def error_std(pred,true):
+    """
+    Odchylenie standardowe błędu predykcji w stosunku do baseline'u
+    Args:
+        pred (np.array): predykcja BASELINE'U
+        true (np.array): BASELINE
+
+    Returns:
+        np.float: wynik
+    """
+    return np.std(pred - true)
+
+def error_iqr(pred,true):
+    """
+    Rozstęp międzykwartylowy błędu predykcji w stosunku do baseline'u
+    Args:
+        pred (np.array): predykcja BASELINE'U
+        true (np.array): BASELINE
+
+    Returns:
+        np.float: wynik
+    """
+    return np.percentile(pred - true, 75) - np.percentile(pred - true, 25)
+
+def abs_error(pred,true):
+    """
+    Średni błąd bezwzględny predykcji w stosunku do baseline'u
+    Args:
+        pred (np.array): predykcja BASELINE'U
+        true (np.array): BASELINE
+
+    Returns:
+        np.float: wynik
+    """
+    return np.mean(np.abs(pred - true))
+
+def rolling_error_stability(pred,true,window=4):
+    """
+    Stabilność błędu predykcji w stosunku do baseline'u w oknie ruchomym
+    Args:
+        pred (np.array): predykcja BASELINE'U
+        true (np.array): BASELINE
+        window (int): rozmiar okna ruchomego
+
+    Returns:
+        np.float: wynik
+    """
+    error = pred - true
+    rolling_std = pd.Series(error).rolling(window=window, min_periods=1).std()
+    return float(rolling_std.mean())
+
+def error_stability(pred,true,window=4):
+    """
+    Stabilność błędu predykcji w stosunku do baseline'u w oknie ruchomym
+    Args:
+        pred (np.array): predykcja BASELINE'U
+        true (np.array): BASELINE
+        window (int): rozmiar okna ruchomego
+
+    Returns:
+        np.float: wynik
+    """
+    error = pred - true
+    rolling_std = pd.Series(error).rolling(window=window, min_periods=1).std()
+    return float(rolling_std.mean())
+
+def rougness_ratio(pred,true):
+    """
+    Wskaźnik szorstkości (Roughness Ratio) - stosunek odchylenia standardowego błędu do odchylenia standardowego baseline'u
+    Args:
+        pred (np.array): predykcja BASELINE'U
+        true (np.array): BASELINE
+
+    Returns:
+        np.float: wynik
+    """
+    error_std = np.std(pred - true)
+    baseline_std = np.std(true)
+    if baseline_std == 0:
+        return np.nan
+    return error_std / baseline_std
+
+base_comp_metrics = [skill_score, points_over_baseline, error_std, error_iqr, 
+                     abs_error, rolling_error_stability, error_stability, rougness_ratio]
 
 #region ========= other =========
 #TODO: dodać better than baseline,
