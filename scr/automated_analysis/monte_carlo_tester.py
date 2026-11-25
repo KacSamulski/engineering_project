@@ -24,6 +24,7 @@ class MonteCarloTester:
         pipelines,
         baseline_estim_metrics,
         excess_estim_metrics,
+        base_comp_metrics,
         bgen_gen_kwargs=None,
         egen_gen_kwargs=None,
         eps_kwargs=None,
@@ -62,6 +63,8 @@ class MonteCarloTester:
                     metric(b_hat, b_t) for metric in baseline_estim_metrics
                 ] + [
                     metric(ex_hat, excess) for metric in excess_estim_metrics
+                ] + [
+                    metric(b_hat, b_t) for metric in base_comp_metrics
                 ]
                 run_results.append([sim_id, pipeline.name] + metrics)
 
@@ -92,6 +95,7 @@ class MonteCarloTester:
             ["simulation_id", "pipeline"]
             + [f"baseline_{func.__name__}" for func in baseline_estim_metrics]
             + [f"excess_{func.__name__}" for func in excess_estim_metrics]
+            + [f"baseline_comp_{func.__name__}" for func in base_comp_metrics]
         )
 
         return pd.DataFrame(run_results, columns=columns)

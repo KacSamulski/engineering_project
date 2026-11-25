@@ -8,7 +8,7 @@ from scr.estim_methods.custom import CUSTOM_ESTIMATION_METHODS
 from scr.automated_analysis.estim_pipeline import EstimPipeline
 from scr.automated_analysis.monte_carlo_tester import MonteCarloTester
 # Dopasuj nazwę pliku, jeśli nazywa się inaczej niż metrics.py
-from scr.automated_analysis.metrics import baseline_estim_metrics, excess_estim_metrics
+from scr.automated_analysis.metrics import baseline_estim_metrics, excess_estim_metrics, base_comp_metrics
 
 # ==================== REJESTRY ====================
 ALL_METHODS: dict[str, Callable | None] = {
@@ -20,6 +20,7 @@ METHOD_NAMES = list(ALL_METHODS.keys())
 
 BASELINE_METRICS: dict[str, Callable] = {f.__name__: f for f in baseline_estim_metrics}
 EXCESS_METRICS: dict[str, Callable] = {f.__name__: f for f in excess_estim_metrics}
+BASE_COMP_METRICS: dict[str, Callable] = {f.__name__: f for f in base_comp_metrics}
 
 
 def get_method_name(func: Callable | None) -> str:
@@ -158,7 +159,7 @@ selected_indices = st.multiselect(
     format_func=lambda i: pipelines[i].name,
 )
 
-mc1, mc2 = st.columns(2)
+mc1, mc2 , mc3 = st.columns(3)
 selected_base_metrics = mc1.multiselect(
     "Metryki linii bazowej (b_hat vs b_t)",
     options=list(BASELINE_METRICS.keys()),
@@ -169,6 +170,11 @@ selected_exc_metrics = mc2.multiselect(
     options=list(EXCESS_METRICS.keys()),
     default=list(EXCESS_METRICS.keys()),
 )
+selected_base_comp_metrics = mc3.multiselect(
+    "Metryki porównawcze (b_hat vs b_t)",
+    options=list(BASE_COMP_METRICS.keys()),
+    default=list(BASE_COMP_METRICS.keys()),
+)
 
 # 3. Uruchomienie testu
 can_run = bool(selected_indices) and (bool(selected_base_metrics) or bool(selected_exc_metrics))
@@ -176,6 +182,7 @@ if st.button("Uruchom test Monte Carlo", type="primary", disabled=not can_run):
     selected_pipelines = [pipelines[i] for i in selected_indices]
     base_metric_funcs = [BASELINE_METRICS[m] for m in selected_base_metrics]
     exc_metric_funcs = [EXCESS_METRICS[m] for m in selected_exc_metrics]
+    base_comp_metric_funcs = [BASE_COMP_METRICS[m] for m in selected_base_comp_metrics]
 
     with st.spinner(f"Trwa symulacja ({n_simulations} trajektorii)..."):
         try:
@@ -188,6 +195,8 @@ if st.button("Uruchom test Monte Carlo", type="primary", disabled=not can_run):
                 pipelines=selected_pipelines,
                 baseline_estim_metrics=base_metric_funcs,
                 excess_estim_metrics=exc_metric_funcs,
+                base_comp_metrics=base_comp_metric_funcs,
+
                 egen_gen_kwargs={
                     "p_spike": float(p_spike),
                     "min_gamma_spike": float(min_gamma),
