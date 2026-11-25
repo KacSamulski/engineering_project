@@ -21,6 +21,7 @@ permitted_tags = [
                     'robust', 
                     'requires detrending',    #wymaga usunięcia trendu
                     'no denoising',
+                    'trend+seasonality'
                   ]
 
 def register_method(display_name, short_name=None, tags:list[str] | None =None):
@@ -62,7 +63,7 @@ def _ewma(r, span):
     return pd.Series(r).ewm(span=span, adjust=False).mean().to_numpy()
 
 
-@register_method('sin-EWMA - podstawowy (nieodporny)', short_name='sin-EWMA', tags=None)
+@register_method('sin-EWMA - podstawowy (nieodporny)', short_name='sin-EWMA', tags=['trend+seasonality'])
 def sin_ewma(data, p=365.2425 / 7, K=2, span=104):
     """LTSC_t = exp(S_t + T_t) dla tygodniowego szeregu współczynników zgonów P_t.
 
@@ -138,7 +139,7 @@ def _clean_residuals_rfd_iterative(residuals, threshold=3.0, max_iter=50):
 
 # główne metody do rejestru aplikacji
 
-@register_method("OLS - Bazowa regresja harmoniczno-splajnowa", short_name='OLS', tags=None)
+@register_method("OLS - Bazowa regresja harmoniczno-splajnowa", short_name='OLS', tags=['trend+seasonality'])
 def baseline_ols_raw(data, df_trend=6, period=52.1775, return_components=False):
     """
     Czysta estymacja OLS bez usuwania outlierów.
@@ -150,7 +151,7 @@ def baseline_ols_raw(data, df_trend=6, period=52.1775, return_components=False):
     )
 
 
-@register_method("OLS + RFD - Regresja harmoniczno-splajnowa z iteracyjnym RFD", short_name='OLS + RFD', tags=['robust', 'no denoising'])
+@register_method("OLS + RFD - Regresja harmoniczno-splajnowa z iteracyjnym RFD", short_name='OLS + RFD', tags=['robust', 'no denoising', 'trend+seasonality'])
 def baseline_ols_rfd(data, threshold=3.0, max_iter=50, df_trend=6, period=52.1775, return_components=False):
     """
     Metoda OLS + RFD opisana w notebooku RFD.ipynb 
@@ -198,7 +199,7 @@ def _clean_residuals_vpt1_one_sided(residuals, percentile=95.0):
 
 # rejestracja metody OLS + VPT1 
 
-@register_method("OLS + VPT1 - Regresja harmoniczno-splajnowa z jednostronnym VPT1", short_name='OLS + VPT1', tags=['robust', 'no denoising'])
+@register_method("OLS + VPT1 - Regresja harmoniczno-splajnowa z jednostronnym VPT1", short_name='OLS + VPT1', tags=['robust', 'no denoising', 'trend+seasonality'])
 def baseline_ols_vpt(data, percentile=95.0, df_trend=6, period=52.1775, return_components=False):
     """
     Metoda OLS + VPT1 opisana w notebooku VPT.ipynb

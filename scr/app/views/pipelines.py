@@ -1,55 +1,16 @@
-import streamlit as st
-from dataclasses import dataclass
 from collections.abc import Callable
+import pandas as pd
+import plotly.express as px
+import streamlit as st
 
 from scr.estim_methods.baselines import BASELINE_ESTIMATION_METHODS
 from scr.estim_methods.custom import CUSTOM_ESTIMATION_METHODS
-from scr.automated_analysis.analyzer import Analyzer, SEX_LABELS
-from scr.app.config import float_data
+from scr.automated_analysis.estim_pipeline import EstimPipeline
+from scr.automated_analysis.monte_carlo_tester import MonteCarloTester
+# Dopasuj nazwę pliku, jeśli nazywa się inaczej niż metrics.py
+from scr.automated_analysis.metrics import baseline_estim_metrics, excess_estim_metrics, base_comp_metrics
 
-@dataclass
-class EstimPipeline:
-    name: str | None = None
-    denoising: Callable | None = None
-    trend: Callable | None = None
-    seasonality: Callable | None = None
-
-    def __post_init__(self):
-        self.update_methods()
-
-    def update_methods(self):
-        if self.denoising is None:
-            self.denoising = lambda x: x
-        if self.trend is None:
-            self.trend = lambda x: x
-        if self.seasonality is None:
-            self.seasonality = lambda x: x
-
-    def rename(self, name: str):
-        self.name = name
-
-    def get_denoised(self, series):
-        return self.denoising(series)
-
-    def get_trend(self, series):
-        if 'no denoising' in self.trend.tags:
-            trend = self.trend(series)
-            return trend
-        else:
-            trend = self.trend(self.get_denoised(series))
-            return trend
-
-    def get_seasonality(self, series):
-        if 'requires detrending' in self.seasonality.tags:
-            return self.seasonality(series - self.get_trend())
-        else:
-            return self.seasonality(series)
-
-
-df = st.session_state["df"]
-analyzer = st.session_state["analyzer"]
-
-# Słownik dostępnych metod: nazwa -> callable (lub None)
+# ==================== REJESTRY ====================
 ALL_METHODS: dict[str, Callable | None] = {
     "Brak": None,
     **BASELINE_ESTIMATION_METHODS,
@@ -57,19 +18,37 @@ ALL_METHODS: dict[str, Callable | None] = {
 }
 METHOD_NAMES = list(ALL_METHODS.keys())
 
+BASELINE_METRICS: dict[str, Callable] = {f.__name__: f for f in baseline_estim_metrics}
+EXCESS_METRICS: dict[str, Callable] = {f.__name__: f for f in excess_estim_metrics}
+BASE_COMP_METRICS: dict[str, Callable] = {f.__name__: f for f in base_comp_metrics}
+
+
 def get_method_name(func: Callable | None) -> str:
     for name, f in ALL_METHODS.items():
         if f is func:
             return name
     return "Brak"
 
+
 if "pipelines" not in st.session_state:
     st.session_state["pipelines"] = [EstimPipeline(name="baseline")]
 
-pipelines = st.session_state["pipelines"]
+if "mc_results" not in st.session_state:
+    st.session_state["mc_results"] = None
+
+pipelines: list[EstimPipeline] = st.session_state["pipelines"]
+
 
 def add_pipeline():
-    pipelines.append(EstimPipeline(name=f"new pipeline {len(pipelines)}"))
+    pipelines.append(EstimPipeline(name=f"pipeline {len(pipelines)}"))
+
+
+def delete_pipeline():
+    if len(pipelines) > 1:
+        idx = st.session_state["selected_pipeline_idx"]
+        pipelines.pop(idx)
+        st.session_state["selected_pipeline_idx"] = max(0, idx - 1)
+
 
 def rename_pipeline():
     idx = st.session_state["selected_pipeline_idx"]
@@ -77,10 +56,20 @@ def rename_pipeline():
     if new_name:
         pipelines[idx].rename(new_name)
 
-with st.sidebar:
-    st.write("Kreator pipeline'ów")
-    st.button("Dodaj pipeline", on_click=add_pipeline)
 
+# ==================== SIDEBAR: KREATOR PIPELINE'ÓW ====================
+with st.sidebar:
+    st.subheader("Kreator pipeline'ów")
+    col_add, col_del = st.columns(2)
+    col_add.button("Dodaj", on_click=add_pipeline, use_container_width=True)
+    col_del.button(
+        "Usuń",
+        on_click=delete_pipeline,
+        disabled=len(pipelines) <= 1,
+        use_container_width=True,
+    )
+
+    st.divider()
     st.write("Edytuj pipeline")
     selected_idx = st.selectbox(
         label="Pipeline",
@@ -90,10 +79,13 @@ with st.sidebar:
     )
     current_pipeline = pipelines[selected_idx]
 
-    st.text_input(label="Nazwa", key="pipeline_name_input")
-    st.button("Nazwij", on_click=rename_pipeline)
+    st.text_input(
+        label="Nowa nazwa",
+        value=current_pipeline.name or "",
+        key="pipeline_name_input",
+    )
+    st.button("Zmień nazwę", on_click=rename_pipeline, use_container_width=True)
 
-    # Wybór metod (przypisuje callable lub None do aktualnego pipeline'u)
     denoising_name = st.selectbox(
         label="1. Denoising",
         options=METHOD_NAMES,
@@ -118,4 +110,125 @@ with st.sidebar:
     )
     current_pipeline.seasonality = ALL_METHODS[seasonality_name]
 
-st.title("Porównywarka metod")
+
+# ==================== GŁÓWNY WIDOK: PORÓWNYWARKA ====================
+st.title("Porównywarka metod (Monte Carlo)")
+
+# 1. Podgląd pipeline'ów
+st.subheader("Skonfigurowane pipeline'y")
+pipelines_summary = pd.DataFrame(
+    [
+        {
+            "Nazwa": p.name,
+            "1. Denoising": get_method_name(p.denoising),
+            "2. Trend (LTSC)": get_method_name(p.trend),
+            "3. Sezonowość (STSC)": get_method_name(p.seasonality),
+        }
+        for p in pipelines
+    ]
+)
+st.dataframe(pipelines_summary, use_container_width=True, hide_index=True)
+
+st.divider()
+
+# 2. Konfiguracja Monte Carlo
+st.subheader("Konfiguracja eksperymentu Monte Carlo")
+
+col1, col2, col3 = st.columns(3)
+with col1:
+    n_simulations = st.number_input("Liczba symulacji", min_value=1, max_value=2000, value=30, step=10)
+with col2:
+    series_length = st.number_input("Długość szeregu (n)", min_value=104, max_value=5000, value=2000, step=100)
+with col3:
+    seed = st.number_input("Seed", min_value=0, max_value=999999, value=42, step=1)
+
+with st.expander("Parametry generatora excessu i szumu"):
+    ec1, ec2, ec3 = st.columns(3)
+    p_spike = ec1.number_input("p_spike", min_value=0.0, max_value=1.0, value=0.05, step=0.01, format="%.3f")
+    min_gamma = ec2.number_input("min_gamma_spike", min_value=0.0, max_value=5.0, value=0.3, step=0.1)
+    max_gamma = ec3.number_input("max_gamma_spike", min_value=0.0, max_value=5.0, value=1.0, step=0.1)
+
+    nc1, nc2 = st.columns(2)
+    sigma = nc1.number_input("Szum: sigma", min_value=0.0, max_value=1.0, value=0.02, step=0.005, format="%.3f")
+    phi = nc2.number_input("Szum AR(1): phi", min_value=0.0, max_value=0.99, value=0.01, step=0.05, format="%.2f")
+
+selected_indices = st.multiselect(
+    "Pipeline'y do porównania",
+    options=range(len(pipelines)),
+    default=list(range(len(pipelines))),
+    format_func=lambda i: pipelines[i].name,
+)
+
+mc1, mc2 , mc3 = st.columns(3)
+selected_base_metrics = mc1.multiselect(
+    "Metryki linii bazowej (b_hat vs b_t)",
+    options=list(BASELINE_METRICS.keys()),
+    default=list(BASELINE_METRICS.keys()),
+)
+selected_exc_metrics = mc2.multiselect(
+    "Metryki excessu (ex_hat vs excess)",
+    options=list(EXCESS_METRICS.keys()),
+    default=list(EXCESS_METRICS.keys()),
+)
+selected_base_comp_metrics = mc3.multiselect(
+    "Metryki porównawcze (b_hat vs b_t)",
+    options=list(BASE_COMP_METRICS.keys()),
+    default=list(BASE_COMP_METRICS.keys()),
+)
+
+# 3. Uruchomienie testu
+can_run = bool(selected_indices) and (bool(selected_base_metrics) or bool(selected_exc_metrics))
+if st.button("Uruchom test Monte Carlo", type="primary", disabled=not can_run):
+    selected_pipelines = [pipelines[i] for i in selected_indices]
+    base_metric_funcs = [BASELINE_METRICS[m] for m in selected_base_metrics]
+    exc_metric_funcs = [EXCESS_METRICS[m] for m in selected_exc_metrics]
+    base_comp_metric_funcs = [BASE_COMP_METRICS[m] for m in selected_base_comp_metrics]
+
+    with st.spinner(f"Trwa symulacja ({n_simulations} trajektorii)..."):
+        try:
+            tester = MonteCarloTester(
+                bgen_kwargs={"n": int(series_length)},
+                seed=int(seed),
+            )
+            results_df = tester.perform_test(
+                n_simulations=int(n_simulations),
+                pipelines=selected_pipelines,
+                baseline_estim_metrics=base_metric_funcs,
+                excess_estim_metrics=exc_metric_funcs,
+                base_comp_metrics=base_comp_metric_funcs,
+
+                egen_gen_kwargs={
+                    "p_spike": float(p_spike),
+                    "min_gamma_spike": float(min_gamma),
+                    "max_gamma_spike": float(max_gamma),
+                },
+                eps_kwargs={"sigma": float(sigma), "phi": float(phi)},
+            )
+            st.session_state["mc_results"] = results_df
+        except ValueError as err:
+            st.error(f"Błąd w trakcie symulacji: {err}")
+
+# 4. Prezentacja wyników
+results_df: pd.DataFrame | None = st.session_state["mc_results"]
+if results_df is not None and not results_df.empty:
+    st.divider()
+    st.subheader("Wyniki porównania")
+
+    metric_cols = [c for c in results_df.columns if c not in ("simulation_id", "pipeline")]
+
+    summary_df = results_df.groupby("pipeline")[metric_cols].agg(["mean", "median", "std"])
+    st.dataframe(summary_df, use_container_width=True)
+
+    selected_plot_metric = st.selectbox("Wykres rozkładu metryki (boxplot)", options=metric_cols)
+    fig = px.box(
+        results_df,
+        x="pipeline",
+        y=selected_plot_metric,
+        color="pipeline",
+        points="all",
+        title=f"Rozkład {selected_plot_metric} ({results_df['simulation_id'].nunique()} symulacji)",
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
+    with st.expander("Surowe wyniki (wszystkie symulacje)"):
+        st.dataframe(results_df, use_container_width=True, hide_index=True)
