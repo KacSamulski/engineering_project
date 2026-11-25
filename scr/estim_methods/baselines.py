@@ -77,6 +77,37 @@ def sin_ewma(data, p=365.2425 / 7, K=2, span=104):
     return np.exp(S + T)
 #endregion
 
+#region ===== Wavelet LTSC (nieodporny) ======
+# Opis: notes/wavelet_ltsc.md, wersja odporna: custom.wavelet_ltsc_robust.
+# To ten sam algorytm à trous przy max_iter = 1: pojedyncza dekompozycja bez
+# korekty outlierów MAD, więc anomalie (np. COVID) wpływają na trend.
+
+@register_method("Wavelet LTSC - podstawowy (nieodporny, levels: 6)", short_name="Wavelet LTSC (lev: 6)", tags=['no denoising'])
+def wavelet_ltsc(data: np.ndarray, levels: int = 6):
+    """
+    Nieodporna wersja Wavelet LTSC (à trous, filtr B3-spline) - odpowiednik
+    wavelet_ltsc_robust z max_iter=1 (jedna dekompozycja, bez usuwania outlierów).
+
+    Parametry:
+    - data: 1D tablica NumPy z danymi szeregu czasowego.
+    - levels: poziom dekompozycji (dla danych tygodniowych: 6).
+
+    Zwraca:
+    - ltsc: wygładzony trend długoterminowy (aproksymacja A_J) tej samej długości co data.
+    """
+    h0 = np.array([1/16, 1/4, 3/8, 1/4, 1/16], dtype=float)
+
+    current_approx = np.asarray(data, dtype=float).copy()
+    for j in range(levels):
+        step = 2**j
+        dilated_h = np.zeros(len(h0) + (len(h0) - 1) * (step - 1))
+        dilated_h[::step] = h0
+        pad_len = len(dilated_h) // 2
+        padded = np.pad(current_approx, pad_len, mode='reflect')
+        current_approx = np.convolve(padded, dilated_h, mode='valid')
+    return current_approx
+#endregion
+
 #--------------------------------------
 # DO METODY RFD
 #--------------------------------------

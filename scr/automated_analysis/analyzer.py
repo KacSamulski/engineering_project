@@ -36,13 +36,17 @@ class Analyzer:
         return [m for m in all_methods if m != ORG_METHOD_NAME]
 
     def _get_method(self, method):
+        """method to nazwa z rejestru albo sam obiekt metody (np. IterativePipeline z aplikacji)."""
+        if callable(method):
+            return method
         self._fetch_methods()
         if method in self.baseline_methods:
             return self.baseline_methods[method]
         return self.custom_methods[method]
 
     def short_name(self, method):
-        return getattr(self._get_method(method), 'short_name', method)
+        func = self._get_method(method)
+        return getattr(func, 'short_name', None) or getattr(func, 'name', None) or str(method)
 
     def get_tags(self, method):
         return getattr(self._get_method(method), 'tags', method)
