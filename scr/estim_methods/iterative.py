@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .baselines import baseline_ols_raw, sin_ewma, wavelet_ltsc
+from .baselines import baseline_median_l1, baseline_ols_raw, sin_ewma, wavelet_ltsc
 from .custom import CUSTOM_ESTIMATION_METHODS, rsc
 from .outlier_filters import OUTLIER_FILTERS
 
@@ -36,6 +36,7 @@ DECOMPOSITIONS = {
     'OLS': baseline_ols_raw,
     'sin-EWMA': sin_ewma,
     'Wavelet 6 + RSC': decomp_wavelet6_rsc,
+    'Robust OLS': baseline_median_l1,
 }
 
 # Pełne nazwy do wyświetlania (np. w aplikacji)
@@ -43,6 +44,7 @@ DECOMPOSITION_LABELS = {
     'OLS': 'Regresja harmoniczno-splajnowa (OLS)',
     'sin-EWMA': 'sin-EWMA (nieodporny)',
     'Wavelet 6 + RSC': 'Wavelet 6 (nieodporny) + RSC',
+    'Robust OLS': 'Regresja medianowa (Robust OLS)'
 }
 #endregion
 

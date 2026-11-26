@@ -58,3 +58,8 @@ Instalacja projektu w trybie edytowalnym (dzięki temu `import scr...` działa z
 Uruchomienie aplikacji
 
 `PYTHONPATH=./scr streamlit run scr/app/main.py`
+
+windows:
+
+'$env:PYTHONPATH="./scr"
+streamlit run scr/app/main.py'
