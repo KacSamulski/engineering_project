@@ -238,17 +238,17 @@ def wavelet_ltsc_robust(data: np.ndarray , levels: int=3, max_iter: int=3, thres
 #endregion
 #region ====== RSC ======
 @register_method(
-    "RSC - odporna sezonowość (kwartalna)",
-    short_name="RSC (13 tyg.)",
+    "RSC - odporna sezonowość (roczna)",
+    short_name="RSC (52 tyg.)",
     tags=['robust', 'requires detrending', 'no denoising'],
 )
-def rsc(data: np.ndarray, period: int = 13) -> np.ndarray:
+def rsc(data: np.ndarray, period: int = 52) -> np.ndarray:
     """
     Odporny komponent sezonowy (Robust Seasonal Component) oparty na medianie.
 
     Parametry:
     - data: 1D tablica NumPy z zdetrendowanym szeregiem czasowym (bez prognoz).
-    - period: długość cyklu sezonowego w tygodniach (domyślnie 13 = 1 kwartał).
+    - period: długość cyklu sezonowego w tygodniach (domyślnie 52 = 1 rok; cykl jest cięty co 52 pozycje, bez wyrównania do tygodni ISO, więc po latach z tygodniem 53 faza przesuwa się o 1 tydz.).
 
     Zwraca:
     - rsc_full: 1D tablica NumPy tej samej długości co `data` ze zrekonstruowaną sezonowością.
@@ -270,3 +270,6 @@ def rsc(data: np.ndarray, period: int = 13) -> np.ndarray:
 
     return rsc_full
 #endregion
+# Rejestruje kombinacje pipeline'u iteracyjnego (dekompozycja × filtr outlierów)
+# w CUSTOM_ESTIMATION_METHODS. Import na końcu, bo iterative.py korzysta z rsc.
+from . import iterative  # noqa: E402,F401

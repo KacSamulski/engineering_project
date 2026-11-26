@@ -14,3 +14,6 @@ Reszty bez outlierów ----> Dane bez outlierów
 
             4. jeszcze raz od nowa 1.
 Dane bez outlierów ------> trend, sezonowość, reszty
+
+---
+**Realizacja:** opis zaimplementowanego pipeline'u (dekompozytory, filtry, pętla, wyniki) – [pipeline_iteracyjny.md](pipeline_iteracyjny.md).

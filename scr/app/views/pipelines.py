@@ -1,114 +1,61 @@
 from collections.abc import Callable
+import numpy as np
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from scr.estim_methods.baselines import BASELINE_ESTIMATION_METHODS
-from scr.estim_methods.custom import CUSTOM_ESTIMATION_METHODS
-from scr.automated_analysis.estim_pipeline import EstimPipeline
+from scr.app.pipeline_creator import pipelines_summary, render_pipeline_creator
 from scr.automated_analysis.monte_carlo_tester import MonteCarloTester
 # Dopasuj nazwę pliku, jeśli nazywa się inaczej niż metrics.py
-from scr.automated_analysis.metrics import baseline_estim_metrics, excess_estim_metrics, base_comp_metrics
+from scr.automated_analysis.metrics import (
+    METRIC_GOALS,
+    baseline_estim_metrics,
+    excess_estim_metrics,
+    base_comp_metrics,
+)
 
 # ==================== REJESTRY ====================
-ALL_METHODS: dict[str, Callable | None] = {
-    "Brak": None,
-    **BASELINE_ESTIMATION_METHODS,
-    **CUSTOM_ESTIMATION_METHODS,
-}
-METHOD_NAMES = list(ALL_METHODS.keys())
-
 BASELINE_METRICS: dict[str, Callable] = {f.__name__: f for f in baseline_estim_metrics}
 EXCESS_METRICS: dict[str, Callable] = {f.__name__: f for f in excess_estim_metrics}
 BASE_COMP_METRICS: dict[str, Callable] = {f.__name__: f for f in base_comp_metrics}
 
-
-def get_method_name(func: Callable | None) -> str:
-    for name, f in ALL_METHODS.items():
-        if f is func:
-            return name
-    return "Brak"
+# Prefiksy, które MonteCarloTester dokleja do nazw metryk (najdłuższy pierwszy)
+METRIC_PREFIXES = ("baseline_comp_", "baseline_", "excess_")
+BEST_CELL_STYLE = "background-color: #c6efce; color: #006100; font-weight: 600"
 
 
-if "pipelines" not in st.session_state:
-    st.session_state["pipelines"] = [EstimPipeline(name="baseline")]
+def highlight_best(col: pd.Series) -> list[str]:
+    """Styl kolumny tabeli wyników: zielone kafelki tam, gdzie pipeline jest najlepszy.
+
+    Kolumna to (metryka z prefiksem, statystyka). Kierunek 'lepiej' bierze się
+    z METRIC_GOALS; dla statystyki 'std' zawsze lepiej mniej. Remisy - wszystkie zielone.
+    """
+    metric, stat = col.name
+    name = next((metric[len(p):] for p in METRIC_PREFIXES if metric.startswith(p)), metric)
+    goal = "min" if stat == "std" else METRIC_GOALS.get(name, "min")
+
+    if goal == "max":
+        score = -col
+    elif goal == "zero":
+        score = col.abs()
+    elif isinstance(goal, tuple):
+        score = (col - goal[1]).abs()
+    else:
+        score = col
+
+    if score.isna().all():
+        return [""] * len(col)
+    best = np.isclose(score, score.min(), rtol=1e-9, atol=0) & score.notna()
+    return [BEST_CELL_STYLE if b else "" for b in best]
+
 
 if "mc_results" not in st.session_state:
     st.session_state["mc_results"] = None
 
-pipelines: list[EstimPipeline] = st.session_state["pipelines"]
-
-
-def add_pipeline():
-    pipelines.append(EstimPipeline(name=f"pipeline {len(pipelines)}"))
-
-
-def delete_pipeline():
-    if len(pipelines) > 1:
-        idx = st.session_state["selected_pipeline_idx"]
-        pipelines.pop(idx)
-        st.session_state["selected_pipeline_idx"] = max(0, idx - 1)
-
-
-def rename_pipeline():
-    idx = st.session_state["selected_pipeline_idx"]
-    new_name = st.session_state["pipeline_name_input"].strip()
-    if new_name:
-        pipelines[idx].rename(new_name)
-
-
 # ==================== SIDEBAR: KREATOR PIPELINE'ÓW ====================
+# Wspólny z "Automatyczną analizą danych" - scr/app/pipeline_creator.py
 with st.sidebar:
-    st.subheader("Kreator pipeline'ów")
-    col_add, col_del = st.columns(2)
-    col_add.button("Dodaj", on_click=add_pipeline, use_container_width=True)
-    col_del.button(
-        "Usuń",
-        on_click=delete_pipeline,
-        disabled=len(pipelines) <= 1,
-        use_container_width=True,
-    )
-
-    st.divider()
-    st.write("Edytuj pipeline")
-    selected_idx = st.selectbox(
-        label="Pipeline",
-        options=range(len(pipelines)),
-        format_func=lambda i: pipelines[i].name,
-        key="selected_pipeline_idx",
-    )
-    current_pipeline = pipelines[selected_idx]
-
-    st.text_input(
-        label="Nowa nazwa",
-        value=current_pipeline.name or "",
-        key="pipeline_name_input",
-    )
-    st.button("Zmień nazwę", on_click=rename_pipeline, use_container_width=True)
-
-    denoising_name = st.selectbox(
-        label="1. Denoising",
-        options=METHOD_NAMES,
-        index=METHOD_NAMES.index(get_method_name(current_pipeline.denoising)),
-        key=f"denoising_{selected_idx}",
-    )
-    current_pipeline.denoising = ALL_METHODS[denoising_name]
-
-    trend_name = st.selectbox(
-        label="2. Trend (LTSC)",
-        options=METHOD_NAMES,
-        index=METHOD_NAMES.index(get_method_name(current_pipeline.trend)),
-        key=f"trend_{selected_idx}",
-    )
-    current_pipeline.trend = ALL_METHODS[trend_name]
-
-    seasonality_name = st.selectbox(
-        label="3. Sezonowość (STSC)",
-        options=METHOD_NAMES,
-        index=METHOD_NAMES.index(get_method_name(current_pipeline.seasonality)),
-        key=f"seasonality_{selected_idx}",
-    )
-    current_pipeline.seasonality = ALL_METHODS[seasonality_name]
+    pipelines = render_pipeline_creator()
 
 
 # ==================== GŁÓWNY WIDOK: PORÓWNYWARKA ====================
@@ -116,18 +63,10 @@ st.title("Porównywarka metod (Monte Carlo)")
 
 # 1. Podgląd pipeline'ów
 st.subheader("Skonfigurowane pipeline'y")
-pipelines_summary = pd.DataFrame(
-    [
-        {
-            "Nazwa": p.name,
-            "1. Denoising": get_method_name(p.denoising),
-            "2. Trend (LTSC)": get_method_name(p.trend),
-            "3. Sezonowość (STSC)": get_method_name(p.seasonality),
-        }
-        for p in pipelines
-    ]
-)
-st.dataframe(pipelines_summary, use_container_width=True, hide_index=True)
+if pipelines:
+    st.dataframe(pipelines_summary(pipelines), width='stretch', hide_index=True)
+else:
+    st.info("Dodaj metodę w panelu bocznym.")
 
 st.divider()
 
@@ -217,7 +156,16 @@ if results_df is not None and not results_df.empty:
     metric_cols = [c for c in results_df.columns if c not in ("simulation_id", "pipeline")]
 
     summary_df = results_df.groupby("pipeline")[metric_cols].agg(["mean", "median", "std"])
-    st.dataframe(summary_df, use_container_width=True)
+    if len(summary_df) > 1:
+        st.dataframe(summary_df.style.apply(highlight_best, axis=0), width='stretch')
+        st.caption(
+            "Na zielono: najlepszy pipeline w kolumnie. Błędy i rozrzut - najmniejsza wartość, "
+            "skill_score - największa, błędy ze znakiem (bias, cum_excess_*, peak_error) - najbliżej 0, "
+            "points_over_baseline - najbliżej 0,5. W kolumnach std zawsze najmniejsza wartość "
+            "(najstabilniejszy wynik między symulacjami)."
+        )
+    else:
+        st.dataframe(summary_df, width='stretch')
 
     selected_plot_metric = st.selectbox("Wykres rozkładu metryki (boxplot)", options=metric_cols)
     fig = px.box(
@@ -228,7 +176,7 @@ if results_df is not None and not results_df.empty:
         points="all",
         title=f"Rozkład {selected_plot_metric} ({results_df['simulation_id'].nunique()} symulacji)",
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')
 
     with st.expander("Surowe wyniki (wszystkie symulacje)"):
-        st.dataframe(results_df, use_container_width=True, hide_index=True)
+        st.dataframe(results_df, width='stretch', hide_index=True)

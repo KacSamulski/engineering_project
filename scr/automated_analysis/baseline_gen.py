@@ -1,5 +1,8 @@
 import numpy as np
 
+# Okres sezonowości rocznej dla danych tygodniowych (jak w metodach estymacji)
+WEEKLY_YEAR_PERIOD = 365.2425 / 7  # ~52.18 tygodnia
+
 
 def linear(x, a):
     return x * a
@@ -41,7 +44,7 @@ class BaselineGenerator:
 
         return (trend_line - t_min) / span * (max_y - min_y) + min_y
 
-    def create_seasonality(self, period=365, n_harmonics=3, amplitude=0.03):
+    def create_seasonality(self, period=WEEKLY_YEAR_PERIOD, n_harmonics=3, amplitude=0.03):
         t = np.arange(self.n)
         seasonality = np.zeros(self.n, dtype=float)
 
@@ -62,7 +65,7 @@ class BaselineGenerator:
         min_y=0.05,
         max_y=0.25,
         use_seasonality=True,
-        period=365,
+        period=WEEKLY_YEAR_PERIOD,
         n_harmonics=3,
         seasonality_amp=0.03,
     ):

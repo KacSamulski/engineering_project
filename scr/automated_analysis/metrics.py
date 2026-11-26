@@ -230,6 +230,21 @@ def rougness_ratio(pred,true):
 base_comp_metrics = [skill_score, points_over_baseline, error_std, error_iqr, 
                      abs_error, rolling_error_stability, error_stability, rougness_ratio]
 
+# Co znaczy "lepiej" dla każdej metryki - używane do podświetlania najlepszych
+# wyników w porównywarce. Nowa metryka bez wpisu jest traktowana jak 'min'.
+#   'min'  - im mniej, tym lepiej (błędy, rozrzut)
+#   'max'  - im więcej, tym lepiej
+#   'zero' - najlepiej najbliżej 0 (błędy ze znakiem: obciążenie, skumulowany excess)
+#   ('target', x) - najlepiej najbliżej x
+METRIC_GOALS = {
+    'mse': 'min', 'rmse': 'min', 'mae': 'min', 'bias': 'zero',
+    'cum_excess_error': 'zero', 'cum_excess_rel_error': 'zero', 'peak_error': 'zero',
+    'skill_score': 'max',
+    'points_over_baseline': ('target', 0.5),  # nieobciążona baza: połowa punktów powyżej
+    'error_std': 'min', 'error_iqr': 'min', 'abs_error': 'min',
+    'rolling_error_stability': 'min', 'error_stability': 'min', 'rougness_ratio': 'min',
+}
+
 #region ========= other =========
 #TODO: dodać better than baseline,
 # rozrzut i stabilność, 
