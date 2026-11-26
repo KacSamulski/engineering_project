@@ -29,90 +29,6 @@ def register_method(display_name):
 def filter_org(data):
     return np.copy(data)
 
-@register_method('VPT1 - Zmienny próg cenowy')
-def filter_vpt1(data, window=30, threshold=3.0):
-    series = pd.Series(data)
-
-    rolling_mean = series.rolling(window=window, center=True).mean()
-    rolling_std = series.rolling(window=window, center=True).std()
-
-    rolling_mean.bfill(inplace=True); rolling_mean.ffill(inplace=True)
-    rolling_std.bfill(inplace=True); rolling_std.ffill(inplace=True)
-    
-    upper_bound = rolling_mean + threshold * rolling_std
-    lower_bound = rolling_mean - threshold * rolling_std
-    
-    filtered = np.where(series > upper_bound, rolling_mean, series)
-    filtered = np.where(filtered < lower_bound, rolling_mean, filtered)
-    
-    return filtered
-
-@register_method('RFD - rekursywny oparty na różnicach.')
-def filter_rfd(data, threshold=3.0):
-    filtered = np.copy(data)
-    n = len(data)
-
-    diffs = np.diff(data)
-    std_diff = np.std(diffs)
-    
-    for i in range(1, n):
-        diff = filtered[i] - filtered[i-1]
-        if abs(diff) > threshold * std_diff:
-            filtered[i] = filtered[i-1]
-            
-    return filtered
-
-@register_method('RSC - odporny komponent cenowy')
-def calc_rsc_weekly(data):
-    n_days = len(data)
-    n_weeks = n_days // 7
-    truncated_data = data[:n_weeks * 7]
-    
-    weekly_matrix = truncated_data.reshape((n_weeks, 7))
-
-    robust_seasonal_profile = np.median(weekly_matrix, axis=0)
-
-    rsc_full = np.tile(robust_seasonal_profile, n_weeks)
-
-    remainder = n_days % 7
-    if remainder > 0:
-        rsc_full = np.concatenate([rsc_full, robust_seasonal_profile[:remainder]])
-        
-    return rsc_full
-
-@register_method('LTSC - estymacja długoterminowego trendu')
-def wavelet_ltsc(data, wavelet='db4', level=5):
-    if pywt is None:
-        raise ImportError("Library 'pywt' is required for wavelet-based methods.")
-
-    coeffs = pywt.wavedec(data, wavelet, level=level)
-
-    for i in range(1, len(coeffs)):
-        coeffs[i] = np.zeros_like(coeffs[i])
-
-    smoothed_data = pywt.waverec(coeffs, wavelet)
-
-    return smoothed_data[:len(data)]
-
-@register_method('sin-EWMA LTSC - parametryczno-sochastyczna')
-def sin_ewma_ltsc(data, span=30):
-    t = np.arange(len(data))
-
-    def sin_func(t, A, phi, C):
-        return A * np.sin(2 * np.pi * t / 365.25 + phi) + C
-
-    popt, _ = curve_fit(sin_func, t, data, p0=[np.std(data), 0, np.mean(data)])
-
-    sin_component = sin_func(t, *popt)
-
-    residuals = data - sin_component
-
-    ewma_residuals = pd.Series(residuals).ewm(span=span, adjust=False).mean().values
-
-    ltsc = sin_component + ewma_residuals
-    
-    return ltsc
-
 #--------------------------------------
 # DO METODY RFD
 #--------------------------------------
@@ -261,3 +177,128 @@ def baseline_ols_vpt(data, percentile=95.0, df_trend=6, period=52.1775, return_c
     return _fit_harmonic_spline_ols(
         Y_clean, df_trend=df_trend, period=period, return_components=return_components
     )
+
+#---------------------------------
+#metodia ols mediana
+#---------------------------------
+
+import numpy as np
+from scipy.optimize import minimize
+
+@register_method('OLS + Median (L1) - Regresja medianowa (Autorska)')
+def baseline_median_l1(data, return_components=False):
+    """
+    Modyfikacja bazowego OLS: Zamiast klasycznej metody najmniejszych kwadratów 
+    (minimalizacja normy L2 / średniej), zastosowano minimalizację sumy 
+    wartości bezwzględnych (norma L1 / regresja medianowa).
+    """
+    n = len(data)
+    t = np.arange(n)
+    period = 52.1775
+    
+    # 1. Dokładnie ta sama macierz projektowa X co w Twoim bazowym OLS
+    X_trend = np.column_stack([
+        np.ones_like(t),
+        t / n,
+        (t / n) ** 2
+    ])
+    X_season = np.column_stack([
+        np.cos(2 * np.pi * t / period),
+        np.sin(2 * np.pi * t / period),
+        np.cos(4 * np.pi * t / period),
+        np.sin(4 * np.pi * t / period)
+    ])
+    X = np.hstack([X_trend, X_season])
+    
+    # 2. Punkt startowy z klasycznego OLS (dla szybkiej zbieżności optymalizatora)
+    initial_params, _, _, _ = np.linalg.lstsq(X, data, rcond=None)
+    
+    # 3. Funkcja celu oparta na normie L1 (odpowiednik mediany / absolutnych odchyłek)
+    def l1_cost(params):
+        residuals = data - (X @ params)
+        return np.sum(np.abs(residuals))
+        
+    # Optymalizacja numeryczna minimalizująca sumę modułów reszt
+    res = minimize(l1_cost, initial_params, method='Powell')
+    params = res.x
+    
+    # 4. Rekonstrukcja składowych trendu i sezonowości
+    trend_params = params[:3]
+    seas_params = params[3:]
+    
+    trend = X_trend @ trend_params
+    seasonality = X_season @ seas_params
+    baseline = trend + seasonality
+    
+    if return_components:
+        return baseline, trend, seasonality
+    return baseline
+
+#--------------------------------------
+# AUTORSKA METODA: OLS + VPT + Median (L1)
+#--------------------------------------
+
+@register_method("OLS + VPT + Median (Autorska)")
+def baseline_ols_vpt_median(data, percentile=95.0, df_trend=6, period=52.1775, return_components=False):
+    """
+    Autorska hybryda:
+    1. Wstępna estymacja OLS -> wyznaczenie reszt e_0
+    2. Jednostronna filtracja reszt e_0 metodą VPT1 (odcięcie powyżej 95. percentyla)
+    3. Rekonstrukcja oczyszczonego szeregu Y_clean
+    4. ZAMIAST DRUGIEGO OLS: Finalna estymacja trendu i sezonowości za pomocą 
+       odpornej regresji medianowej (L1) na oczyszczonych danych.
+    """
+    Y = np.asarray(data, dtype=float)
+    n = len(Y)
+    t = np.arange(n)
+
+    # Krok 1: Wstępna estymacja linii bazowej i reszt (zwykłe OLS)
+    Y_hat_0 = _fit_harmonic_spline_ols(Y, df_trend=df_trend, period=period)
+    e_0 = Y - Y_hat_0
+
+    # Krok 2: Usunięcie górnych pików z reszt metodą VPT1
+    e_0_clean = _clean_residuals_vpt1_one_sided(e_0, percentile=percentile)
+
+    # Krok 3: Rekonstrukcja oczyszczonego szeregu
+    Y_clean = Y_hat_0 + e_0_clean
+
+    # Krok 4: Finalna estymacja MEDIANOWA (L1) na oczyszczonych danych
+    # (Budujemy macierz planu M dokładnie tak samo jak w OLS)
+    from patsy import dmatrix
+    from scipy.optimize import minimize
+
+    trend_spline = dmatrix("cr(t, df=df_trend) - 1", {"t": t})
+    cos1 = np.cos(2 * np.pi * t / period)
+    sin1 = np.sin(2 * np.pi * t / period)
+    cos2 = np.cos(4 * np.pi * t / period)
+    sin2 = np.sin(4 * np.pi * t / period)
+    M = np.column_stack([np.ones(n), trend_spline, cos1, sin1, cos2, sin2])
+
+    # Punkt startowy z OLS na oczyszczonych danych dla szybkiej zbieżności
+    beta_init = np.linalg.lstsq(M, Y_clean, rcond=None)[0]
+
+    # Funkcja kosztu L1
+    def l1_cost(params):
+        residuals = Y_clean - (M @ params)
+        return np.sum(np.abs(residuals))
+
+    # Optymalizacja numeryczna (regresja medianowa)
+    res = minimize(l1_cost, beta_init, method='Powell')
+    params = res.x
+
+    # Rozbicie na składowe (trend i sezonowość)
+    # Pierwsze kolumny po stałej to trend_spline, a ostatnie 4 to Fouriery
+    n_trend_cols = 1 + trend_spline.shape[1]
+    trend_params = params[:n_trend_cols]
+    seas_params = params[n_trend_cols:]
+
+    X_trend_part = np.column_stack([np.ones(n), trend_spline])
+    X_season_part = np.column_stack([cos1, sin1, cos2, sin2])
+
+    trend = X_trend_part @ trend_params
+    seasonality = X_season_part @ seas_params
+    baseline = trend + seasonality
+
+    if return_components:
+        return baseline, trend, seasonality
+    return baseline
