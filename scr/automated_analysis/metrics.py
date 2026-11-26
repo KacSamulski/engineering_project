@@ -121,7 +121,7 @@ excess_estim_metrics = [cum_excess_error,cum_excess_rel_error, peak_error]
 
 #region ======== compare to baseline metrics ========
 
-def skill_score(pred,true):
+def skill_score(pred,true, ref="mean"):
     """
     Skill score (SS) - miara jakości predykcji w stosunku do baseline'u
     Args:
@@ -131,7 +131,24 @@ def skill_score(pred,true):
     Returns:
         np.float: wynik
     """
-    return 1 - mse(pred,true)/mse(np.zeros_like(true),true)
+    pred = np.asarray(pred, dtype=float)
+    true = np.asarray(true, dtype=float)
+
+    if true.size == 0:
+        return np.nan
+
+    if ref == "mean":
+        ref_pred = np.full_like(true, np.mean(true))
+    elif ref == "zero":
+        ref_pred = np.zeros_like(true)
+    else:
+        raise ValueError(f"Nieznany tryb ref='{ref}'. Użyj 'mean' lub 'zero'.")
+
+    ref_mse = mse(ref_pred, true)
+    if ref_mse == 0.0:
+        return np.nan
+
+    return float(1.0 - mse(pred, true) / ref_mse)
 
 def points_over_baseline(pred,true):
     """
@@ -143,7 +160,13 @@ def points_over_baseline(pred,true):
     Returns:
         np.float: wynik
     """
-    return np.mean(pred > true)
+    pred = np.asarray(pred, dtype=float)
+    true = np.asarray(true, dtype=float)
+
+    if true.size == 0:
+        return np.nan
+
+    return float(np.mean(pred > true) * 100.0)
 
 def error_std(pred,true):
     """
@@ -155,6 +178,12 @@ def error_std(pred,true):
     Returns:
         np.float: wynik
     """
+    pred = np.asarray(pred, dtype=float)
+    true = np.asarray(true, dtype=float)
+
+    if true.size == 0:
+        return np.nan
+
     return np.std(pred - true)
 
 def error_iqr(pred,true):
@@ -168,33 +197,6 @@ def error_iqr(pred,true):
         np.float: wynik
     """
     return np.percentile(pred - true, 75) - np.percentile(pred - true, 25)
-
-def abs_error(pred,true):
-    """
-    Średni błąd bezwzględny predykcji w stosunku do baseline'u
-    Args:
-        pred (np.array): predykcja BASELINE'U
-        true (np.array): BASELINE
-
-    Returns:
-        np.float: wynik
-    """
-    return np.mean(np.abs(pred - true))
-
-def rolling_error_stability(pred,true,window=4):
-    """
-    Stabilność błędu predykcji w stosunku do baseline'u w oknie ruchomym
-    Args:
-        pred (np.array): predykcja BASELINE'U
-        true (np.array): BASELINE
-        window (int): rozmiar okna ruchomego
-
-    Returns:
-        np.float: wynik
-    """
-    error = pred - true
-    rolling_std = pd.Series(error).rolling(window=window, min_periods=1).std()
-    return float(rolling_std.mean())
 
 def error_stability(pred,true,window=4):
     """
@@ -211,7 +213,7 @@ def error_stability(pred,true,window=4):
     rolling_std = pd.Series(error).rolling(window=window, min_periods=1).std()
     return float(rolling_std.mean())
 
-def rougness_ratio(pred,true):
+def roughness_ratio(pred,true):
     """
     Wskaźnik szorstkości (Roughness Ratio) - stosunek odchylenia standardowego błędu do odchylenia standardowego baseline'u
     Args:
@@ -228,7 +230,7 @@ def rougness_ratio(pred,true):
     return error_std / baseline_std
 
 base_comp_metrics = [skill_score, points_over_baseline, error_std, error_iqr, 
-                     abs_error, rolling_error_stability, error_stability, rougness_ratio]
+                     error_stability, roughness_ratio]
 
 #region ========= other =========
 #TODO: dodać better than baseline,
