@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 from patsy import dmatrix
+from scipy.optimize import minimize
 
 # ========================================================================
 # NOTE:KIEDY DODAJESZ JAKĄŚ METODĘ UŻYJ @register_method('nazwa metody', 'skrócona nazwa metody', tagi)
@@ -256,3 +257,42 @@ def baseline_ols_vpt(data, percentile=95.0, df_trend=6, period=52.1775, return_c
     return _fit_harmonic_spline_ols(
         Y_clean, df_trend=df_trend, period=period, return_components=return_components
     )
+
+
+@register_method('OLS + Median (L1) - Regresja medianowa (Autorska)', short_name='robust OLS', tags=['trend+seasonality'])
+def baseline_median_l1(data, df_trend=6, period=52.1775, return_components=False):
+    """
+    Modyfikacja bazowego OLS: Zamiast klasycznej metody najmniejszych kwadratów 
+    (minimalizacja normy L2 / średniej), zastosowano minimalizację sumy 
+    wartości bezwzględnych (norma L1 / regresja medianowa).
+    """
+    n = len(data)
+    t = np.arange(n)
+
+    trend_spline = np.asarray(dmatrix(f"cr(t, df={df_trend}) - 1", {"t": t}), dtype=float)
+    X_trend = np.column_stack([np.ones(n), trend_spline])
+    X_season = np.column_stack([
+        np.cos(2 * np.pi * t / period),
+        np.sin(2 * np.pi * t / period),
+        np.cos(4 * np.pi * t / period),
+        np.sin(4 * np.pi * t / period)
+    ])
+    X = np.hstack([X_trend, X_season])
+
+    initial_params, _, _, _ = np.linalg.lstsq(X, data, rcond=None)
+
+    def l1_cost(params):
+        residuals = data - (X @ params)
+        return np.sum(np.abs(residuals))
+
+    res = minimize(l1_cost, initial_params, method='Powell')
+    params = res.x
+
+    n_trend = X_trend.shape[1]
+    trend = X_trend @ params[:n_trend]
+    seasonality = X_season @ params[n_trend:]
+    baseline = trend + seasonality
+
+    if return_components:
+        return baseline, trend, seasonality
+    return baseline
