@@ -2,6 +2,8 @@ from collections.abc import Callable
 import numpy as np
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import streamlit as st
 
 from scr.app.pipeline_creator import pipelines_summary, render_pipeline_creator
@@ -51,6 +53,8 @@ def highlight_best(col: pd.Series) -> list[str]:
 
 if "mc_results" not in st.session_state:
     st.session_state["mc_results"] = None
+if "mc_trajectories" not in st.session_state:
+    st.session_state["mc_trajectories"] = None
 
 # ==================== SIDEBAR: KREATOR PIPELINE'ÓW ====================
 # Wspólny z "Automatyczną analizą danych" - scr/app/pipeline_creator.py
@@ -144,6 +148,9 @@ if st.button("Uruchom test Monte Carlo", type="primary", disabled=not can_run):
                 eps_kwargs={"sigma": float(sigma), "phi": float(phi)},
             )
             st.session_state["mc_results"] = results_df
+            # getattr also keeps the app usable if Streamlit still holds an
+            # instance from a pre-inspector class definition after hot reload.
+            st.session_state["mc_trajectories"] = getattr(tester, "trajectories", None)
         except ValueError as err:
             st.error(f"Błąd w trakcie symulacji: {err}")
 
@@ -174,9 +181,47 @@ if results_df is not None and not results_df.empty:
         y=selected_plot_metric,
         color="pipeline",
         points="all",
+        hover_data={"simulation_id": True, "pipeline": False, selected_plot_metric: ":.5g"},
         title=f"Rozkład {selected_plot_metric} ({results_df['simulation_id'].nunique()} symulacji)",
     )
     st.plotly_chart(fig, width='stretch')
+
+    # Inspect one generated series and compare each pipeline on the same input.
+    trajectories = st.session_state.get("mc_trajectories")
+    if trajectories:
+        st.subheader("Inspekcja trajektorii")
+        trajectory_ids = [item["simulation_id"] for item in trajectories]
+        selected_id = st.selectbox("Trajektoria testowa", options=trajectory_ids)
+        trajectory = trajectories[trajectory_ids.index(selected_id)]
+
+        chart = make_subplots(
+            rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.1,
+            subplot_titles=("Linia bazowa", "Excess"),
+        )
+        x = list(range(len(trajectory["observed"])))
+        chart.add_trace(go.Scatter(x=x, y=trajectory["observed"], name="Dane obserwowane",
+                                   line=dict(color="#777", width=1), opacity=0.55), row=1, col=1)
+        chart.add_trace(go.Scatter(x=x, y=trajectory["baseline_true"], name="Prawdziwa linia bazowa",
+                                   line=dict(color="black", dash="dash")), row=1, col=1)
+        chart.add_trace(go.Scatter(x=x, y=trajectory["excess_true"], name="Prawdziwy excess",
+                                   line=dict(color="black", dash="dash")), row=2, col=1)
+        for pipeline_name, estimates in trajectory["pipelines"].items():
+            chart.add_trace(go.Scatter(x=x, y=estimates["baseline_estimate"], name=f"{pipeline_name} — baza"), row=1, col=1)
+            chart.add_trace(go.Scatter(x=x, y=estimates["excess_estimate"], name=f"{pipeline_name} — excess"), row=2, col=1)
+        chart.update_layout(
+            title=f"Trajektoria {selected_id}: wyniki pipeline’ów",
+            height=750, hovermode="x unified",
+            legend=dict(orientation="h", yanchor="top", y=-0.16, xanchor="center", x=0.5),
+            margin=dict(b=130),
+        )
+        chart.update_xaxes(title_text="Krok symulacji", row=2, col=1)
+        chart.update_yaxes(title_text="Wartość", row=1, col=1)
+        chart.update_yaxes(title_text="Excess", row=2, col=1)
+        st.plotly_chart(chart, width="stretch")
+
+        trajectory_metrics = results_df[results_df["simulation_id"] == selected_id].drop(columns="simulation_id")
+        st.caption("Metryki każdego pipeline’u dla wybranej trajektorii")
+        st.dataframe(trajectory_metrics, width="stretch", hide_index=True)
 
     with st.expander("Surowe wyniki (wszystkie symulacje)"):
         st.dataframe(results_df, width='stretch', hide_index=True)
