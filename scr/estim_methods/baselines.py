@@ -185,7 +185,7 @@ def baseline_ols_raw(data, df_trend=6, period=52.1775, return_components=False):
 
 
 @register_method('OLS + Median (L1) - Regresja medianowa (Autorska)', short_name='robust OLS', tags=['trend+seasonality'])
-def baseline_median_l1(data, return_components=False):
+def baseline_median_l1(data, df_trend=6, period=52.1775, return_components=False):
     """
     Modyfikacja bazowego OLS: Zamiast klasycznej metody najmniejszych kwadratów 
     (minimalizacja normy L2 / średniej), zastosowano minimalizację sumy 
@@ -193,13 +193,9 @@ def baseline_median_l1(data, return_components=False):
     """
     n = len(data)
     t = np.arange(n)
-    period = 52.1775
-    
-    X_trend = np.column_stack([
-        np.ones_like(t),
-        t / n,
-        (t / n) ** 2
-    ])
+
+    trend_spline = np.asarray(dmatrix(f"cr(t, df={df_trend}) - 1", {"t": t}), dtype=float)
+    X_trend = np.column_stack([np.ones(n), trend_spline])
     X_season = np.column_stack([
         np.cos(2 * np.pi * t / period),
         np.sin(2 * np.pi * t / period),
@@ -207,27 +203,24 @@ def baseline_median_l1(data, return_components=False):
         np.sin(4 * np.pi * t / period)
     ])
     X = np.hstack([X_trend, X_season])
-    
+
     initial_params, _, _, _ = np.linalg.lstsq(X, data, rcond=None)
-    
+
     def l1_cost(params):
         residuals = data - (X @ params)
         return np.sum(np.abs(residuals))
-        
+
     res = minimize(l1_cost, initial_params, method='Powell')
     params = res.x
-    
-    trend_params = params[:3]
-    seas_params = params[3:]
-    
-    trend = X_trend @ trend_params
-    seasonality = X_season @ seas_params
+
+    n_trend = X_trend.shape[1]
+    trend = X_trend @ params[:n_trend]
+    seasonality = X_season @ params[n_trend:]
     baseline = trend + seasonality
-    
+
     if return_components:
         return baseline, trend, seasonality
     return baseline
-
 
 @register_method("OLS + RFD - Regresja harmoniczno-splajnowa z iteracyjnym RFD", short_name='OLS + RFD', tags=['robust', 'no denoising', 'trend+seasonality'])
 def baseline_ols_rfd(data, threshold=3.0, max_iter=50, df_trend=6, period=52.1775, return_components=False):
