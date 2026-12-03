@@ -17,6 +17,7 @@ class MonteCarloTester:
         self.bgen = BaselineGenerator(**bgen_params)
         self.egen_kwargs = dict(egen_kwargs) if egen_kwargs is not None else {}
         self.results = []
+        self.trajectories = []
 
     def perform_test(
         self,
@@ -42,10 +43,11 @@ class MonteCarloTester:
         )
 
         run_results = []
+        trajectories = []
 
         for sim_id in range(n_simulations):
             b_t = self.bgen.create_baseline(**bgen_gen_kwargs)
-            
+
             egen = ExcessGenerator(b_t, rng=self.rng, **self.egen_kwargs)
             excess = egen.get_excess(**egen_gen_kwargs)
             eps = egen.generate_epsilon(**eps_kwargs)
@@ -55,18 +57,36 @@ class MonteCarloTester:
                 if not np.isfinite(arr).all():
                     raise ValueError(f"Sim {sim_id}: NaN/inf w {name}")
 
+            trajectory = {
+                "simulation_id": sim_id,
+                "baseline_true": np.asarray(b_t).copy(),
+                "excess_true": np.asarray(excess).copy(),
+                "noise": np.asarray(eps).copy(),
+                "observed": np.asarray(y).copy(),
+                "pipelines": {},
+            }
+
             for pipeline in pipelines:
                 b_hat = pipeline.get_B_pred(y)
                 if not np.isfinite(b_hat).all():
                     n_nans = np.isnan(b_hat).sum()
-                    raise ValueError(f"Sim {sim_id}, pipeline '{pipeline.name}': b_hat ma {n_nans} NaN-ów!")
+                    raise ValueError(
+                        f"Sim {sim_id}, pipeline '{pipeline.name}': b_hat ma {n_nans} NaN-ów!"
+                    )
 
                 ex_hat = y - b_hat
+
+                trajectory["pipelines"][pipeline.name] = {
+                    "baseline_estimate": np.asarray(b_hat).copy(),
+                    "excess_estimate": np.asarray(ex_hat).copy(),
+                }
 
                 baseline_vals = [metric(b_hat, b_t) for metric in baseline_estim_metrics]
                 for metric, val in zip(baseline_estim_metrics, baseline_vals):
                     if not np.isfinite(val):
-                        raise ValueError(f"Sim {sim_id}, '{pipeline.name}': baseline_{metric.__name__} = {val}")
+                        raise ValueError(
+                            f"Sim {sim_id}, '{pipeline.name}': baseline_{metric.__name__} = {val}"
+                        )
 
                 excess_vals = [metric(ex_hat, excess) for metric in excess_estim_metrics]
                 for metric, val in zip(excess_estim_metrics, excess_vals):
@@ -78,9 +98,14 @@ class MonteCarloTester:
 
                 comp_vals = [metric(b_hat, b_t) for metric in base_comp_metrics]
 
-                run_results.append([sim_id, pipeline.name] + baseline_vals + excess_vals + comp_vals)
+                run_results.append(
+                    [sim_id, pipeline.name] + baseline_vals + excess_vals + comp_vals
+                )
+
+            trajectories.append(trajectory)
 
         self.results = run_results
+        self.trajectories = trajectories
 
         columns = (
             ["simulation_id", "pipeline"]
