@@ -51,6 +51,10 @@ with col2:
     fig = analyzer.generate_plot(age_groups=age_groups, all_methods=all_methods, sex=sex)
 
     st.plotly_chart(fig, width='stretch')
+    masks = [analyzer.outliers(m, age_group, sex) for m in all_methods]
+    if any(m is not None and m.any() for m in masks):
+        st.caption("Kropki nad słupkami - tygodnie uznane przez filtr za outliery, w kolorze linii metody. "
+                   "Kliknięcie metody w legendzie ukrywa też jej kropki.")
 
     st.subheader('Excess')
 

@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 from dataclasses import dataclass, field
 import plotly.graph_objects as go
+from plotly.colors import qualitative
 from plotly.subplots import make_subplots
 from scr.preprocessing.unify_timeaxis import include_weeks_in_years
 
@@ -11,15 +12,19 @@ SEX_LABELS = {'b': 'obie płcie', 'm': 'mężczyźni', 'f': 'kobiety'}
 EXCESS_POS_COLORS = ('rgb(214,39,40)', 'rgba(214,39,40,0.6)')
 EXCESS_NEG_COLORS = ('rgb(31,119,180)', 'rgba(31,119,180,0.6)')
 
+# Znaczniki outlierów nad słupkami: kolejne metody w kolejnych "wierszach" nad słupkiem
+# (odstęp jako ułamek zakresu danych), żeby kropki kilku metod się nie zasłaniały
+OUTLIER_ROW_GAP = 0.03
+
 
 @dataclass
 class Analyzer:
     df:pd.DataFrame
     timecol:str = "Year/Week"
     sexcol:str = "Sex"
-    # Wyniki metod (LTSC) - każda metoda liczy się raz na (płeć, grupa), a nie osobno
-    # dla każdego wykresu i tabeli. Klucz zawiera obiekt funkcji, więc po przeładowaniu
-    # zmienionego modułu z metodami wynik liczy się od nowa.
+    # Wyniki metod (LTSC i maska outlierów) - każda metoda liczy się raz na (płeć, grupa),
+    # a nie osobno dla każdego wykresu i tabeli. Klucz zawiera obiekt funkcji, więc po
+    # przeładowaniu zmienionego modułu z metodami wynik liczy się od nowa.
     _cache:dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     #region ======== metody ========
@@ -86,14 +91,31 @@ class Analyzer:
 
         return df_filtered.sort_values(self.timecol).reset_index(drop=True)
 
-    def estimate(self, method, col, sex):
-        """LTSC_t metody dla jednej grupy i płci (z pamięci, jeśli już liczone)."""
+    def _result(self, method, col, sex):
+        """(LTSC_t, maska outlierów albo None) - z pamięci, jeśli już liczone.
+
+        Metody z run() (IterativePipeline) zwracają też maskę tygodni uznanych przez
+        filtr za outliery - liczone jednym wywołaniem, bez drugiego przebiegu pętli.
+        Pozostałe metody dają tylko LTSC (maska None).
+        """
         func = self._get_method(method)
         key = (sex, col, method, func)
         if key not in self._cache:
             P = self._prepare(sex)[col].to_numpy(dtype=float, copy=True)
-            self._cache[key] = np.asarray(func(P), dtype=float)
+            if hasattr(func, 'run'):
+                B, mask = func.run(P)
+                self._cache[key] = (np.asarray(B, dtype=float), np.asarray(mask, dtype=bool))
+            else:
+                self._cache[key] = (np.asarray(func(P), dtype=float), None)
         return self._cache[key]
+
+    def estimate(self, method, col, sex):
+        """LTSC_t metody dla jednej grupy i płci."""
+        return self._result(method, col, sex)[0]
+
+    def outliers(self, method, col, sex):
+        """Maska tygodni uznanych za outliery (None - metoda bez filtra outlierów)."""
+        return self._result(method, col, sex)[1]
 
     def excess(self, method, col, sex):
         """Excess_t = P_t / LTSC_t - 1."""
@@ -141,26 +163,58 @@ class Analyzer:
         hovertemplate = '%{customdata[0]}, tydz. %{customdata[1]}: %{y:.5f}<extra>%{fullData.name}</extra>'
 
         fig = go.Figure()
+        # Kolory jak przy automatycznym przydziale Plotly (kolejne ślady), ale nadane
+        # jawnie - znaczniki outlierów dostają kolor swojej metody
+        colors = iter(qualitative.Plotly * (1 + len(all_methods)))
 
         for col in self.effective_age_groups(age_groups):
+            P = df_filtered[col].to_numpy(dtype=float)
             fig.add_trace(go.Bar(
                 x=x,
-                y=df_filtered[col],
+                y=P,
                 name=self.age_label(col),
+                marker_color=next(colors),
                 marker_line_width=0,
                 customdata=weeks,
                 hovertemplate=hovertemplate,
             ))
 
+            gap = OUTLIER_ROW_GAP * (np.nanmax(P) - np.nanmin(P))
+            row = 0
             for method in all_methods:
+                color = next(colors)
+                group = f"{self.short_name(method)} | {self.age_label(col)}"
                 fig.add_trace(
                     go.Scatter(
                         x=x,
                         y=self.estimate(method, col, sex),
-                        name=f"{self.short_name(method)} | {self.age_label(col)}",
+                        name=group,
+                        legendgroup=group,
+                        line_color=color,
                         marker_line_width=0,
                         customdata=weeks,
                         hovertemplate=hovertemplate,
+                    )
+                )
+
+                # Tygodnie uznane przez filtr za outliery - kropki nad słupkiem,
+                # w kolorze metody; ukrywane razem z linią metody w legendzie
+                mask = self.outliers(method, col, sex)
+                if mask is None or not mask.any():
+                    continue
+                row += 1
+                fig.add_trace(
+                    go.Scatter(
+                        x=x[mask],
+                        y=P[mask] + row * gap,
+                        mode='markers',
+                        name=f"outliery: {group}",
+                        legendgroup=group,
+                        showlegend=False,
+                        marker=dict(size=5, color=color),
+                        customdata=np.column_stack([weeks[mask], P[mask]]),
+                        hovertemplate=('%{customdata[0]}, tydz. %{customdata[1]}: %{customdata[2]:.5f}'
+                                       '<br>outlier<extra>' + group + '</extra>'),
                     )
                 )
 

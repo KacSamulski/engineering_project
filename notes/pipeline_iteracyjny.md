@@ -59,11 +59,13 @@ Oznaczenia: $\operatorname{med}(r)$ – mediana reszt, $\sigma_{\text{MAD}} = 1{
 | **MAD** | $\lvert z_t \rvert > 3$ | 0 | obie |
 | **MAD jednostronny** | $z_t > 3$ | 0 | tylko nadwyżki |
 | **Histereza** | każdy ciągły odcinek z $z_t > 1{,}5$, w którym choć jeden tydzień ma $z_t > 3$ | 0 | tylko nadwyżki |
+| **MRS** | $P(\text{epidemia}_t) > 0{,}5$ w 2-stanowym modelu przełączania reżimów Markowa (EM) i $r_t > \operatorname{med}(r)$ | 0 | tylko nadwyżki |
 
 Uwagi:
 
 * **RFD** został w oryginalnej postaci (jak w OLS + RFD). Reaguje na skoki w różnicach, więc na wielotygodniowej fali oznacza głównie jej początek, a zastępowanie wartością z poprzedniego tygodnia przenosi podwyższony poziom dalej. W praktyce **pogarsza** wynik względem samego kroku 1 (tabela w p. 6).
 * **Histereza** łapie całą falę – narastające i opadające zbocze – a nie tylko szczyt, jak MAD z jednym progiem. Odpowiada to uwadze, że skoki w naszych danych prawie nigdy nie są odosobnione.
+* **MRS** nie ma progu na wielkość reszty: model sam szacuje z danych, jak wygląda i jak długo trwa epidemia, i podaje prawdopodobieństwo epidemii dla każdego tygodnia. Szczegóły: [mrs.md](mrs.md).
 * Progi (3; 1,5; 95. percentyl) są obecnie **wpisane na sztywno** – w aplikacji nie da się ich zmienić.
 
 ---
