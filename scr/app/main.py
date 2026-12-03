@@ -3,6 +3,7 @@ import streamlit as st
 import pandas as pd
 
 from scr.automated_analysis.analyzer import Analyzer
+from scr.app.accent_color import render_accent_color
 
 #region ======= streamlit config ========
 st.set_page_config(layout="wide")
@@ -47,4 +48,5 @@ pipelines_page = st.Page(
 
 pg = st.navigation([main_page, pipelines_page],
                    position="sidebar")
+render_accent_color()   # kółko z kolorem wiodącym w prawym górnym rogu (na każdej stronie)
 pg.run()
