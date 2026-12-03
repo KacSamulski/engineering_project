@@ -89,19 +89,35 @@ def _mrs_forward_backward(x, mu, sd, P, pi0):
     dens = np.exp(-0.5 * ((x[:, None] - mu) / sd) ** 2) / (np.sqrt(2 * np.pi) * sd)
     dens = np.maximum(dens, 1e-300)
 
-    alpha = np.empty((N, 2))
-    c = np.empty(N)
-    a = pi0 * dens[0]
-    c[0] = a.sum()
-    alpha[0] = a / c[0]
-    for t in range(1, N):
-        a = (alpha[t - 1] @ P) * dens[t]          # prognoza stanu × gęstość obserwacji
-        c[t] = a.sum()
-        alpha[t] = a / c[t]                       # P(S_t | dane do t)
+    # Rekurencje są sekwencyjne, a stanów tylko 2 - na skalarach Pythona są wielokrotnie
+    # szybsze niż małe operacje numpy (@, sum) w każdym z N kroków. Reszta jest zwektoryzowana.
+    d0, d1 = dens[:, 0].tolist(), dens[:, 1].tolist()
+    p00, p01, p10, p11 = P.ravel().tolist()
+    pi00, pi01 = np.asarray(pi0, dtype=float).tolist()
 
-    beta = np.ones((N, 2))
+    a0_l, a1_l, c_l = [0.0] * N, [0.0] * N, [0.0] * N
+    a0, a1 = pi00 * d0[0], pi01 * d1[0]
+    c = a0 + a1
+    a0, a1 = a0 / c, a1 / c
+    a0_l[0], a1_l[0], c_l[0] = a0, a1, c
+    for t in range(1, N):
+        n0 = (a0 * p00 + a1 * p10) * d0[t]        # prognoza stanu × gęstość obserwacji
+        n1 = (a0 * p01 + a1 * p11) * d1[t]
+        c = n0 + n1
+        a0, a1 = n0 / c, n1 / c                   # P(S_t | dane do t)
+        a0_l[t], a1_l[t], c_l[t] = a0, a1, c
+
+    b0_l, b1_l = [1.0] * N, [1.0] * N
+    b0 = b1 = 1.0
     for t in range(N - 2, -1, -1):
-        beta[t] = (P @ (dens[t + 1] * beta[t + 1])) / c[t + 1]
+        v0, v1 = d0[t + 1] * b0, d1[t + 1] * b1
+        c = c_l[t + 1]
+        b0, b1 = (p00 * v0 + p01 * v1) / c, (p10 * v0 + p11 * v1) / c
+        b0_l[t], b1_l[t] = b0, b1
+
+    alpha = np.column_stack([a0_l, a1_l])
+    beta = np.column_stack([b0_l, b1_l])
+    c = np.array(c_l)
 
     gamma = alpha * beta
     gamma /= gamma.sum(axis=1, keepdims=True)
