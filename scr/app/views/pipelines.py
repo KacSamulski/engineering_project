@@ -8,6 +8,7 @@ import streamlit as st
 
 from scr.app.pipeline_creator import pipelines_summary, render_pipeline_creator
 from scr.automated_analysis.monte_carlo_tester import MonteCarloTester
+from scr.automated_analysis.baseline_gen import trend_functions, WEEKLY_YEAR_PERIOD
 # Dopasuj nazwę pliku, jeśli nazywa się inaczej niż metrics.py
 from scr.automated_analysis.metrics import (
     METRIC_GOALS,
@@ -85,15 +86,45 @@ with col2:
 with col3:
     seed = st.number_input("Seed", min_value=0, max_value=999999, value=42, step=1)
 
+with st.expander("Parametry generatora linii bazowej"):
+    b1, b2 = st.columns(2)
+    baseline_min = b1.number_input("Minimalna wartość trendu", value=0.05, step=0.01, format="%.3f")
+    baseline_max = b2.number_input("Maksymalna wartość trendu", value=0.25, step=0.01, format="%.3f")
+    use_seasonality = st.checkbox("Dodaj sezonowość", value=True)
+    s1, s2, s3 = st.columns(3)
+    season_period = s1.number_input("Okres sezonowości", min_value=0.01, value=float(WEEKLY_YEAR_PERIOD), step=1.0)
+    n_harmonics = s2.number_input("Liczba harmonicznych", min_value=0, max_value=100, value=3, step=1)
+    seasonality_amp = s3.number_input("Amplituda sezonowości", min_value=0.0, value=0.03, step=0.005, format="%.3f")
+    selected_trends = st.multiselect("Dopuszczalne funkcje trendu", options=list(trend_functions), format_func=lambda f: f.__name__, default=list(trend_functions))
+    configured_trends = {}
+    for fn in selected_trends:
+        configured_ranges = []
+        for i, (low, high) in enumerate(trend_functions[fn], start=1):
+            lo, hi = st.columns(2)
+            configured_ranges.append((lo.number_input(f"{fn.__name__}: współczynnik {i} min", value=float(low), key=f"trend_{fn.__name__}_{i}_min"), hi.number_input(f"{fn.__name__}: współczynnik {i} max", value=float(high), key=f"trend_{fn.__name__}_{i}_max")))
+        configured_trends[fn] = configured_ranges
+
 with st.expander("Parametry generatora excessu i szumu"):
     ec1, ec2, ec3 = st.columns(3)
     p_spike = ec1.number_input("p_spike", min_value=0.0, max_value=1.0, value=0.05, step=0.01, format="%.3f")
     min_gamma = ec2.number_input("min_gamma_spike", min_value=0.0, max_value=5.0, value=0.3, step=0.1)
     max_gamma = ec3.number_input("max_gamma_spike", min_value=0.0, max_value=5.0, value=1.0, step=0.1)
 
+    ec4, ec5, ec6 = st.columns(3)
+    p_wave = ec4.number_input("p_wave", min_value=0.0, max_value=1.0, value=0.003, step=0.001, format="%.3f")
+    min_gamma_wave = ec5.number_input("min_gamma_wave", min_value=0.0, max_value=5.0, value=0.3, step=0.1)
+    max_gamma_wave = ec6.number_input("max_gamma_wave", min_value=0.0, max_value=5.0, value=1.2, step=0.1)
+    ec7, ec8, ec9 = st.columns(3)
+    min_k = ec7.number_input("min_k", min_value=1.001, value=1.1, step=0.1)
+    max_k = ec8.number_input("max_k", min_value=1.001, value=10.0, step=0.5)
+    min_theta = ec9.number_input("min_theta", min_value=0.001, value=1.0, step=1.0)
+    ec10, ec11 = st.columns(2)
+    max_theta = ec10.number_input("max_theta", min_value=0.001, value=100.0, step=1.0)
+    max_ratio = ec11.number_input("max_ratio (0 = bez limitu)", min_value=0.0, value=0.0, step=0.1)
+
     nc1, nc2 = st.columns(2)
     sigma = nc1.number_input("Szum: sigma", min_value=0.0, max_value=1.0, value=0.02, step=0.005, format="%.3f")
-    phi = nc2.number_input("Szum AR(1): phi", min_value=0.0, max_value=0.99, value=0.01, step=0.05, format="%.2f")
+    phi = nc2.number_input("Szum AR(1): phi", min_value=-0.99, max_value=0.99, value=0.01, step=0.05, format="%.2f")
 
 selected_indices = st.multiselect(
     "Pipeline'y do porównania",
@@ -129,8 +160,18 @@ if st.button("Uruchom test Monte Carlo", type="primary", disabled=not can_run):
 
     with st.spinner(f"Trwa symulacja ({n_simulations} trajektorii)..."):
         try:
+            if not configured_trends:
+                raise ValueError("Wybierz co najmniej jedną funkcję trendu.")
+            if baseline_min > baseline_max:
+                raise ValueError("Minimalna wartość trendu nie może przekraczać maksymalnej.")
+            if min_gamma > max_gamma or min_gamma_wave > max_gamma_wave:
+                raise ValueError("Dolny zakres gamma nie może przekraczać górnego.")
+            if min_k > max_k or min_theta > max_theta:
+                raise ValueError("Dolny zakres k/theta nie może przekraczać górnego.")
+            if any(low > high for ranges in configured_trends.values() for low, high in ranges):
+                raise ValueError("Dolny zakres współczynnika trendu nie może przekraczać górnego.")
             tester = MonteCarloTester(
-                bgen_kwargs={"n": int(series_length)},
+                bgen_kwargs={"n": int(series_length), "trend_functions": configured_trends},
                 seed=int(seed),
             )
             results_df = tester.perform_test(
@@ -140,10 +181,22 @@ if st.button("Uruchom test Monte Carlo", type="primary", disabled=not can_run):
                 excess_estim_metrics=exc_metric_funcs,
                 base_comp_metrics=base_comp_metric_funcs,
 
+                bgen_gen_kwargs={
+                    "min_y": float(baseline_min), "max_y": float(baseline_max),
+                    "use_seasonality": bool(use_seasonality), "period": float(season_period),
+                    "n_harmonics": int(n_harmonics), "seasonality_amp": float(seasonality_amp),
+                },
+
                 egen_gen_kwargs={
                     "p_spike": float(p_spike),
                     "min_gamma_spike": float(min_gamma),
                     "max_gamma_spike": float(max_gamma),
+                    "p_wave": float(p_wave),
+                    "min_gamma_wave": float(min_gamma_wave),
+                    "max_gamma_wave": float(max_gamma_wave),
+                    "min_k": float(min_k), "max_k": float(max_k),
+                    "min_theta": float(min_theta), "max_theta": float(max_theta),
+                    "max_ratio": None if float(max_ratio) == 0 else float(max_ratio),
                 },
                 eps_kwargs={"sigma": float(sigma), "phi": float(phi)},
             )
