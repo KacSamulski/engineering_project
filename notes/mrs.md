@@ -35,7 +35,7 @@ gdzie $y_t$ to współczynnik zgonów, a $B_t$ wstępna linia bazowa (trend + se
 Ukryty stan $S_t \in \lbrace 0, 1 \rbrace$ (0 – spokój, 1 – epidemia). W każdym stanie reszta ma rozkład normalny o własnej średniej i wariancji:
 
 $$
-r_t \mid S_t = k \;\sim\; \mathcal{N}(\mu_k,\ \sigma_k^2), \qquad k \in \lbrace 0, 1 \rbrace.
+r_t \mid S_t = k \sim \mathcal{N}(\mu_k, \sigma_k^2), \qquad k \in \lbrace 0, 1 \rbrace.
 $$
 
 Rozkład reszt jako całość jest więc **mieszaniną dwóch rozkładów normalnych**, w której składowa zmienia się w czasie według łańcucha Markowa.
@@ -79,7 +79,7 @@ Wszystkie obliczenia są wykonywane na $x_t$; na końcu $\mu_k$ i $\sigma_k$ są
 
 ### 3.2. Krok E, część 1 – filtr Hamiltona (w przód)
 
-Gęstość obserwacji w stanie $k$: $\eta_t(k) = \varphi\big(x_t;\ \mu_k, \sigma_k\big)$. Rekurencja:
+Gęstość obserwacji w stanie $k$: $\eta_t(k) = \varphi(x_t; \mu_k, \sigma_k)$. Rekurencja:
 
 $$
 \tilde\alpha_1(k) = \pi_k\, \eta_1(k), \qquad
@@ -107,7 +107,7 @@ $$
 $$
 
 $$
-\xi_t(i, j) = P(S_{t-1} = i,\ S_t = j \mid x_1, \dots, x_N) = \frac{\alpha_{t-1}(i)\, p_{ij}\, \eta_t(j)\, \beta_t(j)}{c_t}.
+\xi_t(i, j) = P(S_{t-1} = i, S_t = j \mid x_1, \dots, x_N) = \frac{\alpha_{t-1}(i)\, p_{ij}\, \eta_t(j)\, \beta_t(j)}{c_t}.
 $$
 
 Prawdopodobieństwo epidemii używane przez filtr to $\pi_t = \gamma_t(1)$.
@@ -137,13 +137,16 @@ Implementacja w czystym numpy (rekurencje na skalarach Pythona – szybciej niż
 ## 4. Reguła filtra
 
 $$
-\tilde r_t = \begin{cases} 0, & \pi_t > p_{\text{próg}} \ \text{ i } \ r_t > \mathrm{med}(r), \\ r_t, & \text{w przeciwnym razie}, \end{cases}
-\qquad p_{\text{próg}} = 0{,}5.
+\tilde r_t =
+\begin{cases}
+0, & \text{gdy } \pi_t > 0{,}5 \text{ oraz } r_t > \mathrm{med}(r), \\
+r_t, & \text{w przeciwnym razie}.
+\end{cases}
 $$
 
-* $\tilde r_t = 0$ oznacza, że w kroku 3 pipeline'u tydzień jest zastąpiony wartością wstępnej linii bazowej: $\tilde y_t = B_t (1 + \tilde r_t) = B_t$.
+* Wyzerowanie reszty oznacza, że w kroku 3 pipeline'u tydzień przyjmuje wartość wstępnej linii bazowej: $B_t(1 + 0) = B_t$.
 * Filtr jest **jednostronny** (usuwa tylko nadwyżki), jak VPT1, MAD jednostronny i histereza – warunek $r_t > \mathrm{med}(r)$ zapobiega usuwaniu tygodni poniżej typowego poziomu, które ze względu na dużą wariancję stanu epidemii mogłyby zostać do niego przypisane.
-* Próg 0,5 odpowiada regule: tydzień jest outlierem, jeżeli epidemia jest bardziej prawdopodobna niż spokój. Na danych z Polski (OLS, grupy 15+, obie płcie i osobno) $\pi_t$ jest poniżej 0,1 albo powyżej 0,9 w 84–99% tygodni, a między 0,3 a 0,7 w najwyżej 7%, więc wynik słabo zależy od progu.
+* Próg 0,5 (parametr `p_threshold`) odpowiada regule: tydzień jest outlierem, jeżeli epidemia jest bardziej prawdopodobna niż spokój. Na danych z Polski (OLS, grupy 15+, obie płcie i osobno) $\pi_t$ jest poniżej 0,1 albo powyżej 0,9 w 84–99% tygodni, a między 0,3 a 0,7 w najwyżej 7%, więc wynik słabo zależy od progu.
 
 ---
 
@@ -163,11 +166,13 @@ W przeciwnym razie filtr nie usuwa żadnego tygodnia. Na danych z Polski prawdzi
 
 ## 6. Miejsce w pipeline'ie iteracyjnym
 
-1. Dekompozytor (OLS, sin-EWMA, Wavelet + RSC) daje wstępną bazę $B_t$ i reszty $r_t = y_t / B_t - 1$.
-2. **MRS** dopasowuje model do $r_t$ i zeruje reszty tygodni epidemii.
-3. Odbudowa $\tilde y_t = B_t (1 + \tilde r_t)$ i ponowna dekompozycja; kroki 1–3 do `n_iter` razy (domyślnie 3) albo do momentu, gdy zbiór outlierów się nie zmienia.
+MRS stanowi krok 2 pipeline'u iteracyjnego:
 
-Model jest dopasowywany od nowa w każdej iteracji (na resztach z bieżącej bazy).
+1. dekompozytor (OLS, sin-EWMA lub Wavelet + RSC) wyznacza wstępną linię bazową $B_t$ oraz reszty względne $r_t$;
+2. filtr MRS dopasowuje model do reszt i zeruje reszty tygodni epidemii;
+3. szereg jest odbudowywany jako $B_t(1 + \tilde r_t)$ i ponownie dekomponowany.
+
+Kroki 1–3 są powtarzane najwyżej trzy razy (parametr `n_iter`) lub do chwili, gdy zbiór outlierów przestaje się zmieniać. Model MRS jest dopasowywany od nowa w każdej iteracji.
 
 ---
 
