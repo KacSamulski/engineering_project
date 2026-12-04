@@ -170,7 +170,7 @@ MRS stanowi krok 2 pipeline'u iteracyjnego:
 
 1. dekompozytor (OLS, sin-EWMA lub Wavelet + RSC) wyznacza wstępną linię bazową $B_t$ oraz reszty względne $r_t$;
 2. filtr MRS dopasowuje model do reszt i zeruje reszty tygodni epidemii;
-3. szereg jest odbudowywany jako $B_t(1 + \tilde r_t)$ i ponownie dekomponowany.
+3. szereg jest odbudowywany z wyzerowanymi resztami tygodni epidemii i ponownie dekomponowany.
 
 Kroki 1–3 są powtarzane najwyżej trzy razy (parametr `n_iter`) lub do chwili, gdy zbiór outlierów przestaje się zmieniać. Model MRS jest dopasowywany od nowa w każdej iteracji.
 
