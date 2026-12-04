@@ -61,9 +61,9 @@ W przeciwnym razie filtr nic nie usuwa (model nie znalazł epidemii). Na danych 
 
 **Dane rzeczywiste (Polska, 2000–2023, 18 szeregów × 3 dekompozytory):** tam, gdzie są epidemie, MRS daje praktycznie tę samą linię bazową co histereza (np. nadumieralność w 2021 r., obie płcie, ogółem, OLS: 24,4% vs 24,3%), bez progu na wielkość reszty. Przeciętna fala trwa ok. 7 tygodni. W grupie 0–14 MRS nic nie usuwa.
 
-**Monte Carlo** (generator z aplikacji, 100 symulacji, $n = 2000$, seed 42, dekompozytor OLS; szczegóły i kod: `notebooks/MRS.ipynb`):
+**Monte Carlo** (dawny generator z aplikacji – dziś scenariusz „Stres-test”, por. [generator_kalibracja.md](generator_kalibracja.md); 100 symulacji, $n = 2000$, seed 42, dekompozytor OLS; szczegóły i kod: `notebooks/MRS.ipynb`):
 
-* **scenariusz domyślny** (jak w porównywarce): MRS najlepszy we wszystkich 15 metrykach (średnio i w medianie), lepszy od histerezy w 60–71% symulacji, różnice istotne statystycznie (test Wilcoxona dla par, p < 0,01);
+* **scenariusz domyślny** (ówczesne ustawienia porównywarki): MRS najlepszy we wszystkich 15 metrykach (średnio i w medianie), lepszy od histerezy w 60–71% symulacji, różnice istotne statystycznie (test Wilcoxona dla par, p < 0,01);
 * **scenariusz z częstymi falami** (`p_wave = 0.01`, `p_spike = 0.01`): brak jednoznacznego zwycięzcy – MRS ma stabilniejsze błędy, histereza mniejsze obciążenie bazy i błąd skumulowanej nadwyżki; różnica w RMSE nieistotna (p ≈ 0,58).
 
 ---

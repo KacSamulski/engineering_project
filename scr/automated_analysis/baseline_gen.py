@@ -4,6 +4,14 @@ import numpy as np
 WEEKLY_YEAR_PERIOD = 365.2425 / 7  # ~52.18 tygodnia
 
 
+def draw_param(rng, spec):
+    """Parametr scenariusza: liczba -> ta liczba, para (lo, hi) -> losowanie z U(lo, hi)."""
+    if np.ndim(spec) == 0:
+        return float(spec)
+    lo, hi = spec
+    return float(rng.uniform(lo, hi))
+
+
 def linear(x, a):
     return x * a
 
@@ -78,3 +86,53 @@ class BaselineGenerator:
             
             baseline = np.clip(baseline, a_min=1e-6, a_max=None)
         return baseline
+
+    def create_seasonal_baseline(
+        self,
+        level=0.0103,
+        trend_change=(0.0, 0.35),
+        curvature=(-0.15, 0.15),
+        seasonality_amp=(0.04, 0.085),
+        peak_week=(1, 6),
+        second_harmonic=(0.1, 0.4),
+        period=WEEKLY_YEAR_PERIOD,
+        start_week=1,
+    ):
+        """Linia bazowa jak w danych STMF: B_t = level · exp(trend_t + sezonowość_t).
+
+        W odróżnieniu od create_baseline oba składniki są multiplikatywne
+        (sezonowość skaluje się z poziomem śmiertelności), a szczyt sezonu wypada zimą.
+        Każdy parametr to liczba albo para (lo, hi) - wtedy losowany z U(lo, hi).
+
+            level           - średni poziom bazy (współczynnik zgonów)
+            trend_change    - względna zmiana trendu od początku do końca szeregu
+                              (np. -0.2 = spadek o 20%)
+            curvature       - krzywizna trendu na skali log (0 = trend log-liniowy)
+            seasonality_amp - względna amplituda sezonowości (połowa rozstępu szczyt-dołek)
+            peak_week       - tydzień roku ze szczytem sezonowości
+            second_harmonic - waga drugiej harmonicznej (asymetria zimy i lata)
+            start_week      - tydzień roku, od którego zaczyna się szereg
+        """
+        x = self.x
+        change = draw_param(self.rng, trend_change)
+        if change <= -1:
+            raise ValueError("trend_change musi być większe od -1.")
+        log_trend = np.log1p(change) * x + draw_param(self.rng, curvature) * x * (x - 1)
+        log_trend -= log_trend.mean()
+
+        # faza liczona od tygodnia 1 (pozycja 0), tak jak tygodnie ISO w danych
+        t = np.arange(self.n) + (start_week - 1)
+        phase = 2 * np.pi * (t - (draw_param(self.rng, peak_week) - 1)) / period
+        weight = draw_param(self.rng, second_harmonic)
+        shift = self.rng.uniform(-0.5, 0.5)
+
+        def shape(ph):
+            return np.cos(ph) + weight * np.cos(2 * ph + shift)
+
+        # normalizacja do [-1, 1] na pełnym cyklu, żeby amplituda znaczyła to samo przy każdej wadze
+        cycle = shape(np.linspace(0, 2 * np.pi, 1024, endpoint=False))
+        mid, half = (cycle.max() + cycle.min()) / 2, (cycle.max() - cycle.min()) / 2
+        season = (shape(phase) - mid) / half
+
+        log_season = draw_param(self.rng, seasonality_amp) * season
+        return level * np.exp(log_trend + log_season)

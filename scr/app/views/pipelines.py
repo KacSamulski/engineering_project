@@ -8,6 +8,7 @@ import streamlit as st
 
 from scr.app.pipeline_creator import pipelines_summary, render_pipeline_creator
 from scr.automated_analysis.monte_carlo_tester import MonteCarloTester
+from scr.automated_analysis.scenarios import DEFAULT_SCENARIO, SCENARIOS, Scenario
 # Dopasuj nazwę pliku, jeśli nazywa się inaczej niż metrics.py
 from scr.automated_analysis.metrics import (
     METRIC_GOALS,
@@ -51,10 +52,61 @@ def highlight_best(col: pd.Series) -> list[str]:
     return [BEST_CELL_STYLE if b else "" for b in best]
 
 
+def render_generator_params(key: str, scenario: Scenario) -> tuple[dict, dict]:
+    """Pola parametrów generatora; zwraca (excess, szum) - nadpisania parametrów scenariusza.
+
+    Klucze widżetów zawierają klucz scenariusza, więc po zmianie scenariusza
+    pola wracają do jego domyślnych wartości.
+    """
+    ex, noise = scenario.excess, scenario.noise
+    if scenario.calibrated:
+        pandemic = st.checkbox("Pandemia (2–3 duże fale, jak COVID-19)", value=ex["pandemic"], key=f"{key}_pandemic")
+        wc1, wc2, wc3 = st.columns(3)
+        p_wave = wc1.number_input("Fale zimowe: szansa w sezonie", min_value=0.0, max_value=1.0,
+                                  value=float(ex["p_winter_wave"]), step=0.05, format="%.2f", key=f"{key}_p_wave")
+        min_wave = wc2.number_input("Fale zimowe: min. wysokość", min_value=0.0, max_value=3.0,
+                                    value=float(ex["min_gamma_wave"]), step=0.01, format="%.2f", key=f"{key}_min_wave")
+        max_wave = wc3.number_input("Fale zimowe: maks. wysokość", min_value=0.0, max_value=3.0,
+                                    value=float(ex["max_gamma_wave"]), step=0.01, format="%.2f", key=f"{key}_max_wave")
+        sc1, sc2, sc3 = st.columns(3)
+        p_spike = sc1.number_input("Skoki latem: szansa w roku", min_value=0.0, max_value=1.0,
+                                   value=float(ex["p_summer_spike"]), step=0.05, format="%.2f", key=f"{key}_p_spike")
+        min_spike = sc2.number_input("Skoki latem: min. wysokość", min_value=0.0, max_value=3.0,
+                                     value=float(ex["min_gamma_spike"]), step=0.01, format="%.2f", key=f"{key}_min_spike")
+        max_spike = sc3.number_input("Skoki latem: maks. wysokość", min_value=0.0, max_value=3.0,
+                                     value=float(ex["max_gamma_spike"]), step=0.01, format="%.2f", key=f"{key}_max_spike")
+        excess = {
+            "pandemic": pandemic,
+            "p_winter_wave": p_wave, "min_gamma_wave": min_wave, "max_gamma_wave": max_wave,
+            "p_summer_spike": p_spike, "min_gamma_spike": min_spike, "max_gamma_spike": max_spike,
+        }
+    else:
+        ec1, ec2, ec3 = st.columns(3)
+        p_spike = ec1.number_input("p_spike", min_value=0.0, max_value=1.0, value=float(ex["p_spike"]),
+                                   step=0.01, format="%.3f", key=f"{key}_p_spike")
+        min_spike = ec2.number_input("min_gamma_spike", min_value=0.0, max_value=5.0,
+                                     value=float(ex["min_gamma_spike"]), step=0.1, key=f"{key}_min_spike")
+        max_spike = ec3.number_input("max_gamma_spike", min_value=0.0, max_value=5.0,
+                                     value=float(ex["max_gamma_spike"]), step=0.1, key=f"{key}_max_spike")
+        excess = {"p_spike": p_spike, "min_gamma_spike": min_spike, "max_gamma_spike": max_spike}
+
+    nc1, nc2 = st.columns(2)
+    sigma = nc1.number_input("Szum: sigma", min_value=0.0, max_value=1.0, value=float(noise["sigma"]),
+                             step=0.005, format="%.3f", key=f"{key}_sigma")
+    phi = nc2.number_input("Szum AR(1): phi", min_value=0.0, max_value=0.99, value=float(noise["phi"]),
+                           step=0.05, format="%.2f", key=f"{key}_phi")
+    if scenario.calibrated:
+        st.caption("Wysokość fali lub skoku to nadwyżka w szczycie względem linii bazowej (0,20 = +20%). "
+                   "Szum jest multiplikatywny: y = (B + excess)·exp(ε).")
+    return excess, {"sigma": sigma, "phi": phi}
+
+
 if "mc_results" not in st.session_state:
     st.session_state["mc_results"] = None
 if "mc_trajectories" not in st.session_state:
     st.session_state["mc_trajectories"] = None
+if "mc_scenario" not in st.session_state:
+    st.session_state["mc_scenario"] = None
 
 # ==================== SIDEBAR: KREATOR PIPELINE'ÓW ====================
 # Wspólny z "Automatyczną analizą danych" - scr/app/pipeline_creator.py
@@ -77,23 +129,33 @@ st.divider()
 # 2. Konfiguracja Monte Carlo
 st.subheader("Konfiguracja eksperymentu Monte Carlo")
 
+# Scenariusze: scr/automated_analysis/scenarios.py, opis kalibracji: notes/generator_kalibracja.md
+scenario_keys = list(SCENARIOS)
+scenario_key = st.selectbox(
+    "Scenariusz generatora",
+    options=scenario_keys,
+    index=scenario_keys.index(DEFAULT_SCENARIO),
+    format_func=lambda k: SCENARIOS[k].label,
+)
+scenario = SCENARIOS[scenario_key]
+st.caption(scenario.description)
+
 col1, col2, col3 = st.columns(3)
 with col1:
     n_simulations = st.number_input("Liczba symulacji", min_value=1, max_value=2000, value=30, step=10)
 with col2:
-    series_length = st.number_input("Długość szeregu (n)", min_value=104, max_value=5000, value=2000, step=100)
+    series_length = st.number_input("Długość szeregu (n)", min_value=104, max_value=5000, value=scenario.n,
+                                    step=100, key=f"{scenario_key}_n")
 with col3:
     seed = st.number_input("Seed", min_value=0, max_value=999999, value=42, step=1)
 
 with st.expander("Parametry generatora excessu i szumu"):
-    ec1, ec2, ec3 = st.columns(3)
-    p_spike = ec1.number_input("p_spike", min_value=0.0, max_value=1.0, value=0.05, step=0.01, format="%.3f")
-    min_gamma = ec2.number_input("min_gamma_spike", min_value=0.0, max_value=5.0, value=0.3, step=0.1)
-    max_gamma = ec3.number_input("max_gamma_spike", min_value=0.0, max_value=5.0, value=1.0, step=0.1)
+    excess_params, noise_params = render_generator_params(scenario_key, scenario)
 
-    nc1, nc2 = st.columns(2)
-    sigma = nc1.number_input("Szum: sigma", min_value=0.0, max_value=1.0, value=0.02, step=0.005, format="%.3f")
-    phi = nc2.number_input("Szum AR(1): phi", min_value=0.0, max_value=0.99, value=0.01, step=0.05, format="%.2f")
+gamma_ranges_ok = all(excess_params[f"min_gamma_{part}"] <= excess_params[f"max_gamma_{part}"]
+                      for part in ("wave", "spike") if f"min_gamma_{part}" in excess_params)
+if not gamma_ranges_ok:
+    st.error("Minimalna wysokość fali lub skoku jest większa od maksymalnej - popraw parametry generatora.")
 
 selected_indices = st.multiselect(
     "Pipeline'y do porównania",
@@ -120,7 +182,8 @@ selected_base_comp_metrics = mc3.multiselect(
 )
 
 # 3. Uruchomienie testu
-can_run = bool(selected_indices) and (bool(selected_base_metrics) or bool(selected_exc_metrics))
+can_run = (bool(selected_indices) and (bool(selected_base_metrics) or bool(selected_exc_metrics))
+           and gamma_ranges_ok)
 if st.button("Uruchom test Monte Carlo", type="primary", disabled=not can_run):
     selected_pipelines = [pipelines[i] for i in selected_indices]
     base_metric_funcs = [BASELINE_METRICS[m] for m in selected_base_metrics]
@@ -132,6 +195,7 @@ if st.button("Uruchom test Monte Carlo", type="primary", disabled=not can_run):
             tester = MonteCarloTester(
                 bgen_kwargs={"n": int(series_length)},
                 seed=int(seed),
+                scenario=scenario,
             )
             results_df = tester.perform_test(
                 n_simulations=int(n_simulations),
@@ -139,18 +203,16 @@ if st.button("Uruchom test Monte Carlo", type="primary", disabled=not can_run):
                 baseline_estim_metrics=base_metric_funcs,
                 excess_estim_metrics=exc_metric_funcs,
                 base_comp_metrics=base_comp_metric_funcs,
-
-                egen_gen_kwargs={
-                    "p_spike": float(p_spike),
-                    "min_gamma_spike": float(min_gamma),
-                    "max_gamma_spike": float(max_gamma),
-                },
-                eps_kwargs={"sigma": float(sigma), "phi": float(phi)},
+                egen_gen_kwargs=excess_params,
+                eps_kwargs=noise_params,
             )
             st.session_state["mc_results"] = results_df
             # getattr also keeps the app usable if Streamlit still holds an
             # instance from a pre-inspector class definition after hot reload.
             st.session_state["mc_trajectories"] = getattr(tester, "trajectories", None)
+            pandemic_note = ", z pandemią" if excess_params.get("pandemic") else ""
+            st.session_state["mc_scenario"] = (f"{scenario.label}{pandemic_note} · n = {int(series_length)} · "
+                                               f"seed {int(seed)}")
         except ValueError as err:
             st.error(f"Błąd w trakcie symulacji: {err}")
 
@@ -159,8 +221,14 @@ results_df: pd.DataFrame | None = st.session_state["mc_results"]
 if results_df is not None and not results_df.empty:
     st.divider()
     st.subheader("Wyniki porównania")
+    if st.session_state["mc_scenario"]:
+        st.caption(f"Scenariusz: {st.session_state['mc_scenario']}")
 
     metric_cols = [c for c in results_df.columns if c not in ("simulation_id", "pipeline")]
+    empty_excess = [c for c in metric_cols if c.startswith("excess_") and results_df[c].isna().all()]
+    if empty_excess:
+        st.caption("Metryki excessu są puste: w wygenerowanych trajektoriach nie było prawdziwej nadwyżki "
+                   "(np. scenariusz 0–14 lat), więc nie ma czego porównywać.")
 
     summary_df = results_df.groupby("pipeline")[metric_cols].agg(["mean", "median", "std"])
     if len(summary_df) > 1:
