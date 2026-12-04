@@ -32,10 +32,10 @@ gdzie $y_t$ to współczynnik zgonów, a $B_t$ wstępna linia bazowa (trend + se
 
 ### 2.1. Stany i rozkłady
 
-Ukryty stan $S_t \in \{0, 1\}$ (0 – spokój, 1 – epidemia). W każdym stanie reszta ma rozkład normalny o własnej średniej i wariancji:
+Ukryty stan $S_t \in \lbrace 0, 1 \rbrace$ (0 – spokój, 1 – epidemia). W każdym stanie reszta ma rozkład normalny o własnej średniej i wariancji:
 
 $$
-r_t \mid S_t = k \;\sim\; \mathcal{N}(\mu_k,\ \sigma_k^2), \qquad k \in \{0, 1\}.
+r_t \mid S_t = k \;\sim\; \mathcal{N}(\mu_k,\ \sigma_k^2), \qquad k \in \lbrace 0, 1 \rbrace.
 $$
 
 Rozkład reszt jako całość jest więc **mieszaniną dwóch rozkładów normalnych**, w której składowa zmienia się w czasie według łańcucha Markowa.
@@ -83,7 +83,10 @@ Gęstość obserwacji w stanie $k$: $\eta_t(k) = \varphi\big(x_t;\ \mu_k, \sigma
 
 $$
 \tilde\alpha_1(k) = \pi_k\, \eta_1(k), \qquad
-\tilde\alpha_t(j) = \Big[\sum_i \alpha_{t-1}(i)\, p_{ij}\Big]\, \eta_t(j), \qquad
+\tilde\alpha_t(j) = \Big[\sum_i \alpha_{t-1}(i)\, p_{ij}\Big]\, \eta_t(j),
+$$
+
+$$
 c_t = \sum_j \tilde\alpha_t(j), \qquad
 \alpha_t(j) = \frac{\tilde\alpha_t(j)}{c_t}.
 $$
@@ -101,8 +104,10 @@ Prawdopodobieństwa wygładzone – z uwzględnieniem **całego** szeregu, takż
 
 $$
 \gamma_t(k) = P(S_t = k \mid x_1, \dots, x_N) \propto \alpha_t(k)\, \beta_t(k),
-\qquad
-\xi_t(i, j) = P(S_{t-1} = i, S_t = j \mid x_1, \dots, x_N) = \frac{\alpha_{t-1}(i)\, p_{ij}\, \eta_t(j)\, \beta_t(j)}{c_t}.
+$$
+
+$$
+\xi_t(i, j) = P(S_{t-1} = i,\ S_t = j \mid x_1, \dots, x_N) = \frac{\alpha_{t-1}(i)\, p_{ij}\, \eta_t(j)\, \beta_t(j)}{c_t}.
 $$
 
 Prawdopodobieństwo epidemii używane przez filtr to $\pi_t = \gamma_t(1)$.
@@ -121,7 +126,7 @@ Odchylenia są ograniczone z dołu ($\sigma_k \ge 10^{-3}$ w skali $x$), aby war
 
 ### 3.5. Start i zbieżność
 
-* **Start:** 10% największych reszt traktujemy jako epidemię, resztę jako spokój – z tego podziału liczymy startowe $\mu_k, \sigma_k$. Startowa macierz przejść: $p_{00} = 0{,}97$, $p_{11} = 0{,}85$.
+* **Start:** 10% największych reszt traktujemy jako epidemię, resztę jako spokój – z tego podziału liczymy startowe $\mu_k, \sigma_k$. Startowe prawdopodobieństwa pozostania w stanie: $p_{00} = 0{,}97$ (spokój) i $p_{11} = 0{,}85$ (epidemia).
 * **Koniec:** gdy względna zmiana log-wiarygodności spadnie poniżej $10^{-6}$ albo po 200 iteracjach.
 * **Oznaczenie stanów:** po dopasowaniu za stan epidemii przyjmuje się stan o **większej średniej** (algorytm EM nie rozróżnia etykiet stanów).
 
