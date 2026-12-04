@@ -231,6 +231,15 @@ def _clean_residuals_vpt1_one_sided(residuals, percentile=95.0):
 
 # rejestracja metody OLS + VPT1 
 
+def _vpt1_preclean_ols(data, percentile=95.0, df_trend=6, period=52.1775):
+    """Kroki 1–3 dla wariantów VPT1: wstępny OLS, filtracja reszt VPT1 i rekonstrukcja."""
+    Y = np.asarray(data, dtype=float)
+    Y_hat_0 = _fit_harmonic_spline_ols(Y, df_trend=df_trend, period=period)
+    e_0 = Y - Y_hat_0
+    e_0_clean = _clean_residuals_vpt1_one_sided(e_0, percentile=percentile)
+    return Y_hat_0 + e_0_clean
+
+
 @register_method("OLS + VPT1 - Regresja harmoniczno-splajnowa z jednostronnym VPT1", short_name='OLS + VPT1', tags=['robust', 'no denoising', 'trend+seasonality'])
 def baseline_ols_vpt(data, percentile=95.0, df_trend=6, period=52.1775, return_components=False):
     """
@@ -241,19 +250,7 @@ def baseline_ols_vpt(data, percentile=95.0, df_trend=6, period=52.1775, return_c
     3. Rekonstrukcja oczyszczonego szeregu Y_clean
     4. Finalna estymacja trendu i sezonowości na oczyszczonych danych
     """
-    Y = np.asarray(data, dtype=float)
-
-    # Krok 1: Wstępna estymacja linii bazowej i reszt
-    Y_hat_0 = _fit_harmonic_spline_ols(Y, df_trend=df_trend, period=period)
-    e_0 = Y - Y_hat_0
-
-    # Krok 2: Usunięcie górnych pików z reszt metodą VPT1
-    e_0_clean = _clean_residuals_vpt1_one_sided(e_0, percentile=percentile)
-
-    # Krok 3: Rekonstrukcja oczyszczonego szeregu
-    Y_clean = Y_hat_0 + e_0_clean
-
-    # Krok 4: Ponowna estymacja linii bazowej OLS na oczyszczonych danych
+    Y_clean = _vpt1_preclean_ols(data, percentile=percentile, df_trend=df_trend, period=period)
     return _fit_harmonic_spline_ols(
         Y_clean, df_trend=df_trend, period=period, return_components=return_components
     )
@@ -296,3 +293,18 @@ def baseline_median_l1(data, df_trend=6, period=52.1775, return_components=False
     if return_components:
         return baseline, trend, seasonality
     return baseline
+
+
+@register_method("OLS + VPT1 + Median (L1) - Hybrydowa regresja medianowa", short_name='OLS + VPT1 + L1', tags=['robust', 'no denoising', 'trend+seasonality'])
+def baseline_ols_vpt_median(data, percentile=95.0, df_trend=6, period=52.1775, return_components=False):
+    """
+    Hybrydowy wariant łączący filtrację VPT1 z końcową estymacją w normie L1:
+    1. Wstępna estymacja OLS -> wyznaczenie reszt e_0
+    2. Jednostronna filtracja reszt e_0 metodą VPT1
+    3. Rekonstrukcja oczyszczonego szeregu Y_clean
+    4. Końcowa estymacja linią bazową w normie L1 (baseline_median_l1)
+    """
+    Y_clean = _vpt1_preclean_ols(data, percentile=percentile, df_trend=df_trend, period=period)
+    return baseline_median_l1(
+        Y_clean, df_trend=df_trend, period=period, return_components=return_components
+    )
