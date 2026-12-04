@@ -72,10 +72,10 @@ Parametrów nie da się wyznaczyć wzorem, bo stany są nieobserwowane. Algorytm
 Dla stabilności numerycznej reszty są standaryzowane odpornie:
 
 $$
-x_t = \frac{r_t - \operatorname{med}(r)}{s}, \qquad s = 1{,}4826 \cdot \operatorname{med}\big|r - \operatorname{med}(r)\big|.
+x_t = \frac{r_t - \mathrm{med}(r)}{s}, \qquad s = 1{,}4826 \cdot \mathrm{med}\big|r - \mathrm{med}(r)\big|.
 $$
 
-Wszystkie obliczenia idą na $x_t$; na końcu $\mu_k$ i $\sigma_k$ są przeliczane z powrotem na skalę reszt ($\mu_k \cdot s + \operatorname{med}(r)$, $\sigma_k \cdot s$).
+Wszystkie obliczenia są wykonywane na $x_t$; na końcu $\mu_k$ i $\sigma_k$ są przeliczane z powrotem na skalę reszt ($\mu_k \cdot s + \mathrm{med}(r)$, $\sigma_k \cdot s$).
 
 ### 3.2. Krok E, część 1 – filtr Hamiltona (w przód)
 
@@ -132,12 +132,12 @@ Implementacja w czystym numpy (rekurencje na skalarach Pythona – szybciej niż
 ## 4. Reguła filtra
 
 $$
-\tilde r_t = \begin{cases} 0, & \pi_t > p_{\text{próg}} \ \text{ i } \ r_t > \operatorname{med}(r), \\ r_t, & \text{w przeciwnym razie}, \end{cases}
+\tilde r_t = \begin{cases} 0, & \pi_t > p_{\text{próg}} \ \text{ i } \ r_t > \mathrm{med}(r), \\ r_t, & \text{w przeciwnym razie}, \end{cases}
 \qquad p_{\text{próg}} = 0{,}5.
 $$
 
 * $\tilde r_t = 0$ oznacza, że w kroku 3 pipeline'u tydzień jest zastąpiony wartością wstępnej linii bazowej: $\tilde y_t = B_t (1 + \tilde r_t) = B_t$.
-* Filtr jest **jednostronny** (usuwa tylko nadwyżki), jak VPT1, MAD jednostronny i histereza – warunek $r_t > \operatorname{med}(r)$ zapobiega usuwaniu tygodni poniżej typowego poziomu, które ze względu na dużą wariancję stanu epidemii mogłyby zostać do niego przypisane.
+* Filtr jest **jednostronny** (usuwa tylko nadwyżki), jak VPT1, MAD jednostronny i histereza – warunek $r_t > \mathrm{med}(r)$ zapobiega usuwaniu tygodni poniżej typowego poziomu, które ze względu na dużą wariancję stanu epidemii mogłyby zostać do niego przypisane.
 * Próg 0,5 odpowiada regule: tydzień jest outlierem, jeżeli epidemia jest bardziej prawdopodobna niż spokój. Na danych z Polski (OLS, grupy 15+, obie płcie i osobno) $\pi_t$ jest poniżej 0,1 albo powyżej 0,9 w 84–99% tygodni, a między 0,3 a 0,7 w najwyżej 7%, więc wynik słabo zależy od progu.
 
 ---
