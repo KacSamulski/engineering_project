@@ -2,11 +2,11 @@
 
 Implementacja: `scr/estim_methods/outlier_filters.py` (`mrs_fit`, `mrs_has_epidemic_state`, `filter_mrs`).
 W aplikacji: filtr **MRS** w kreatorze pipeline'ów (krok 2 pipeline'u iteracyjnego, [pipeline_iteracyjny.md](pipeline_iteracyjny.md)).
-Przykład na danych syntetycznych: `notebooks/MRS.ipynb` (numery sekcji jak w tej notatce).
+Przykład na danych syntetycznych: `notebooks/MRS.ipynb` (numeracja sekcji zgodna z niniejszą notatką).
 
 ---
 
-## 1. Cel metody – idea
+## 1. Cel i idea metody
 
 MRS jest **filtrem outlierów**: dostaje reszty po wstępnym usunięciu trendu i sezonowości i wskazuje tygodnie nadwyżkowej śmiertelności, które trzeba pominąć przy ponownej estymacji linii bazowej.
 
@@ -16,7 +16,7 @@ Pozostałe filtry (VPT1, MAD, histereza) oznaczają outliery **regułą z ręczn
 * jak długo przeciętnie trwa epidemia i jak często się zaczyna,
 * dla każdego tygodnia – **prawdopodobieństwo, że był to tydzień epidemii**.
 
-Ponieważ stan epidemii z założenia trwa (łańcuch Markowa), model rozpoznaje **całe fale**, a nie pojedyncze skoki – także ich narastające i opadające zbocza, na których reszta jest jeszcze niewielka. Jak piszą Janczura i Weron (2010), reżimy w modelu MRS są ukryte, więc model nie potrzebuje z góry ustalonej zmiennej ani poziomu progu, co zmniejsza ryzyko modelowe.
+Ponieważ stan epidemii z założenia trwa (łańcuch Markowa), model rozpoznaje **całe fale**, a nie pojedyncze skoki – także ich narastające i opadające zbocza, na których odchylenie od linii bazowej jest jeszcze niewielkie. Reżimy w modelu MRS są ukryte, więc model nie potrzebuje z góry ustalonej zmiennej ani poziomu progu, co zmniejsza ryzyko modelowe.
 
 ---
 
@@ -117,13 +117,13 @@ $$
 p_{ij} = \frac{\sum_{t \ge 2} \xi_t(i, j)}{\sum_{t \ge 2} \sum_{j'} \xi_t(i, j')}.
 $$
 
-Odchylenia są ograniczone z dołu ($\sigma_k \ge 10^{-3}$ w skali $x$), żeby żaden stan nie „zapadł się” w jeden punkt.
+Odchylenia są ograniczone z dołu ($\sigma_k \ge 10^{-3}$ w skali $x$), aby wariancja żadnego ze stanów nie zdegenerowała się do zera.
 
 ### 3.5. Start i zbieżność
 
 * **Start:** 10% największych reszt traktujemy jako epidemię, resztę jako spokój – z tego podziału liczymy startowe $\mu_k, \sigma_k$. Startowa macierz przejść: $p_{00} = 0{,}97$, $p_{11} = 0{,}85$.
 * **Koniec:** gdy względna zmiana log-wiarygodności spadnie poniżej $10^{-6}$ albo po 200 iteracjach.
-* **Oznaczenie stanów:** po dopasowaniu stan epidemii to stan o **większej średniej** (EM sam nie wie, który stan jest który).
+* **Oznaczenie stanów:** po dopasowaniu za stan epidemii przyjmuje się stan o **większej średniej** (algorytm EM nie rozróżnia etykiet stanów).
 
 Implementacja w czystym numpy (rekurencje na skalarach Pythona – szybciej niż małe operacje numpy w każdym kroku). Wyniki zgodne z `statsmodels.tsa.MarkovRegression` (log-wiarygodność zgodna co do setnych, oznaczenia tygodni zgodne w 99,8–100%).
 
@@ -137,14 +137,14 @@ $$
 $$
 
 * $\tilde r_t = 0$ oznacza, że w kroku 3 pipeline'u tydzień jest zastąpiony wartością wstępnej linii bazowej: $\tilde y_t = B_t (1 + \tilde r_t) = B_t$.
-* Filtr jest **jednostronny** (usuwa tylko nadwyżki), jak VPT1, MAD jednostronny i histereza – warunek $r_t > \operatorname{med}(r)$ chroni tygodnie poniżej typowego poziomu, które model mógłby przypisać do stanu epidemii z powodu dużej zmienności tego stanu.
-* Próg 0,5 to naturalna reguła „bardziej prawdopodobna epidemia niż spokój”. Na danych z Polski (OLS, grupy 15+, obie płcie i osobno) $\pi_t$ jest poniżej 0,1 albo powyżej 0,9 w 84–99% tygodni, a między 0,3 a 0,7 w najwyżej 7%, więc wynik słabo zależy od progu.
+* Filtr jest **jednostronny** (usuwa tylko nadwyżki), jak VPT1, MAD jednostronny i histereza – warunek $r_t > \operatorname{med}(r)$ zapobiega usuwaniu tygodni poniżej typowego poziomu, które ze względu na dużą wariancję stanu epidemii mogłyby zostać do niego przypisane.
+* Próg 0,5 odpowiada regule: tydzień jest outlierem, jeżeli epidemia jest bardziej prawdopodobna niż spokój. Na danych z Polski (OLS, grupy 15+, obie płcie i osobno) $\pi_t$ jest poniżej 0,1 albo powyżej 0,9 w 84–99% tygodni, a między 0,3 a 0,7 w najwyżej 7%, więc wynik słabo zależy od progu.
 
 ---
 
 ## 5. Zabezpieczenie – czy drugi stan to naprawdę epidemia
 
-Model **zawsze** znajdzie dwa stany, ale drugi nie zawsze jest epidemią. Na czystym szumie albo w grupie 0–14 (mało zgonów, rosnący z latami szum) potrafi znaleźć „okres większego szumu” albo pojedyncze skoki o tej samej zmienności. Dlatego filtr usuwa tygodnie tylko wtedy, gdy stan 1 jest jednocześnie:
+Model **zawsze** wyodrębnia dwa stany, ale drugi z nich nie musi odpowiadać epidemii. Na czystym szumie lub w grupie 0–14 (mała liczba zgonów, rosnąca z czasem wariancja) stan 1 może opisywać okres podwyższonej zmienności albo pojedyncze skoki. Dlatego filtr usuwa tygodnie tylko wtedy, gdy stan 1 jest jednocześnie:
 
 | Warunek | Wzór | Próg |
 |---|---|---|
@@ -152,7 +152,7 @@ Model **zawsze** znajdzie dwa stany, ale drugi nie zawsze jest epidemią. Na czy
 | bardziej zmienny | $\sigma_1 / \sigma_0$ | $\ge 1{,}5$ |
 | rzadszy niż spokój | $\pi_1 = p_{01} / (p_{01} + p_{10})$ | $< 0{,}5$ |
 
-W przeciwnym razie filtr nic nie usuwa (model nie znalazł epidemii). Na danych z Polski prawdziwe fale mają przesunięcie 1,3–5,6 odchylenia i zmienność 2–4,7 razy większą; w grupie 0–14 zmienność „drugiego stanu” jest 0,8–1,5 razy większa.
+W przeciwnym razie filtr nie usuwa żadnego tygodnia. Na danych z Polski prawdziwe fale mają przesunięcie 1,3–5,6 odchylenia i zmienność 2–4,7 razy większą; w grupie 0–14 zmienność „drugiego stanu” jest 0,8–1,5 razy większa.
 
 ---
 
@@ -184,13 +184,13 @@ Pozostałe wielkości ($\mu_k$, $\sigma_k$, $p_{ij}$) **nie są parametrami do u
 
 ## 8. Przykład na danych syntetycznych
 
-`notebooks/MRS.ipynb`: reszty = szum gaussowski spokoju, a w tygodniach „epidemii” dodatkowo drugi szum gaussowski o dodatniej średniej i większej zmienności (fale 4–12 tygodni). Prawdziwe stany są znane, więc widać, czy model odtwarza parametry i które tygodnie wskazuje. Dodatkowo: porównanie z MAD jednostronnym (próg 3 odchyleń gubi zbocza fal) i kontrola na czystym szumie (zabezpieczenie z sekcji 5 – filtr nic nie usuwa).
+Notatnik `notebooks/MRS.ipynb` przedstawia działanie filtra na szeregu, w którym reszty są sumą dwóch szumów gaussowskich: szumu stanu spokoju oraz – w tygodniach fal o długości 4–12 tygodni – szumu o dodatniej średniej i większej wariancji. Znajomość prawdziwych stanów pozwala ocenić zarówno oszacowania parametrów, jak i klasyfikację tygodni. Notatnik zawiera również porównanie z filtrem MAD jednostronnym, który przy progu trzech odchyleń pomija zbocza fal, oraz kontrolę na szeregu bez epidemii, na którym zabezpieczenie z sekcji 5 zapobiega usuwaniu tygodni.
 
 ---
 
 ## 9. Wyniki
 
-**Dane rzeczywiste (Polska, 2000–2023, 18 szeregów × 3 dekompozytory):** tam, gdzie są epidemie, MRS daje praktycznie tę samą linię bazową co histereza (np. nadumieralność w 2021 r., obie płcie, ogółem, OLS: 24,4% vs 24,3%), bez progu na wielkość reszty. Przeciętna fala trwa ok. 7 tygodni. W grupie 0–14 MRS nic nie usuwa.
+**Dane rzeczywiste (Polska, 2000–2023, 18 szeregów × 3 dekompozytory):** tam, gdzie są epidemie, MRS daje praktycznie tę samą linię bazową co histereza (np. nadumieralność w 2021 r., obie płcie, ogółem, OLS: 24,4% wobec 24,3%), bez progu na wielkość reszty. Przeciętna fala trwa ok. 7 tygodni. W grupie 0–14 MRS nie usuwa żadnego tygodnia.
 
 **Monte Carlo** (generator z aplikacji, 100 symulacji, $n = 2000$, seed 42, dekompozytor OLS):
 
@@ -202,10 +202,10 @@ Pozostałe wielkości ($\mu_k$, $\sigma_k$, $p_{ij}$) **nie są parametrami do u
 ## 10. Ograniczenia
 
 * **Rozkłady normalne w obu stanach.** Nadwyżki są zwykle prawoskośne (duże fale zdarzają się rzadziej niż małe), a bardzo duże szczyty (COVID) zawyżają $\sigma_1$.
-* **Tylko dwa stany.** Krótki szok (upał) i długa fala (grypa, COVID) trafiają do jednego stanu epidemii.
+* **Tylko dwa stany.** Krótkie szoki (upały) i długie fale (grypa, COVID-19) są przypisywane do jednego stanu epidemii.
 * **Stałe prawdopodobieństwa przejść.** Model nie wie, że epidemia zaczyna się zwykle zimą.
 * **EM znajduje maksimum lokalne.** Wynik może zależeć od punktu startowego (sekcja 3.5).
-* **Model zawsze znajdzie dwa stany** – stąd zabezpieczenie z sekcji 5; jego progi są ustalone na podstawie danych z Polski.
+* **Model zawsze wyodrębnia dwa stany** – stąd zabezpieczenie z sekcji 5, którego progi ustalono na podstawie danych z Polski.
 * **Wymaga kilku epizodów.** Przy jednej krótkiej fali w całym szeregu parametry stanu epidemii są szacowane z kilku tygodni.
 * **Czas obliczeń.** Rekurencje są sekwencyjne (pętla po $N$ tygodniach w każdej iteracji EM), więc MRS jest wolniejszy od filtrów progowych.
 
