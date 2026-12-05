@@ -38,10 +38,13 @@ class BaselineGenerator:
         self.trend_functions = trend_functions
         self.rng = np.random.default_rng(seed)
 
-    def create_trend(self, min_y=0.05, max_y=0.25):
+    def create_trend(self, min_y=0.05, max_y=0.25, parts=None):
+        """parts - opcjonalny słownik, do którego trafia wylosowana funkcja trendu i jej argumenty."""
         funcs = list(self.trend_functions.keys())
         current_function = funcs[self.rng.integers(len(funcs))]
         args = [self.rng.uniform(*r) for r in self.trend_functions[current_function]]
+        if parts is not None:
+            parts.update(trend_function=current_function.__name__, trend_args=[float(a) for a in args])
 
         trend_line = current_function(self.x, *args)
 
@@ -52,7 +55,8 @@ class BaselineGenerator:
 
         return (trend_line - t_min) / span * (max_y - min_y) + min_y
 
-    def create_seasonality(self, period=WEEKLY_YEAR_PERIOD, n_harmonics=3, amplitude=0.03):
+    def create_seasonality(self, period=WEEKLY_YEAR_PERIOD, n_harmonics=3, amplitude=0.03, parts=None):
+        """parts - opcjonalny słownik, do którego trafiają wagi i fazy harmonicznych."""
         t = np.arange(self.n)
         seasonality = np.zeros(self.n, dtype=float)
 
@@ -61,6 +65,8 @@ class BaselineGenerator:
             weight = self.rng.uniform(0.2, 1.0) / h
             phase = self.rng.uniform(0, 2 * np.pi)
             seasonality += weight * np.sin(2 * np.pi * h * t / period + phase)
+            if parts is not None:
+                parts.setdefault('harmonics', []).append({'h': h, 'weight': float(weight), 'phase': float(phase)})
 
         max_abs = np.max(np.abs(seasonality))
         if max_abs < 1e-12:
@@ -76,13 +82,19 @@ class BaselineGenerator:
         period=WEEKLY_YEAR_PERIOD,
         n_harmonics=3,
         seasonality_amp=0.03,
+        parts=None,
     ):
-        baseline = self.create_trend(min_y=min_y, max_y=max_y)
+        """parts - opcjonalny słownik: dostaje składowe (trend, seasonality) i wylosowane parametry."""
+        baseline = self.create_trend(min_y=min_y, max_y=max_y, parts=parts)
+        if parts is not None:
+            parts['trend'] = baseline
         if use_seasonality:
             seasonality = self.create_seasonality(
-                period=period, n_harmonics=n_harmonics, amplitude=seasonality_amp
+                period=period, n_harmonics=n_harmonics, amplitude=seasonality_amp, parts=parts
             )
             baseline = baseline + seasonality
+            if parts is not None:
+                parts.update(seasonality=seasonality, clipped=int((baseline < 1e-6).sum()))
             
             baseline = np.clip(baseline, a_min=1e-6, a_max=None)
         return baseline
@@ -97,6 +109,7 @@ class BaselineGenerator:
         second_harmonic=(0.1, 0.4),
         period=WEEKLY_YEAR_PERIOD,
         start_week=1,
+        parts=None,
     ):
         """Linia bazowa jak w danych STMF: B_t = level · exp(trend_t + sezonowość_t).
 
@@ -112,17 +125,21 @@ class BaselineGenerator:
             peak_week       - tydzień roku ze szczytem sezonowości
             second_harmonic - waga drugiej harmonicznej (asymetria zimy i lata)
             start_week      - tydzień roku, od którego zaczyna się szereg
+            parts           - opcjonalny słownik: dostaje składowe na skali log
+                              (log_trend, log_season) i wylosowane wartości parametrów
         """
         x = self.x
         change = draw_param(self.rng, trend_change)
         if change <= -1:
             raise ValueError("trend_change musi być większe od -1.")
-        log_trend = np.log1p(change) * x + draw_param(self.rng, curvature) * x * (x - 1)
+        kappa = draw_param(self.rng, curvature)
+        log_trend = np.log1p(change) * x + kappa * x * (x - 1)
         log_trend -= log_trend.mean()
 
         # faza liczona od tygodnia 1 (pozycja 0), tak jak tygodnie ISO w danych
         t = np.arange(self.n) + (start_week - 1)
-        phase = 2 * np.pi * (t - (draw_param(self.rng, peak_week) - 1)) / period
+        peak = draw_param(self.rng, peak_week)
+        phase = 2 * np.pi * (t - (peak - 1)) / period
         weight = draw_param(self.rng, second_harmonic)
         shift = self.rng.uniform(-0.5, 0.5)
 
@@ -134,5 +151,11 @@ class BaselineGenerator:
         mid, half = (cycle.max() + cycle.min()) / 2, (cycle.max() - cycle.min()) / 2
         season = (shape(phase) - mid) / half
 
-        log_season = draw_param(self.rng, seasonality_amp) * season
+        amplitude = draw_param(self.rng, seasonality_amp)
+        log_season = amplitude * season
+        if parts is not None:
+            parts.update(level=float(level), trend_change=change, curvature=kappa, log_trend=log_trend,
+                         peak_week=peak, second_harmonic=weight, harmonic_shift=float(shift),
+                         seasonality_amp=amplitude, log_season=log_season,
+                         period=float(period), start_week=start_week)
         return level * np.exp(log_trend + log_season)

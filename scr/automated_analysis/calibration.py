@@ -103,12 +103,18 @@ def series_features(y, dates, exclude_years=()):
     }
 
 
+def synthetic_dates(n):
+    """Daty tygodni syntetycznego szeregu: tydzień t = 0 to 2000-W01 (poniedziałek 3.01.2000),
+    jak początek danych STMF. Generator nie zna kalendarza - to tylko umowna oś czasu."""
+    return pd.date_range('2000-01-03', periods=n, freq='7D')
+
+
 def scenario_features(scenario, n_sim=100, seed=42, **excess_overrides):
     """Cechy n_sim trajektorii scenariusza (DataFrame, wiersz = trajektoria).
     Szereg zaczyna się w 1. tygodniu 2000 r., jak dane STMF."""
     rng = np.random.default_rng(seed)
     bgen = BaselineGenerator(n=scenario.n, seed=int(rng.integers(0, 2**32 - 1)))
-    dates = pd.date_range('2000-01-03', periods=scenario.n, freq='7D')
+    dates = synthetic_dates(scenario.n)
     rows = []
     for _ in range(n_sim):
         b_t, excess, eps = scenario.generate(bgen, rng, excess=excess_overrides)

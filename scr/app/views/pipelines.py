@@ -52,6 +52,21 @@ def highlight_best(col: pd.Series) -> list[str]:
     return [BEST_CELL_STYLE if b else "" for b in best]
 
 
+def pl_number(value: float) -> str:
+    """3 cyfry znaczące, przecinek dziesiętny i znak minus (−), jak w reszcie aplikacji."""
+    return format(value, ".3g").replace(".", ",").replace("-", "−")
+
+
+def metrics_style(df: pd.DataFrame):
+    """Styler z 3 cyframi znaczącymi dla kolumn liczbowych (float).
+
+    Metryki są w jednostkach współczynnika zgonów (poziom ok. 0,0004-0,17), więc np. MSE
+    rzędu 1e-8 przy stałej liczbie miejsc po przecinku wyglądałoby jak 0.
+    """
+    floats = df.select_dtypes("float").columns
+    return df.style.format(pl_number, subset=floats, na_rep="–")
+
+
 def render_generator_params(key: str, scenario: Scenario) -> tuple[dict, dict]:
     """Pola parametrów generatora; zwraca (excess, szum) - nadpisania parametrów scenariusza.
 
@@ -232,7 +247,7 @@ if results_df is not None and not results_df.empty:
 
     summary_df = results_df.groupby("pipeline")[metric_cols].agg(["mean", "median", "std"])
     if len(summary_df) > 1:
-        st.dataframe(summary_df.style.apply(highlight_best, axis=0), width='stretch')
+        st.dataframe(metrics_style(summary_df).apply(highlight_best, axis=0), width='stretch')
         st.caption(
             "Na zielono: najlepszy pipeline w kolumnie. Błędy i rozrzut - najmniejsza wartość, "
             "skill_score - największa, błędy ze znakiem (bias, cum_excess_*, peak_error) - najbliżej 0, "
@@ -240,7 +255,7 @@ if results_df is not None and not results_df.empty:
             "(najstabilniejszy wynik między symulacjami)."
         )
     else:
-        st.dataframe(summary_df, width='stretch')
+        st.dataframe(metrics_style(summary_df), width='stretch')
 
     selected_plot_metric = st.selectbox("Wykres rozkładu metryki (boxplot)", options=metric_cols)
     fig = px.box(
@@ -267,12 +282,14 @@ if results_df is not None and not results_df.empty:
             subplot_titles=("Linia bazowa", "Excess"),
         )
         x = list(range(len(trajectory["observed"])))
+        # prawdziwe linie: czarne w jasnym motywie, białe w ciemnym (żeby się wyróżniały)
+        true_color = "white" if st.context.theme.type == "dark" else "black"
         chart.add_trace(go.Scatter(x=x, y=trajectory["observed"], name="Dane obserwowane",
                                    line=dict(color="#777", width=1), opacity=0.55), row=1, col=1)
         chart.add_trace(go.Scatter(x=x, y=trajectory["baseline_true"], name="Prawdziwa linia bazowa",
-                                   line=dict(color="black", dash="dash")), row=1, col=1)
+                                   line=dict(color=true_color, dash="dash")), row=1, col=1)
         chart.add_trace(go.Scatter(x=x, y=trajectory["excess_true"], name="Prawdziwy excess",
-                                   line=dict(color="black", dash="dash")), row=2, col=1)
+                                   line=dict(color=true_color, dash="dash")), row=2, col=1)
         for pipeline_name, estimates in trajectory["pipelines"].items():
             chart.add_trace(go.Scatter(x=x, y=estimates["baseline_estimate"], name=f"{pipeline_name} — baza"), row=1, col=1)
             chart.add_trace(go.Scatter(x=x, y=estimates["excess_estimate"], name=f"{pipeline_name} — excess"), row=2, col=1)
@@ -289,7 +306,7 @@ if results_df is not None and not results_df.empty:
 
         trajectory_metrics = results_df[results_df["simulation_id"] == selected_id].drop(columns="simulation_id")
         st.caption("Metryki każdego pipeline’u dla wybranej trajektorii")
-        st.dataframe(trajectory_metrics, width="stretch", hide_index=True)
+        st.dataframe(metrics_style(trajectory_metrics), width="stretch", hide_index=True)
 
     with st.expander("Surowe wyniki (wszystkie symulacje)"):
-        st.dataframe(results_df, width='stretch', hide_index=True)
+        st.dataframe(metrics_style(results_df), width='stretch', hide_index=True)

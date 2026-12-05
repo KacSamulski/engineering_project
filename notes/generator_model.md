@@ -1,6 +1,6 @@
 # Model generatora syntetycznych trajektorii (scenariusze kalibrowane)
 
-Kod: `scr/automated_analysis/baseline_gen.py` (`create_seasonal_baseline`), `excess_gen.py` (`get_seasonal_excess`), `scenarios.py` (presety). Dobór wartości i sprawdzenie na danych: [generator_kalibracja.md](generator_kalibracja.md). Dawny model zostaje jako scenariusz „Stres-test” i działa bez zmian.
+Kod: `scr/automated_analysis/baseline_gen.py` (`create_seasonal_baseline`), `excess_gen.py` (`get_seasonal_excess`), `scenarios.py` (presety). W aplikacji: zakładka **Generator trajektorii** rozkłada przykładową trajektorię na te składowe (`Scenario.generate(..., parts=...)` zwraca składowe i wylosowane parametry bez zmiany wyniku). Dobór wartości i sprawdzenie na danych: [generator_kalibracja.md](generator_kalibracja.md). Dawny model zostaje jako scenariusz „Stres-test” i działa bez zmian.
 
 ---
 
@@ -16,11 +16,12 @@ $$y_t = (B_t + E_t)\, e^{\varepsilon_t}, \qquad E_t = B_t \, r_t, \qquad t = 0, 
 
 $$B_t = L \cdot \exp(T_t + S_t)$$
 
-* **Trend** (log-liniowy z krzywizną, wyśrodkowany – $L$ to średni poziom):
+* **Trend** (log-liniowy z krzywizną, wyśrodkowany – $L$ to średnia geometryczna trendu $L e^{T_t}$):
   $T_t = \ln(1+\Delta)\, x_t + \kappa\, x_t (x_t - 1) - \overline{(\cdot)}$, gdzie $x_t = t/(n-1)$, $\Delta$ – względna zmiana trendu od początku do końca szeregu, $\kappa$ – krzywizna.
 * **Sezonowość** (multiplikatywna, stała faza):
   $S_t = A\, \tilde s(\varphi_t)$, $\;\varphi_t = 2\pi (t + \text{start\_week} - \text{peak\_week}) / P$, $\;s(\varphi) = \cos\varphi + w \cos(2\varphi + \delta)$, $\delta \sim U(-0{,}5;\, 0{,}5)$.
-  $\tilde s$ to $s$ przeskalowane do $[-1, 1]$ na pełnym cyklu, więc $A$ to połowa rozstępu szczyt–dołek na skali log, a szczyt wypada w tygodniu `peak_week`.
+  $\tilde s$ to $s$ przeskalowane do $[-1, 1]$ na pełnym cyklu, więc $A$ to połowa rozstępu szczyt–dołek na skali log. Szczyt wypada w tygodniu `peak_week` z dokładnością do ok. 1,3 tygodnia (przesunięcie $\delta$ drugiej harmonicznej, przy $w \le 0{,}4$).
+  Normalizacja wyrównuje szczyt i dołek, a nie średnią: przy $w > 0$ średnia $\tilde s$ w roku to od −0,33 do −0,09, więc baza leży średnio o ok. $0{,}1A$–$0{,}3A$ poniżej trendu – $L e^{T_t}$ to środek sezonowego wahania, a nie średnia roczna bazy.
 
 ## 3. Nadwyżka $r_t$
 

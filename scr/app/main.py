@@ -40,13 +40,25 @@ main_page = st.Page(
     default=True,
 )
 
+generator_page = st.Page(
+    Path(__file__).parent / "views" / "generator.py",
+    title="Generator trajektorii",
+    default=False,
+)
+
 pipelines_page = st.Page(
     Path(__file__).parent / "views" / "pipelines.py",
     title = "Porównywarka metod",
     default=False
 )
 
-pg = st.navigation([main_page, pipelines_page],
+pg = st.navigation([main_page, generator_page, pipelines_page],
                    position="sidebar")
+# Ustawienia panelu bocznego zakładki „Generator trajektorii” (klucze gen_*) mają przetrwać przejście
+# na inną zakładkę. Streamlit usuwa stan kontrolek strony, która nie jest wyświetlana, chyba że
+# wartość przypisano przez session_state - stąd przepisanie przy każdym przebiegu.
+for state_key in [k for k in st.session_state if str(k).startswith("gen_")]:
+    st.session_state[state_key] = st.session_state[state_key]
+
 render_accent_color()   # kółko z kolorem wiodącym w prawym górnym rogu (na każdej stronie)
 pg.run()

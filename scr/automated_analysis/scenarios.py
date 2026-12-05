@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 
 from scr.automated_analysis.excess_gen import ExcessGenerator
 
-# Długość danych STMF dla Polski: 2000-W01 ... 2026-W26
+# Długość danych STMF dla Polski: 2000-W01 ... 2026-W27
 STMF_N_WEEKS = 1383
 
 
@@ -32,21 +32,31 @@ class Scenario:
     excess: dict = field(default_factory=dict)    # kwargs get_seasonal_excess / get_excess
     noise: dict = field(default_factory=dict)     # kwargs generate_epsilon
 
-    def generate(self, bgen, rng, baseline=None, excess=None, noise=None):
+    def generate(self, bgen, rng, baseline=None, excess=None, noise=None, parts=None):
         """Jedna trajektoria: (B_t, excess, eps). Słowniki baseline/excess/noise nadpisują
-        pojedyncze parametry scenariusza (np. z formularza w aplikacji)."""
+        pojedyncze parametry scenariusza (np. z formularza w aplikacji).
+
+        parts - opcjonalny słownik, do którego trafiają składowe tej trajektorii i wylosowane
+        parametry (zakładka „Generator” w aplikacji): parts['baseline'], parts['excess'],
+        parts['kwargs'] (użyte parametry). Losowania i wynik są takie same jak bez niego.
+        """
         b_kwargs = {**self.baseline, **(baseline or {})}
         e_kwargs = {**self.excess, **(excess or {})}
         n_kwargs = {**self.noise, **(noise or {})}
+        b_parts = e_parts = None
+        if parts is not None:
+            b_parts, e_parts = {}, {}
+            parts.update(calibrated=self.calibrated, baseline=b_parts, excess=e_parts,
+                         kwargs={'baseline': b_kwargs, 'excess': e_kwargs, 'noise': n_kwargs})
 
         if self.calibrated:
-            b_t = bgen.create_seasonal_baseline(**b_kwargs)
+            b_t = bgen.create_seasonal_baseline(**b_kwargs, parts=b_parts)
             egen = ExcessGenerator(b_t, rng=rng)
-            excess_t = egen.get_seasonal_excess(**e_kwargs)
+            excess_t = egen.get_seasonal_excess(**e_kwargs, parts=e_parts)
         else:
-            b_t = bgen.create_baseline(**b_kwargs)
+            b_t = bgen.create_baseline(**b_kwargs, parts=b_parts)
             egen = ExcessGenerator(b_t, rng=rng)
-            excess_t = egen.get_excess(**e_kwargs)
+            excess_t = egen.get_excess(**e_kwargs, parts=e_parts)
         eps = egen.generate_epsilon(**n_kwargs)
         return b_t, excess_t, eps
 
