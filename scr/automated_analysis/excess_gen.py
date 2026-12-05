@@ -5,6 +5,10 @@ class ExcessGenerator:
     def __init__(self, B_true, seed=None, rng=None):
         self.B_true = np.asarray(B_true, dtype=float)
         self.rng = rng if rng is not None else np.random.default_rng(seed)
+        # Wypełniane przez get_excess: składowe excessu (po ewentualnym max_ratio)
+        # i okres pandemii (start, koniec) albo None.
+        self.components = {}
+        self.pandemic_period = None
 
     def create_spikes(self, p_spike, min_gamma, max_gamma):
         spikes_locations = self.rng.binomial(1, p_spike, size=len(self.B_true))
@@ -44,7 +48,62 @@ class ExcessGenerator:
 
         return waves
 
-    def generate_epsilon(self, sigma, phi=0.0):
+    def create_pandemic(
+        self,
+        p_pandemic,
+        min_waves,
+        max_waves,
+        min_gamma,
+        max_gamma,
+        min_gap,
+        max_gap,
+        min_k,
+        max_k,
+        min_theta,
+        max_theta,
+    ):
+        """Rzadki epizod pandemiczny: seria kilku dużych fal w odstępach kilku miesięcy.
+
+        Z prawdopodobieństwem p_pandemic (raz na trajektorię) wstawia od min_waves do
+        max_waves fal; odstęp między startami kolejnych fal ~ U(min_gap, max_gap) tygodni.
+        W odróżnieniu od fal grypy k i theta są losowane osobno dla każdej fali.
+        Zwraca (krzywa, (start, koniec)) albo (zera, None), gdy pandemii nie ma.
+        """
+        n = len(self.B_true)
+        pandemic = np.zeros(n, dtype=float)
+        # Bez losowania przy p_pandemic = 0, żeby stare seedy dawały te same trajektorie
+        if p_pandemic <= 0.0 or self.rng.random() >= p_pandemic:
+            return pandemic, None
+        if min_waves < 1 or min_waves > max_waves:
+            raise ValueError("Liczba fal pandemii musi spełniać 1 <= min <= max.")
+
+        ids = np.arange(n)
+        n_waves = int(self.rng.integers(min_waves, max_waves + 1))
+        gaps = self.rng.uniform(min_gap, max_gap, size=n_waves - 1)
+        offsets = np.concatenate([[0.0], np.cumsum(gaps)]).round().astype(int)
+
+        # Cała seria mieści się w szeregu, jeśli to możliwe; inaczej jest ucinana na końcu
+        start = int(self.rng.integers(0, max(1, n - offsets[-1] - int(max_gap))))
+        for off in offsets:
+            t0 = start + off
+            if t0 >= n - 1:
+                break
+            pandemic += self._wave_curve(
+                ids=ids,
+                t0=t0,
+                k=self.rng.uniform(min_k, max_k),
+                theta=self.rng.uniform(min_theta, max_theta),
+                min_gamma=min_gamma,
+                max_gamma=max_gamma,
+            )
+
+        # Okres pandemii: tygodnie, w których nadwyżka pandemiczna > 1% jej szczytu
+        active = np.flatnonzero(pandemic > 0.01 * pandemic.max()) if pandemic.max() > 0 else []
+        period = (int(active[0]), int(active[-1])) if len(active) else None
+        return pandemic, period
+
+    def generate_epsilon(self, sigma=0.03, phi=0.4):
+        # Domyślne: odchylenie i autokorelacja log-reszt w "spokojnych" tygodniach STMF POL.
         if abs(phi) >= 1.0:
             raise ValueError("Parametr AR(1) musi spełniać warunek |phi| < 1.")
 
@@ -75,20 +134,34 @@ class ExcessGenerator:
 
     def get_excess(
         self,
-        p_spike=0.01,
-        min_gamma_spike=0.5,
-        max_gamma_spike=1.5,
-        p_wave=0.003,
-        min_gamma_wave=0.3,
-        max_gamma_wave=1.2,
+        p_spike=0.02,
+        min_gamma_spike=0.05,
+        max_gamma_spike=0.20,
+        p_wave=0.010,
+        min_gamma_wave=0.10,
+        max_gamma_wave=0.28,
         k=None,
         theta=None,
-        min_k=1.1,
-        max_k=10.0,
-        min_theta=1.0,
-        max_theta=100.0,
+        min_k=5.0,
+        max_k=15.0,
+        min_theta=0.6,
+        max_theta=1.4,
         max_ratio=None,
+        p_pandemic=0.8,
+        min_pandemic_waves=2,
+        max_pandemic_waves=4,
+        min_gamma_pandemic=0.6,
+        max_gamma_pandemic=0.9,
+        min_pandemic_gap=20.0,
+        max_pandemic_gap=36.0,
     ):
+        # Domyślne skalibrowane na STMF POL 2000-2019 (bez pandemii):
+        # - piki: ~2% tygodni (upały, przełom roku), 5-20% bazy;
+        # - fale: ~0.5 fali grypy na rok, szczyt 10-28% bazy, szerokość w połowie
+        #   wysokości ~3-13 tygodni (k i theta dają prawie symetryczną falę).
+        # Pandemia (domyślnie w 80% trajektorii, p_pandemic = 0.8): wzorowana na COVID w POL -
+        # 3 fale o szczycie 64-89% bazy, szczyty w odstępach 22 i 36 tygodni,
+        # pojedyncza fala o podobnej szerokości jak fala grypy (FWHM 7-9 tyg.).
         spikes = self.create_spikes(p_spike, min_gamma_spike, max_gamma_spike)
 
         if k is None:
@@ -97,6 +170,28 @@ class ExcessGenerator:
             theta = self.rng.uniform(min_theta, max_theta)
 
         waves = self.create_waves(k, theta, p_wave, min_gamma_wave, max_gamma_wave)
-        raw_excess = spikes + waves
+        pandemic, self.pandemic_period = self.create_pandemic(
+            p_pandemic,
+            min_pandemic_waves,
+            max_pandemic_waves,
+            min_gamma_pandemic,
+            max_gamma_pandemic,
+            min_pandemic_gap,
+            max_pandemic_gap,
+            min_k,
+            max_k,
+            min_theta,
+            max_theta,
+        )
+        raw_excess = spikes + waves + pandemic
+        excess = self.normalize_excess(raw_excess, max_ratio=max_ratio)
 
-        return self.normalize_excess(raw_excess, max_ratio=max_ratio)
+        # Ten sam współczynnik max_ratio dla każdej składowej, żeby sumowały się do excessu
+        raw_max = np.max(raw_excess)
+        scale = np.max(excess) / raw_max if raw_max >= 1e-12 else 0.0
+        self.components = {
+            "spikes": spikes * scale,
+            "waves": waves * scale,
+            "pandemic": pandemic * scale,
+        }
+        return excess

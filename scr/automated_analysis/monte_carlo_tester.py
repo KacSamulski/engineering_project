@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from scr.automated_analysis.baseline_gen import BaselineGenerator, trend_functions
+from scr.automated_analysis.baseline_gen import DEFAULT_N, BaselineGenerator, trend_functions
 from scr.automated_analysis.excess_gen import ExcessGenerator
 
 
@@ -9,7 +9,7 @@ class MonteCarloTester:
     def __init__(self, bgen_kwargs=None, egen_kwargs=None, seed=None):
         self.rng = np.random.default_rng(seed)
 
-        bgen_params = {"n": 2000, "trend_functions": trend_functions}
+        bgen_params = {"n": DEFAULT_N, "trend_functions": trend_functions}
         if bgen_kwargs is not None:
             bgen_params.update(bgen_kwargs)
         bgen_params.setdefault("seed", self.rng.integers(0, 2**32 - 1))
@@ -31,16 +31,9 @@ class MonteCarloTester:
         eps_kwargs=None,
     ):
         bgen_gen_kwargs = dict(bgen_gen_kwargs) if bgen_gen_kwargs is not None else {}
-        egen_gen_kwargs = (
-            dict(egen_gen_kwargs)
-            if egen_gen_kwargs is not None
-            else {"p_spike": 0.05, "min_gamma_spike": 0.3, "max_gamma_spike": 1.0}
-        )
-        eps_kwargs = (
-            dict(eps_kwargs)
-            if eps_kwargs is not None
-            else {"sigma": 0.02, "phi": 0.01}
-        )
+        # Brak słownika = wartości domyślne z get_excess / generate_epsilon
+        egen_gen_kwargs = dict(egen_gen_kwargs) if egen_gen_kwargs is not None else {}
+        eps_kwargs = dict(eps_kwargs) if eps_kwargs is not None else {}
 
         run_results = []
         trajectories = []
@@ -61,6 +54,9 @@ class MonteCarloTester:
                 "simulation_id": sim_id,
                 "baseline_true": np.asarray(b_t).copy(),
                 "excess_true": np.asarray(excess).copy(),
+                # Składowe excessu (spikes, waves, pandemic) i okres pandemii (start, koniec) lub None
+                "excess_components": {name: arr.copy() for name, arr in egen.components.items()},
+                "pandemic_period": egen.pandemic_period,
                 "noise": np.asarray(eps).copy(),
                 "observed": np.asarray(y).copy(),
                 "pipelines": {},
@@ -99,7 +95,8 @@ class MonteCarloTester:
                 comp_vals = [metric(b_hat, b_t) for metric in base_comp_metrics]
 
                 run_results.append(
-                    [sim_id, pipeline.name] + baseline_vals + excess_vals + comp_vals
+                    [sim_id, pipeline.name, egen.pandemic_period is not None]
+                    + baseline_vals + excess_vals + comp_vals
                 )
 
             trajectories.append(trajectory)
@@ -108,7 +105,7 @@ class MonteCarloTester:
         self.trajectories = trajectories
 
         columns = (
-            ["simulation_id", "pipeline"]
+            ["simulation_id", "pipeline", "pandemic"]
             + [f"baseline_{func.__name__}" for func in baseline_estim_metrics]
             + [f"excess_{func.__name__}" for func in excess_estim_metrics]
             + [f"baseline_comp_{func.__name__}" for func in base_comp_metrics]
