@@ -1,0 +1,34 @@
+=== Dopasowanie kształtu fali generatora do epizodów ===
+                       szczyt  gamma      k  theta  tyg. do szczytu  FWHM    R2
+epizod                                                                         
+grypa 2000         2000-01-31   0.31  60.00   0.26            15.08   4.6  0.97
+grypa 2003         2003-03-03   0.18  60.00   0.22            12.74   3.8  0.95
+grypa 2009         2009-01-19   0.23  60.00   0.36            21.32   6.4  0.96
+grypa 2013         2012-12-31   0.17   5.07   1.01             4.11   4.8  0.71
+grypa 2015         2015-02-23   0.15   2.21   3.01             3.63   8.0  0.91
+grypa 2017         2017-01-09   0.30  60.00   0.42            24.50   7.4  0.96
+grypa 2018         2018-03-05   0.21  60.00   0.45            26.84   8.1  0.84
+grypa 2019         2019-01-28   0.13  60.00   0.44            25.90   7.8  0.78
+grypa 2023         2022-12-26   0.35  60.00   0.21            12.45   3.7  0.97
+grypa 2024         2023-12-18   0.19  37.31   1.07            38.74  15.1  0.84
+grypa 2025         2024-12-30   0.16   2.20   3.29             3.97   8.7  0.89
+grypa 2026         2026-02-02   0.19  60.00   0.45            26.82   8.1  0.82
+COVID jesień 2020  2020-11-02   0.89   2.01   3.52             3.57   8.6  0.96
+COVID wiosna 2021  2021-04-05   0.64  60.00   0.41            23.98   7.3  0.90
+COVID jesień 2021  2021-12-06   0.65  11.18   1.25            12.69   9.3  0.95
+(k = 60 to górna granica dopasowania: fala prawie symetryczna; k i theta osobno są słabo
+ identyfikowalne, stabilne są FWHM i amplituda)
+
+Grypa: gamma 0.13-0.35 (mediana 0.19), FWHM 3.7-15.1 (mediana 7.6) tyg.
+COVID: gamma 0.64-0.89, FWHM 7.3-9.3 tyg.
+
+Wyraźne fale 2000-2019 (>= 3 tyg. powyżej 10%): 8 w 20.0 lat = 0.40/rok -> p_wave ~ 0.0077 na tydzień
+
+Szczyty fal COVID: 2020-11-02, 2021-04-05, 2021-12-06
+Odstępy między szczytami (tyg.): 22, 35
+
+=== Przyjęte k ~ U(5, 15), theta ~ U(0.6, 1.4): szerokości fal (3000 losowań) ===
+                     count  mean  std  min   5%   50%   95%   max
+tyg. do szczytu     3000.0   9.0  3.6  2.5  3.9   8.5  15.9  19.4
+FWHM                3000.0   6.8  2.0  2.8  3.8   6.5  10.2  12.0
+czas > 10% szczytu  3000.0  12.7  3.7  5.2  7.0  12.2  19.2  22.2

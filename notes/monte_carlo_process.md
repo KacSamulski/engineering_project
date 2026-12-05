@@ -74,9 +74,9 @@ Obcinanie działa wyłącznie przy włączonej sezonowości (chroni przed warto�
 
 ## 2. Generator *excessu*
 
-Generator przyjmuje gotową bazę $B_t$ i tworzy nadwyżkę jako sumę pojedynczych pików oraz asymetrycznych fal, którą można następnie ograniczyć wspólnym limitem:
+Generator przyjmuje gotową bazę $B_t$ i tworzy nadwyżkę jako sumę pojedynczych pików, asymetrycznych fal (epidemie sezonowe, np. grypa) oraz opcjonalnego epizodu pandemicznego, którą można następnie ograniczyć wspólnym limitem:
 
-$$E_{\text{raw}, t} = E_{\text{spike}, t} + E_{\text{wave}, t}$$
+$$E_{\text{raw}, t} = E_{\text{spike}, t} + E_{\text{wave}, t} + E_{\text{pand}, t}$$
 
 ### Piki
 
@@ -103,6 +103,24 @@ Konstrukcja wymaga $k > 1$ oraz $\theta > 0$. Krzywa osiąga maksimum równe dok
 $$E_{\text{wave}, t} = \sum_{j=1}^{M} W_{j, t}$$
 
 Dla $M = 0$ składnik falowy jest równy zeru.
+
+### Pandemia
+
+Pandemia odróżnia się od epidemii sezonowej nie szerokością pojedynczej fali (w danych POL fale COVID miały szerokość w połowie wysokości 7–9 tygodni, tak jak fale grypy), lecz wysokością szczytów i tym, że przychodzi seriami. Dlatego jest osobnym składnikiem:
+
+1. Z prawdopodobieństwem `p_pandemic` (raz na trajektorię) pandemia występuje. Przy `p_pandemic = 0` nie jest losowana żadna liczba, więc trajektorie dla danego seeda są takie same jak bez tego składnika.
+2. Liczba fal $L \sim \mathcal{U}\{\text{min\_pandemic\_waves}, \dots, \text{max\_pandemic\_waves}\}$, a odstępy między startami kolejnych fal $\Delta_j \sim \mathcal{U}(\text{min\_pandemic\_gap},\, \text{max\_pandemic\_gap})$ tygodni.
+3. Start serii jest losowany tak, aby cała seria zmieściła się w szeregu (jeśli to możliwe).
+4. Każda fala ma kształt jak w sekcji *Fale*, z amplitudą $\gamma \sim \mathcal{U}(\text{min\_gamma\_pandemic},\, \text{max\_gamma\_pandemic})$. Parametry $k$ i $\theta$ są losowane **osobno dla każdej fali** z tych samych zakresów co fale sezonowe.
+
+Okres pandemii to tygodnie, w których $E_{\text{pand}, t}$ przekracza 1% swojego maksimum. Wartości domyślne (2–4 fale, $\gamma$ 0,6–0,9, odstępy 20–36 tygodni) odpowiadają falom COVID w Polsce: trzy fale o szczytach 64–89% bazy, ze szczytami odległymi o 22 i 36 tygodni.
+
+| Parametr | Znaczenie |
+|---|---|
+| `p_pandemic` | Prawdopodobieństwo wystąpienia pandemii w trajektorii (domyślnie 0,8). |
+| `min_pandemic_waves`, `max_pandemic_waves` | Zakres liczby fal w serii pandemicznej. |
+| `min_gamma_pandemic`, `max_gamma_pandemic` | Zakres względnej amplitudy fali pandemicznej. |
+| `min_pandemic_gap`, `max_pandemic_gap` | Zakres odstępu (w tygodniach) między startami kolejnych fal. |
 
 ### Ograniczenie maksymalnego *excessu*
 
@@ -193,17 +211,26 @@ Aplikacja w Streamlit udostępnia kontrolki dla wszystkich parametrów opisanych
 | `eps_kwargs` | Argumenty `generate_epsilon` (`sigma`, `phi`). |
 
 Wartości domyślne zależą od warstwy wywołania. Aplikacja webowa zawsze jawnie przekazuje wartości ze swoich kontrolek. Przy bezpośrednim użyciu `MonteCarloTester.perform_test` bez podania słowników generowania:
-* baza korzysta z domyślnych ustawień `BaselineGenerator` (m.in. `n=2000`, `min_y=0.05`, `max_y=0.25`, sezonowość włączona),
-* *excess* nadpisuje część parametrów na `p_spike=0.05`, `min_gamma_spike=0.3`, `max_gamma_spike=1.0` (pozostałe pochodzą z domyślnych wartości `get_excess`),
-* szum przyjmuje `sigma=0.02` oraz `phi=0.01`.
+* baza korzysta z domyślnych ustawień `BaselineGenerator` (`n=1383`, `min_y=0.0095`, `max_y=0.0110`, sezonowość włączona z amplitudą `0.0008`),
+* *excess* przyjmuje domyślne wartości `get_excess`: `p_spike=0.02`, `min/max_gamma_spike=0.05/0.20`, `p_wave=0.010`, `min/max_gamma_wave=0.10/0.28`, `min/max_k=5/15`, `min/max_theta=0.6/1.4`,
+* pandemia występuje z prawdopodobieństwem `p_pandemic=0.8` (2–4 fale, `gamma` 0,6–0,9, odstępy 20–36 tygodni),
+* szum przyjmuje `sigma=0.03` oraz `phi=0.4`.
+
+Te same wartości są domyślne w aplikacji. Zostały skalibrowane na danych STMF dla Polski (`rate_Total`, obie płcie):
+* długość i poziom bazy odpowiadają danym 2000–2026 (1383 tygodnie, współczynnik ok. 0,01, wzrost trendu ok. 1,16 raza, sezonowość ok. ±8% poziomu),
+* szum to odchylenie (0,029) i autokorelacja (0,44) log-reszt w tygodniach bez nadwyżki,
+* piki i fale odtwarzają rozkład nadwyżki z lat 2000–2019: 99. percentyl ok. 24% bazy, ok. 8% tygodni powyżej 10% nadwyżki, najdłuższy epizod ok. 10–11 tygodni, szerokość fali grypy w połowie wysokości 4–9 tygodni.
+
+Pandemia (fale COVID o szczycie 64–89% bazy) jest osobnym składnikiem generatora, opisanym w sekcji *Pandemia*. Aby testować tylko sezonowe epidemie, ustaw `p_pandemic=0`.
 
 ---
 
 ## 6. Wyniki i walidacja poprawności
 
-Dla każdej symulacji tester zapisuje pełną trajektorię ($B_t$, $E_t$, $\varepsilon_t$, $Y_t$ oraz estymaty każdego pipeline’u). W trakcie działania sprawdza skończoność (brak `NaN` i `inf`) dla wygenerowanej bazy, *excessu*, szumu, estymat $\hat{B}_t$ oraz metryk z grup `baseline_` i `excess_` — w razie błędu przerywa test z komunikatem `ValueError`.
+Dla każdej symulacji tester zapisuje pełną trajektorię ($B_t$, $E_t$, $\varepsilon_t$, $Y_t$ oraz estymaty każdego pipeline’u), a także składowe *excessu* (`excess_components`: `spikes`, `waves`, `pandemic`, po zastosowaniu `max_ratio`) i okres pandemii (`pandemic_period`: `(start, koniec)` albo `None`). W trakcie działania sprawdza skończoność (brak `NaN` i `inf`) dla wygenerowanej bazy, *excessu*, szumu, estymat $\hat{B}_t$ oraz metryk z grup `baseline_` i `excess_` — w razie błędu przerywa test z komunikatem `ValueError`.
 
-Zwracana tabela (`DataFrame`) zawiera jeden wiersz na parę `(simulation_id, pipeline)` oraz kolumny z prefiksami `baseline_`, `excess_` i `baseline_comp_`. W aplikacji wyniki są prezentowane w trzech formach:
+Zwracana tabela (`DataFrame`) zawiera jeden wiersz na parę `(simulation_id, pipeline)`, kolumnę `pandemic` (czy w trajektorii wystąpiła pandemia) oraz kolumny z prefiksami `baseline_`, `excess_` i `baseline_comp_`. W aplikacji wyniki są prezentowane w trzech formach:
+* **Wybór grupy trajektorii** — gdy w teście wystąpiła choć jedna pandemia, tabelę i boxplot można ograniczyć do trajektorii z pandemią albo bez niej.
 * **Tabela podsumowująca** — grupuje wyniki po nazwie pipeline’u i wylicza średnią, medianę oraz odchylenie standardowe; przy więcej niż jednym pipeline’ie podświetla na zielono najlepszy wynik w każdej kolumnie (dla `std` zawsze najmniejszy).
 * **Wykres pudełkowy (boxplot)** — pokazuje rozkład wybranej metryki pomiędzy symulacjami wraz z poszczególnymi punktami.
 * **Inspektor trajektorii** — pozwala wybrać konkretny numer symulacji i porównać na wspólnym wykresie $Y_t$, $B_t$, $E_t$ oraz estymaty wszystkich pipeline’ów wraz z ich metrykami dla tego jednego przebiegu.

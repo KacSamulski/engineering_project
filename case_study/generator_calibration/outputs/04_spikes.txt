@@ -1,0 +1,45 @@
+Epizody log-nadwyżki > 0.09: 54, w tym krótkich (1-2 tyg.): 37
+  2000-09-25  1 tyg.  szczyt 12%  miesiąc 9
+  2000-12-25  1 tyg.  szczyt 13%  miesiąc 12
+  2001-12-24  1 tyg.  szczyt 10%  miesiąc 12
+  2002-12-23  2 tyg.  szczyt 12%  miesiąc 12
+  2005-03-07  2 tyg.  szczyt 12%  miesiąc 3
+  2005-07-25  1 tyg.  szczyt 11%  miesiąc 7
+  2006-06-12  2 tyg.  szczyt 14%  miesiąc 6
+  2006-07-10  1 tyg.  szczyt 14%  miesiąc 7
+  2006-07-24  1 tyg.  szczyt 13%  miesiąc 7
+  2007-02-26  1 tyg.  szczyt 11%  miesiąc 2
+  2007-07-16  1 tyg.  szczyt 23%  miesiąc 7
+  2007-12-24  2 tyg.  szczyt 10%  miesiąc 12
+  2008-03-24  1 tyg.  szczyt 10%  miesiąc 3
+  2008-04-07  1 tyg.  szczyt 10%  miesiąc 4
+  2009-06-29  1 tyg.  szczyt 10%  miesiąc 6
+  2009-12-21  1 tyg.  szczyt 12%  miesiąc 12
+  2010-06-07  1 tyg.  szczyt 17%  miesiąc 6
+  2010-07-12  1 tyg.  szczyt 25%  miesiąc 7
+  2012-07-02  1 tyg.  szczyt 13%  miesiąc 7
+  2012-07-23  1 tyg.  szczyt 13%  miesiąc 7
+  2013-04-01  1 tyg.  szczyt 14%  miesiąc 4
+  2015-08-03  2 tyg.  szczyt 15%  miesiąc 8
+  2017-07-31  1 tyg.  szczyt 11%  miesiąc 7
+  2017-10-02  1 tyg.  szczyt 10%  miesiąc 10
+  2018-07-23  2 tyg.  szczyt 17%  miesiąc 7
+  2018-12-31  1 tyg.  szczyt 10%  miesiąc 12
+  2019-06-03  2 tyg.  szczyt 15%  miesiąc 6
+  2019-07-22  1 tyg.  szczyt 11%  miesiąc 7
+  2019-08-26  1 tyg.  szczyt 12%  miesiąc 8
+  2019-09-23  1 tyg.  szczyt 10%  miesiąc 9
+  2021-07-05  2 tyg.  szczyt 13%  miesiąc 7
+  2021-07-26  1 tyg.  szczyt 13%  miesiąc 7
+  2021-09-06  1 tyg.  szczyt 13%  miesiąc 9
+  2022-06-27  1 tyg.  szczyt 16%  miesiąc 6
+  2023-08-14  1 tyg.  szczyt 12%  miesiąc 8
+  2025-12-29  2 tyg.  szczyt 13%  miesiąc 12
+  2026-06-29  1 tyg.  szczyt 16%  miesiąc 6
+
+wysokość: mediana 0.126, zakres 0.095-0.250
+lato (VI-VIII): 21, przełom roku (XII-I): 7
+częstość: 0.0268 na tydzień
+
+Przyjęto p_spike = 0.02, gamma_spike 0.05-0.20: obserwowana wysokość zawiera szum,
+a piki mniejsze niż próg nie są tu widoczne, więc zakres jest przesunięty w dół.

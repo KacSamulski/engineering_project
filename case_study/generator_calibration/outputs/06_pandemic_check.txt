@@ -1,0 +1,7 @@
+=== Pandemia z wartościami domyślnymi (500 trajektorii, p_pandemic = 1) ===
+szczyty fal (x baza): 0.53-1.01, mediana 0.74   [COVID: 0.64-0.89]
+liczba widocznych szczytów: {2: 161, 3: 162, 4: 177}   [COVID: 3]
+odstępy szczytów (tyg.): mediana 28, zakres 9-48   [COVID: 22, 35]
+długość okresu pandemii (tyg.): mediana 75, zakres 29-131   [COVID: 2020-09-14 - 2022-04-04, ok. 81]
+
+udział trajektorii z pandemią przy domyślnym p_pandemic: 0.813
