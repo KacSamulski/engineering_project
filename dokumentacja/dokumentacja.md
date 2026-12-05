@@ -17,7 +17,7 @@
 
 ## 1. Wprowadzenie do problemu
 
-Zakład ubezpieczeń na życie wypłaca świadczenie w chwili śmierci ubezpieczonego, dlatego jego wynik zależy od tego, ile zgonów faktycznie wystąpi w porównaniu z założeniami przyjętymi w taryfie i rezerwach. Gdy przez kilka tygodni lub miesięcy umiera wyraźnie więcej osób niż zwykle, wypłaty przekraczają oczekiwania, a znaczną część tego obciążenia przejmują reasekuratorzy. Regulacje Solvency II uwzględniają to ryzyko w scenariuszu katastroficznym, który zakłada wzrost współczynników śmiertelności o 0,15 punktu procentowego w ciągu roku. Pandemia COVID-19 pokazała, że szok tej skali jest realny. Aby ocenić rozmiar takiego zdarzenia i przygotować się na kolejne, trzeba wiedzieć, ile zgonów wystąpiłoby w zwykłych warunkach. Wyznaczenie tego poziomu odniesienia jest przedmiotem projektu.
+Wynik zakładu ubezpieczeń na życie zależy od tego, ile zgonów faktycznie wystąpi w porównaniu z przyjętymi założeniami. Gdy przez kilka tygodni umiera wyraźnie więcej osób niż zwykle, wypłaty rosną ponad oczekiwania. Regulacje Solvency II uwzględniają to ryzyko w scenariuszu katastroficznym, który zakłada wzrost współczynników śmiertelności o 0,15 punktu procentowego w ciągu roku, a pandemia COVID-19 pokazała, że szok tej skali jest realny. Aby ocenić rozmiar takiego zdarzenia, trzeba wiedzieć, ile zgonów wystąpiłoby w zwykłych warunkach. Wyznaczenie tego poziomu odniesienia jest przedmiotem projektu.
 
 Tygodniowa liczba zgonów jest wypadkową kilku nakładających się zjawisk. Najwolniej zmienia się trend długoterminowy, odzwierciedlający starzenie się populacji i postęp w ochronie zdrowia. Nakłada się na niego sezonowość roczna ze szczytem w miesiącach zimowych i minimum latem. Obraz uzupełniają szum losowy i krótkotrwałe szoki, takie jak epidemie grypy czy fale upałów.
 
@@ -29,10 +29,13 @@ $$
 
 Linia bazowa jest jednak nieobserwowalna i trzeba ją oszacować z tych samych danych, w których występują szoki. Klasyczne metody estymacji trendu i sezonowości traktują wszystkie obserwacje jednakowo, więc tygodnie epidemii podnoszą oszacowaną linię bazową. W efekcie część nadmiarowych zgonów zostaje uznana za normalny poziom śmiertelności, a nadwyżka jest zaniżona.
 
+![Linia bazowa bez filtra i z filtrem](img/linia_bazowa_filtr.png)
 
-Celem projektu jest porównanie odpornych metod estymacji trendu i sezonowości, czyli metod wyznaczających linię bazową w sposób możliwie niewrażliwy na obserwacje odstające. Inspiracją są techniki opracowane do modelowania cen energii elektrycznej, w których podobną rolę odgrywają gwałtowne skoki cen. Główną ideę tego podejścia, polegającą na rozdzieleniu estymacji długoterminowej składowej sezonowej od filtrowania skoków, przenieśliśmy na dane o śmiertelności i uzupełniliśmy o metody dobrane do ich specyfiki.
+*Rysunek 1. Tygodniowy współczynnik zgonów w Polsce w latach 2015–2023 oraz linia bazowa wyznaczona regresją harmoniczno-splajnową bez filtra i z filtrem MAD.*
 
-Porównanie metod napotyka zasadniczą przeszkodę: dla danych rzeczywistych prawdziwa linia bazowa nie jest znana, nie można więc bezpośrednio zmierzyć błędu estymacji. Z tego powodu metody oceniamy przede wszystkim na danych syntetycznych o znanej linii bazowej i znanej nadwyżce, generowanych wielokrotnie w ramach symulacji Monte Carlo. Dane rzeczywiste służą do ilustracji działania metod i sprawdzenia, czy prowadzą one do spójnych wniosków.
+Celem projektu jest porównanie odpornych metod estymacji trendu i sezonowości, czyli metod wyznaczających linię bazową w sposób możliwie niewrażliwy na obserwacje odstające. Inspiracją są techniki opracowane do modelowania cen energii elektrycznej, w których podobną rolę odgrywają gwałtowne skoki cen. Główną ideę tego podejścia, czyli oddzielenie estymacji trendu i sezonowości od filtrowania skoków, przenieśliśmy na dane o śmiertelności.
+
+Porównanie metod utrudnia to, że dla danych rzeczywistych prawdziwa linia bazowa nie jest znana. Dlatego metody oceniamy przede wszystkim na danych syntetycznych o znanej linii bazowej i nadwyżce, generowanych wielokrotnie w symulacji Monte Carlo. Dane rzeczywiste służą do ilustracji działania metod.
 
 ## 2. Etapy prac
 
@@ -73,6 +76,9 @@ Dane za lata 2000–2025 są ostateczne, natomiast dane za 2026 rok mają charak
 
 Przeciętnie w Polsce umiera około 7,6 tys. osób tygodniowo. Średnia ta wzrosła z około 7,1 tys. w 2000 roku do 7,8 tys. w 2019 roku, a w 2021 roku sięgnęła prawie 10 tys. Najwyższy współczynnik zgonów przypadł na 45. tydzień 2020 roku i był 2,2 razy wyższy od mediany całego szeregu. Grupy wieku znacznie różnią się skalą. W grupie 0–14 umiera średnio około 50 osób tygodniowo, w pozostałych grupach od 1,7 do 2,1 tys. Przy kilkudziesięciu zgonach tygodniowo losowe wahania sięgają kilkunastu procent, dlatego szereg dla dzieci jest silnie zaszumiony i wymaga ostrożnej interpretacji.
 
+![Współczynnik zgonów w latach 2000–2026](img/wspolczynnik_zgonow.png)
+
+*Rysunek 2. Tygodniowy współczynnik zgonów w Polsce w latach 2000–2026 dla całej populacji.*
 
 W analizie korzystamy ze współczynników zgonów. Uwzględniają one zmiany liczebności populacji, więc ich trend nie wynika z samego wzrostu lub spadku liczby ludności. Współczynnik dla całej populacji nie jest jednak standaryzowany wiekiem, dlatego jego trend odzwierciedla również starzenie się społeczeństwa.
 
@@ -98,6 +104,10 @@ Aplikacja otwiera się w przeglądarce pod adresem `http://localhost:8501`.
 
 Aplikacja składa się z dwóch stron dostępnych w menu panelu bocznego: „Automatyczna analiza danych” i „Porównywarka metod”. Pod menu znajduje się kreator metod, wspólny dla obu stron, więc metoda dodana na jednej stronie jest od razu dostępna na drugiej. W prawym górnym rogu umieszczono kółko wyboru koloru, którym można zmienić kolor wiodący interfejsu. Motyw jasny lub ciemny wybiera się w ustawieniach dostępnych w menu Streamlit, również w prawym górnym rogu.
 
+![Strona aplikacji](img/aplikacja.png)
+
+*Rysunek 3. Strona „Automatyczna analiza danych” z menu i kreatorem metod w panelu bocznym.*
+
 ### 4.3. Kreator metod
 
 Każda metoda w aplikacji jest pipeline'em złożonym z metody dekompozycji i filtra obserwacji odstających. Dekompozycję wybiera się spośród regresji harmoniczno-splajnowej, sin-EWMA, dekompozycji falkowej z RSC i regresji medianowej. Filtrem może być RFD, VPT1, MAD, jednostronny MAD, histereza lub MRS. Opcja „Brak” oznacza samą dekompozycję bez filtrowania i służy jako punkt odniesienia.
@@ -113,19 +123,39 @@ Na tej stronie metody są stosowane do danych rzeczywistych. W panelu bocznym wy
 
 Główny wykres przedstawia tygodniowe współczynniki zgonów od 2000 roku w postaci słupków oraz linie bazowe wyznaczone przez dodane metody. Kropki nad słupkami, w kolorze linii danej metody, oznaczają tygodnie uznane przez jej filtr za obserwacje odstające. Kliknięcie nazwy metody w legendzie ukrywa jej linię razem z kropkami, co ułatwia porównanie wybranych metod.
 
+![Główny wykres](img/analiza_wykres.png)
+
+*Rysunek 4. Główny wykres dla trzech metod, przybliżony do lat 2017–2024. Kropki oznaczają tygodnie uznane przez filtry za obserwacje odstające.*
 
 Pod głównym wykresem znajdują się wykresy nadwyżki śmiertelności, osobne dla każdej metody. Nadwyżka dodatnia jest zaznaczona kolorem czerwonym, a ujemna niebieskim. Panele mają wspólną skalę osi pionowej, więc wielkości nadwyżki można porównywać bezpośrednio.
 
+![Wykresy nadwyżki](img/analiza_nadwyzka.png)
+
+*Rysunek 5. Nadwyżka śmiertelności wyznaczona przez trzy metody.*
 
 ### 4.5. Porównywarka metod
 
 Porównywarka ocenia metody na danych syntetycznych, dla których znana jest prawdziwa linia bazowa i prawdziwa nadwyżka. Na górze strony tabela zestawia skonfigurowane metody z ich ustawieniami.
 
-Ustawienia eksperymentu obejmują liczbę symulacji, długość generowanego szeregu i ziarno generatora liczb losowych, które zapewnia powtarzalność wyników. Domyślnie wykonywanych jest 30 symulacji szeregów o długości 2000 z ziarnem 42. W rozwijanej sekcji można zmienić parametry generatora, czyli prawdopodobieństwo wystąpienia skoku, zakres jego wielkości oraz odchylenie standardowe i autokorelację szumu. Następnie wybiera się metody do porównania i metryki, podzielone na metryki błędu linii bazowej, metryki błędu nadwyżki i metryki porównawcze. Eksperyment uruchamia przycisk „Uruchom test Monte Carlo”.
+Ustawienia eksperymentu obejmują liczbę symulacji, długość generowanego szeregu i ziarno generatora liczb losowych, które zapewnia powtarzalność wyników. Domyślnie wykonywanych jest 30 symulacji szeregów o długości 2000 z ziarnem 42. W dwóch rozwijanych sekcjach można zmienić parametry generatora. Pierwsza dotyczy linii bazowej, czyli postaci i zakresu trendu oraz kształtu sezonowości. Druga dotyczy nadwyżki i szumu: częstości i wielkości pojedynczych skoków oraz dłuższych fal, a także odchylenia standardowego i autokorelacji szumu. Następnie wybiera się metody do porównania i metryki, podzielone na metryki błędu linii bazowej, metryki błędu nadwyżki i metryki porównawcze. Eksperyment uruchamia przycisk „Uruchom test Monte Carlo”.
+
+![Konfiguracja eksperymentu](img/porownywarka_konfiguracja.png)
+
+*Rysunek 6. Konfiguracja eksperymentu Monte Carlo.*
 
 Tabela wyników podaje średnią, medianę i odchylenie standardowe każdej metryki dla każdej metody, a najlepsza wartość w kolumnie jest wyróżniona kolorem zielonym. Wykres pudełkowy pokazuje rozkład wybranej metryki we wszystkich symulacjach. W części „Inspekcja trajektorii” można wybrać pojedynczą symulację i zobaczyć na jednym wykresie dane, prawdziwą linię bazową i nadwyżkę oraz oszacowania wszystkich metod. Pod wykresem podane są wartości metryk dla tej symulacji. Surowe wyniki wszystkich symulacji znajdują się w rozwijanej sekcji na końcu strony.
 
+![Tabela wyników](img/porownywarka_tabela.png)
 
+*Rysunek 7. Fragment tabeli wyników z wyróżnionymi najlepszymi wartościami.*
+
+![Wykres pudełkowy](img/porownywarka_boxplot.png)
+
+*Rysunek 8. Rozkład pierwiastka błędu średniokwadratowego linii bazowej w 30 symulacjach.*
+
+![Inspekcja trajektorii](img/porownywarka_trajektoria.png)
+
+*Rysunek 9. Inspekcja pojedynczej trajektorii: prawdziwa i oszacowana linia bazowa oraz nadwyżka.*
 
 ## 5. Wykorzystane metody
 
