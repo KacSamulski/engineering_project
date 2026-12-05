@@ -1,199 +1,223 @@
-# sin-EWMA LTSC – nieodporna estymacja długoterminowego trendu i sezonowości
+# sin-EWMA LTSC – estymacja długookresowej składowej sezonowej
+
+
+## 1. Cel i idea metody
+
+Metoda sin-EWMA służy do wyodrębnienia **długookresowej składowej sezonowej** (ang. *Long-Term Seasonal Component*, **LTSC**) szeregu tygodniowych współczynników umieralności $P_t$, $t = 0, 1, \dots, N-1$. Podział szeregu na składową długookresową (LTSC) i krótkookresową (STSC) pochodzi z literatury dotyczącej modelowania cen energii elektrycznej (Weron, 2006). LTSC obejmuje wolnozmienny trend oraz regularny cykl roczny i pełni rolę **linii bazowej** – poziomu umieralności oczekiwanego w nieobecności zdarzeń nadzwyczajnych. Odchylenie od niej definiuje **nadwyżkę umieralności**:
+
+$$
+\text{Excess}_t = \frac{P_t - LTSC_t}{LTSC_t} = \frac{P_t}{LTSC_t} - 1.
+$$
+
+Model formułowany jest w skali logarytmicznej, $y_t = \log P_t$. Uzasadnieniem jest multiplikatywny charakter składowych: amplituda wahań sezonowych jest proporcjonalna do poziomu umieralności, a nie stała w jednostkach bezwzględnych. Logarytm przekształca strukturę multiplikatywną w addytywną, a różnice w skali logarytmicznej interpretuje się jako zmiany względne.
+
+Logarytm linii bazowej jest sumą dwóch składników:
+
+$$
+\log LTSC_t = S_t + T_t,
+$$
+
+gdzie:
+
+* $S_t$ – **składnik parametryczny**: deterministyczna funkcja czasu złożona z trendu liniowego i harmonicznych Fouriera (model Serflinga),
+* $T_t$ – **składnik dryfu**: wykładniczo ważona średnia krocząca (ang. *Exponentially Weighted Moving Average*, **EWMA**) reszt modelu parametrycznego, korygująca odchylenia poziomu od trendu liniowego.
+
+Nazwa metody pochodzi od tych dwóch składników: sinusoidalnego modelu sezonowości oraz wygładzania EWMA.
 
 ---
 
-## 1. Cel metody - idea
+## 2. Specyfikacja modelu
 
-LTSC (*Long-Term Seasonal Component*) to **wolnozmienna część szeregu**:
- $$ 
-\log{\text{LTSC}} = \text{długoterminowy trend} + \text{regularny cykl roczny}
-$$
+### 2.1. Składnik parametryczny – model Serflinga
 
-W naszym projekcie LTSC pełni rolę **bazowej śmiertelności**  - bez anomalii
-
-Wszystko powyżej tego to **nadwyżkowa śmiertelność** - nasze anomalie:
+Składnik $S_t$ ma postać modelu regresji harmonicznej (Serfling, 1963):
 
 $$
-\text{Excess}_t = \frac{P_t - LTSC_t}{LTSC_t}
-$$
-, gdzie $P_{t}$ to oryginalny szereg czasowy 
-
-
-Do tego samego służy metoda z wykorzystaniem waveletów.
-
-## 2. Metoda sin-EWMA
-
-Metoda sin-EWMA rozkłada LTSC na dwie części:
-
-$$
-\log{LTSC_t} = \underbrace{S_t}_{\text{część parametryczna: trend + sezon}} + \underbrace{T_t}_{\text{część stochastyczna: powolny dryf}}
+S_t = \beta_0 + \beta_1 \frac{t}{p} + \sum_{k=1}^{K} \left[ a_k \sin\!\left(\frac{2\pi k t}{p}\right) + b_k \cos\!\left(\frac{2\pi k t}{p}\right) \right],
 $$
 
-- $S_t$ – deterministyczna funkcja czasu (regresja z sinusami i cosinusami),
-- $T_t$ – wygładzone wykładniczo reszty (np. zmiany tempa trendu).
+gdzie:
 
-Do opisu $S_t$ wykorzystamy  **model Serflinga**
+* $\beta_0$ – poziom bazowy w skali logarytmicznej,
+* $\beta_1$ – nachylenie trendu na rok; normalizacja czasu przez $p$ nadaje współczynnikowi interpretację rocznej zmiany logarytmu ($e^{\beta_1} - 1$ to średnia roczna zmiana względna) oraz poprawia uwarunkowanie macierzy planu,
+* $p = 365{,}2425 / 7 \approx 52{,}18$ – średnia długość roku w tygodniach z uwzględnieniem lat przestępnych, co zapobiega narastającemu przesunięciu fazy cyklu w szeregach wieloletnich,
+* $a_k, b_k$ – współczynniki $k$-tej harmonicznej; para $(a_k, b_k)$ wyznacza amplitudę $A_k = \sqrt{a_k^2 + b_k^2}$ i przesunięcie fazowe $\varphi_k = \operatorname{atan2}(b_k, a_k)$, dzięki czemu model pozostaje liniowy względem parametrów.
 
-UWAGA:
-Zamiast samych wskaźników śmiertelności będziemy operować na logartymach. Ma to sens, bo np. sezonowość nie jest stałym "narzutem" na bazową śmiertelność tylko skaluje się z nią. Stąd multiplikatywność z logarytmu.
+Przyjmuje się $K = 2$. Pierwsza harmoniczna (okres $p$) opisuje podstawowy cykl roczny, druga (okres $p/2$) pozwala odwzorować jego asymetrię – ostrzejszy szczyt zimowy i szersze minimum letnie.
 
+### 2.2. Składnik dryfu – EWMA reszt
 
-## 3. Pierwszy element – część parametryczna $S_t$ (model Serflinga)
-
-Ten artykuł dobrze to tłumaczy: https://kmcconeghy.github.io/flumodelr/articles/04-serfling.html
-
-Poniżej jednak macie konretnie dla naszego przypadku.
-
-### 3.1. Model Serflinga
+Model parametryczny zakłada trend ściśle liniowy w całym okresie oraz identyczny profil sezonowy w każdym roku. W szeregach wieloletnich tempo zmian umieralności nie jest stałe, dlatego reszty
 
 $$
-S_t = \beta_0 + \beta_1 \frac{t}{p} + \sum_{k=1}^{K} \Big[ a_k \sin\!\Big(\frac{2\pi k t}{p}\Big) + b_k \cos\!\Big(\frac{2\pi k t}{p}\Big) \Big]
+r_t = y_t - \hat S_t
 $$
 
-- $\beta_0$ – poziom bazowy (w skali log),
-- $\beta_1$ – **trend liniowy na rok** (dzielimy $t$ przez $p$, żeby współczynnik był „na rok”, a macierz dobrze uwarunkowana),
+zawierają wolnozmienną składową systematyczną. Składnik $T_t$ jest jej estymatorem uzyskanym przez wygładzenie wykładnicze reszt. Parametr wygładzania $\lambda \in (0, 1)$ wyrażany jest przez parametr `span`:
 
-Wybór K definiuje ilu "harmonicznych" chcemy się doszukać w danych.
--  $K = 1$ – podstawowy cykl roczny,
-- $K = 2$ – druga harmoniczna.
-
-Wybierzemy $K=2$ tzw. "With semi-annual Fourier term" bo pozwala osobno modelować intensywność sezonowości letniej i zimowej, które nie są sobie równe.
-
-Czyli model nasz wygląda:
 $$
-S_t = \beta_0 + \beta_1 \frac{t}{p} + a_1 \sin\!\Big(\frac{2\pi t}{p}\Big) + b_1 \cos\!\Big(\frac{2\pi t}{p}\Big)+ a_2 \sin\!\Big(\frac{4\pi t}{p}\Big) + b_2 \cos\!\Big(\frac{4\pi t}{p}\Big)
+\lambda = \frac{2}{\text{span} + 1}.
 $$
-
-
-### 3.2. Estymacja współczynników (nieodporna)
-
-
-Cel: Szukamy współczynników
-$$ 
-\theta = (\beta_0, \beta_1, a_1, b_1, a_2, b_2)^\top 
-$$
-tak, aby $S_t$ opisywało typowy poziom i sezonowość śmiertelności. W tej najprostszej wersji epidemie też wpływają na dopasowanie.
-Model zapisujemy jako
-
- $$
- y_t = \log P_t = x_t^\top \theta + r_t,
-$$
-gdzie
-$
-  x_t = \left(1,\ \frac{t}{p},\ \sin\frac{2\pi t}{p},\ \cos\frac{2\pi t}{p},\
-  \sin\frac{4\pi t}{p},\ \cos\frac{4\pi t}{p}\right)^{\!\top},
-$
-a $r_t$ to reszta z tygodnia $t$.
-
-Zadanie: wyznaczenie dopowiednich współczynników.
-
-W tej metodzie będziemy w tym miejscu wykorzystywać wagi tukeya i inne sposoby, aby zrobić ją odporną. Na ten moment i dla zrozumienia samego sin-ewma wykorzystamy do wyznaczenia współczynników metodę najmniejszych kwadratów.
-
-Zatem rozwiązujemy taki problem: 
-$$
-\hat\theta = \arg\min_\theta \sum_t \big(y_t - x_t\theta\big)^2 .
-$$
-
-A z tego możemy obliczyć 
-
-- $\hat{S_t} = x_t \hat\theta$  <-- wartości z modelu
-- $r_t = y_t - \hat{S_t}$ <-- reszty
-
-Te wartości przydadzą się do drugiego elemntu.
 
 ---
 
-## 4. Drugi element – część stochastyczna $T_t$ (EWMA)
+## 3. Wariant podstawowy (nieodporny)
 
-### 4.1. Po co?
+### 3.1. Estymacja składnika parametrycznego
 
-$S_t$ zakłada trend **dokładnie liniowy** i sezon **identyczny co roku**. W rzeczywistości tempo zmian śmiertelności się zmienia (np. inne w latach 2000–2010 niż 2010–2019). 
-
-EWMA (Exponentially weighted moving average) reszt opisuje tę dynamikę i pozwala linii bazowej powoli „dryfować” za danymi.
-
-### 4.2. Wygładzanie wykładnicze
-
-Punktem wyjścia są reszty z części parametrycznej (sekcja 3.2):
+Niech $x_t = \big(1,\ \tfrac{t}{p},\ \sin\tfrac{2\pi t}{p},\ \cos\tfrac{2\pi t}{p},\ \sin\tfrac{4\pi t}{p},\ \cos\tfrac{4\pi t}{p}\big)^\top$, a $\mathbf{X} \in \mathbb{R}^{N \times 6}$ będzie macierzą planu o wierszach $x_t^\top$. Wektor parametrów $\theta = (\beta_0, \beta_1, a_1, b_1, a_2, b_2)^\top$ wyznacza się metodą najmniejszych kwadratów (MNK):
 
 $$
-r_t = y_t - \hat{S_t}
+\hat\theta = \arg\min_\theta \sum_{t=0}^{N-1} \big(y_t - x_t^\top\theta\big)^2 = (\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top \mathbf{y}.
 $$
 
-Wygładzamy je wykładniczo ważoną średnią kroczącą (EWMA), liczoną rekurencyjnie od pierwszego tygodnia:
+W implementacji rozwiązanie wyznaczane jest przez rozkład SVD (`np.linalg.lstsq`), bez jawnego odwracania macierzy $\mathbf{X}^\top\mathbf{X}$. Następnie oblicza się $\hat S_t = x_t^\top\hat\theta$ oraz reszty $r_t = y_t - \hat S_t$.
+
+### 3.2. Jednostronne wygładzanie wykładnicze
+
+Składnik dryfu wyznacza się rekurencyjnie:
 
 $$
-T_1 = r_1, \qquad T_t = \lambda r_t + (1 - \lambda) T_{t-1}, \qquad \lambda = \frac{2}{\text{span} + 1}
+T_0 = r_0, \qquad T_t = \lambda r_t + (1 - \lambda)\, T_{t-1}, \quad t = 1, \dots, N-1,
 $$
 
-Wartość $T_t$ zależy tylko od bieżącego i wcześniejszych tygodni. Waga obserwacji sprzed $j$ tygodni maleje jak $(1-\lambda)^j$, więc nowsze reszty liczą się bardziej niż starsze.
-
-### 4.3. Wybór parametru `span`
-
-Parametr `span` określa, jak szybko linia bazowa reaguje na zmiany. Decyzję tej wartości oprzemy na dwóch wartościach:
-
-**Okres półtrwania** wag to liczba tygodni, po której waga obserwacji spada o połowę
+co jest równoważne postaci jawnej
 
 $$
-(1-\lambda)^h = 0{,}5 \quad\Longrightarrow\quad h = \frac{\ln 0{,}5}{\ln(1-\lambda)}
+T_t = \sum_{j=0}^{t-1} \lambda (1-\lambda)^j\, r_{t-j} + (1-\lambda)^t r_0.
 $$
-Mówi to o tym, jak szybko maleją wagi w czasie.
 
-**Średnie opóźnienie** $T_t$ względem reszt to średni wiek reszt użytych w $T_t$, czyli średnia z $j$ ważona wagami EWMA:
-$$
-\sum_{j=0}^{\infty} j\,\lambda(1-\lambda)^j = \frac{1-\lambda}{\lambda} = \frac{\text{span} - 1}{2}
-$$
-| `span` | $\lambda$ | półtrwanie | średnie opóźnienie | komentarz |
+Wartość $T_t$ zależy wyłącznie od obserwacji bieżącej i wcześniejszych (filtr przyczynowy). Własności filtru opisują trzy wielkości:
+
+* **okres półtrwania** wag: $h = \ln 0{,}5 / \ln(1-\lambda)$,
+* **średnie opóźnienie**: $\sum_{j \ge 0} j\,\lambda(1-\lambda)^j = (1-\lambda)/\lambda = (\text{span} - 1)/2$,
+* **wzmocnienie przy częstotliwości rocznej** $\omega_1 = 2\pi/p$: $|H(\omega_1)| = \lambda \,/\, |1 - (1-\lambda)e^{-i\omega_1}|$ – część amplitudy rocznej oscylacji reszt, która przenika do $T_t$.
+
+| `span` | $\lambda$ | okres półtrwania [tyg.] | średnie opóźnienie [tyg.] | $\lvert H(\omega_1)\rvert$ |
 |---|---|---|---|---|
-| 30 | 0.065 | ~10 tygodni | ~15 tygodni | szybka reakcja, ale EWMA podąża za sezonami grypowymi i częściowo za cyklem rocznym |
-| 104 | 0.019 | ~36 tygodni | ~52 tygodnie | gładszy dryf, ale wolniejsza reakcja na zmiany trendu |
+| 30 | 0,065 | 10,4 | 14,5 | 0,485 |
+| 104 | 0,019 | 36,0 | 51,5 | 0,158 |
+| 130 | 0,015 | 45,1 | 64,5 | 0,127 |
+| 169 | 0,012 | 58,6 | 84,0 | 0,098 |
 
-### 4.4. Ograniczenia tej wersji
-
-- **Reszty nie są przycinane.** Epidemie i fale COVID-19 w pełni wchodzą do $T_t$ i podnoszą linię bazową także przez kolejne tygodnie.
-- **Trend jest opóźniony.** EWMA patrzy tylko wstecz, więc zmiany poziomu pojawiają się w $T_t$ z opóźnieniem.
-- **Początek szeregu.** Start $T_1 = r_1$ daje pierwszej reszcie duży wpływ na pierwsze tygodnie.
-
-
-## 5. Złożenie
-
-Część parametryczną i dryf dodajemy w skali log, a potem wracamy do skali współczynników:
+### 3.3. Złożenie
 
 $$
-\log LTSC_t = \hat{S_t} + T_t \quad\Longrightarrow\quad LTSC_t = \exp(\hat{S_t} + T_t)
+LTSC_t = \exp\big(\hat S_t + T_t\big), \qquad \text{Excess}_t = \frac{P_t}{LTSC_t} - 1, \qquad D^{\text{exc}}_t = D_t\left(1 - \frac{LTSC_t}{P_t}\right),
 $$
 
-Nadwyżkowa śmiertelność (względna i w liczbach zgonów):
+gdzie $D_t$ oznacza liczbę zgonów, a $D^{\text{exc}}_t$ – nadwyżkową liczbę zgonów. Iloraz $D_t / P_t$ jest ekspozycją populacji w tygodniu $t$, zatem $D_t \cdot LTSC_t / P_t$ jest oczekiwaną liczbą zgonów przy umieralności bazowej (sekcja 7.1).
 
-$$
-\text{Excess}_t = \frac{P_t}{LTSC_t} - 1
-$$
+### 3.4. Ograniczenia wariantu podstawowego
 
-
-## 8. Parametry i ich dobór
-
-| Parametr | Wartość | Wpływ |
-|---|---|---|
-| $p$ | 52.18 | długość roku w tygodniach; wynika z danych |
-| $K$ | 2 | 1 = jeden cykl roczny; 2 = dodatkowa harmoniczna półroczna |
-| `span` | 104 | większy = gładsza linia bazowa, ale większe opóźnienie; mniejszy = szybsza reakcja, ale silniejsze wchłanianie epidemii |
-
-
-## 9. Ograniczenia
-
-- **Brak odporności.** MNK i EWMA traktują anomalie jak zwykłe dane. Epidemie i fale COVID-19 podnoszą linię bazową, więc nadwyżka jest zaniżona.
-- **Opóźnienie.** Jednostronna EWMA reaguje z opóźnieniem. Na początku szoku nadwyżka jest duża, a po jego końcu linia bazowa długo pozostaje podwyższona i pojawia się pozorny niedobór zgonów.
-- **Zależność od `span`.** Łączna nadwyżka zmienia się wyraźnie zależnie od tego parametru, więc warto pokazywać analizę wrażliwości.
-- **Sezon identyczny co roku.** Amplituda i faza $\hat{S_t}$ są stałe przez cały okres. EWMA koryguje poziom, ale nie kształt sezonu.
-- **Trend liniowy na 26 latach** to mocne założenie. Część krzywizny przechodzi do $T_t$.
-- **Początek szeregu.** Start $T_1 = r_1$ daje pierwszej reszcie duży wpływ na pierwsze tygodnie.
-- **Współczynnik surowy.** `Total.1` nie jest standaryzowany wiekiem, więc trend miesza zmiany ryzyka zgonu ze starzeniem się populacji.
+* **Brak odporności estymatora MNK.** Kwadratowa funkcja straty przypisuje obserwacjom odstającym nieograniczony wpływ: wielotygodniowe fale nadwyżki zawyżają $\hat\beta_0$ i $\hat\beta_1$ oraz zniekształcają amplitudę harmonicznych.
+* **Wchłanianie anomalii przez $T_t$.** Reszty z okresu anomalii wchodzą do EWMA bez ograniczenia, podnosząc linię bazową w czasie trwania zdarzenia i po nim. Skutkiem jest zaniżenie nadwyżki w trakcie zdarzenia oraz pozorny niedobór zgonów po jego zakończeniu.
+* **Opóźnienie fazowe.** Filtr przyczynowy reaguje na zmianę poziomu ze średnim opóźnieniem $(\text{span}-1)/2$ tygodni.
+* **Warunek początkowy.** $T_0 = r_0$ nadaje pierwszej reszcie wagę $(1-\lambda)^t$, istotną przez pierwsze kilkadziesiąt tygodni.
 
 ---
 
-## 10. Literatura
+## 4. Wariant odporny (wagi Tukeya)
 
-- Serfling, R. E. (1963). *Methods for current statistical analysis of excess pneumonia-influenza deaths.* Public Health Reports, 78(6), 494–506.
-- Weron, R. (2006). *Modeling and Forecasting Electricity Loads and Prices.* Wiley – źródło podziału na LTSC/STSC i metod filtrowania.
-- Huber, P. J., Ronchetti, E. M. (2009). *Robust Statistics.* Wiley – estymatory M, IRLS, wagi Tukeya.
-- Human Mortality Database – *STMF: Methods Protocol* (`data/STMFNote.pdf`, `data/STMFmetadata.pdf`).
-- EuroMOMO – metodologia szacowania nadwyżkowej śmiertelności (euromomo.eu).
+Wariant odporny modyfikuje trzy elementy procedury: estymację $S_t$, reszty wchodzące do wygładzania oraz sam filtr wygładzający.
+
+### 4.1. Estymator M z funkcją Tukeya
+
+Estymator M (Huber i Ronchetti, 2009) zastępuje kwadratową funkcję straty funkcją $\rho$ o ograniczonym wzroście:
+
+$$
+\hat\theta = \arg\min_\theta \sum_{t=0}^{N-1} \rho\!\left(\frac{y_t - x_t^\top\theta}{\hat\sigma}\right),
+$$
+
+gdzie $\hat\sigma$ jest odporną miarą skali reszt. Zastosowano funkcję dwukwadratową Tukeya (ang. *bisquare*) ze stałą strojenia $c$:
+
+$$
+\rho_c(u) = \begin{cases} \dfrac{c^2}{6}\left[1 - \left(1 - \left(\dfrac{u}{c}\right)^2\right)^3\right], & |u| \le c, \\[2mm] \dfrac{c^2}{6}, & |u| > c, \end{cases}
+\qquad
+w_c(u) = \frac{\psi_c(u)}{u} = \begin{cases} \left(1 - \left(\dfrac{u}{c}\right)^2\right)^2, & |u| < c, \\[1mm] 0, & |u| \ge c, \end{cases}
+$$
+
+gdzie $\psi_c = \rho_c'$. Funkcja $\psi_c$ jest **powracająca do zera** (ang. *redescending*): obserwacje o resztach przekraczających $c\hat\sigma$ otrzymują wagę zerową i nie wpływają na estymator. Stała $c = 4{,}685$ zapewnia 95% efektywności asymptotycznej względem MNK przy normalnym rozkładzie błędów.
+
+Skalę reszt szacuje się odpornie medianą odchyleń bezwzględnych (MAD):
+
+$$
+\hat\sigma = 1{,}4826 \cdot \operatorname{med}_t \big|r_t - \operatorname{med}(r)\big|,
+$$
+
+gdzie czynnik $1{,}4826$ zapewnia zgodność $\hat\sigma$ z odchyleniem standardowym przy rozkładzie normalnym.
+
+### 4.2. Algorytm IRLS
+
+Warunek pierwszego rzędu estymatora M ma postać ważonych równań normalnych $\sum_t w_t\, x_t (y_t - x_t^\top\theta) = 0$ z wagami zależnymi od $\theta$. Rozwiązuje się go iteracyjnie ważoną metodą najmniejszych kwadratów (ang. *Iteratively Reweighted Least Squares*, **IRLS**):
+
+1. **Inicjalizacja:** $\theta^{(0)}$ – estymator MNK.
+2. **Reszty i skala:** $r^{(m)} = \mathbf{y} - \mathbf{X}\theta^{(m)}$, $\hat\sigma^{(m)} = 1{,}4826 \cdot \operatorname{MAD}(r^{(m)})$.
+3. **Wagi:** $w_t^{(m)} = w_c\big(r_t^{(m)} / \hat\sigma^{(m)}\big)$.
+4. **Ważone MNK:**
+   $$
+   \theta^{(m+1)} = \big(\mathbf{X}^\top \mathbf{W}^{(m)} \mathbf{X}\big)^{-1} \mathbf{X}^\top \mathbf{W}^{(m)} \mathbf{y}, \qquad \mathbf{W}^{(m)} = \operatorname{diag}\big(w^{(m)}\big),
+   $$
+   realizowane jako zwykłe MNK dla przeskalowanych danych $\sqrt{w_t}\,x_t$ i $\sqrt{w_t}\,y_t$.
+5. **Warunek stopu:** $|\theta^{(m+1)} - \theta^{(m)}| \le 10^{-8}$ (kryterium `np.allclose`) lub osiągnięcie 50 iteracji. Gdy $\hat\sigma^{(m)} = 0$, procedura kończy się wcześniej.
+
+Skala $\hat\sigma$ jest aktualizowana w każdej iteracji. Ponieważ $\rho_c$ nie jest funkcją wypukłą, IRLS zbiega do minimum lokalnego zależnego od punktu startowego; start z MNK jest wystarczający, gdy udział obserwacji odstających nie jest dominujący.
+
+### 4.3. Przycięcie reszt
+
+Estymator M chroni $\hat S_t$, lecz reszty z okresów anomalii pozostają duże i bez dalszej modyfikacji weszłyby do $T_t$. Reszty $R_t = y_t - \hat S_t$ są zatem przycinane (winsoryzowane) do przedziału
+
+$$
+\tilde R_t = \min\Big\{\max\big\{R_t,\ \operatorname{med}(R) - \kappa\hat\sigma_R\big\},\ \operatorname{med}(R) + \kappa\hat\sigma_R\Big\}, \qquad \hat\sigma_R = 1{,}4826 \cdot \operatorname{MAD}(R),
+$$
+
+z $\kappa = 2{,}5$. Operacja odpowiada zastosowaniu funkcji $\psi$ Hubera do odchyleń $R_t - \operatorname{med}(R)$ i ogranicza wpływ pojedynczej obserwacji na $T_t$.
+
+### 4.4. Dwustronne wygładzanie wykładnicze
+
+Zamiast filtru przyczynowego stosuje się średnią dwóch przebiegów EWMA z normalizacją sumy wag ($q = 1 - \lambda$):
+
+$$
+F_t = \frac{\sum_{j=0}^{t} q^j\, \tilde R_{t-j}}{\sum_{j=0}^{t} q^j}, \qquad
+B_t = \frac{\sum_{j=0}^{N-1-t} q^j\, \tilde R_{t+j}}{\sum_{j=0}^{N-1-t} q^j}, \qquad
+T_t = \tfrac{1}{2}\big(F_t + B_t\big).
+$$
+
+$F_t$ wyznacza się rekurencyjnie: $n_t = \tilde R_t + q\,n_{t-1}$, $d_t = 1 + q\,d_{t-1}$, $F_t = n_t / d_t$ (analogicznie $B_t$ dla szeregu odwróconego w czasie). Normalizacja usuwa problem warunku początkowego z sekcji 3.2.
+
+Z dala od krańców szeregu filtr ma symetryczne jądro o wagach $\lambda$ dla $j = 0$ i $\tfrac{\lambda}{2}(1-\lambda)^{|j|}$ dla $j \ne 0$, a jego funkcja przenoszenia jest rzeczywista, $\operatorname{Re} H(\omega)$. Oznacza to **zerowe przesunięcie fazowe** (brak opóźnienia) oraz silniejsze tłumienie częstotliwości rocznej niż w filtrze jednostronnym (dla `span` = 104: $0{,}034$ wobec $0{,}158$). Kosztem jest wykorzystanie obserwacji przyszłych: metoda nadaje się do analizy retrospektywnej, a nie do bieżącego monitoringu.
+
+### 4.5. Złożenie
+
+Linię bazową i nadwyżkę wyznacza się jak w sekcji 3.3, podstawiając $\hat S_t$ z estymatora M oraz $T_t$ z sekcji 4.4.
+
+---
+
+## 5. Parametry
+
+| Parametr | Wariant | Wartość domyślna | Znaczenie |
+|---|---|---|---|
+| $p$ | oba | $365{,}2425/7$ | Okres cyklu rocznego w tygodniach |
+| $K$ | oba | 2 | Liczba par harmonicznych Fouriera |
+| `span` | oba | 104 | Parametr wygładzania EWMA; większa wartość daje gładszą linię bazową kosztem wolniejszej adaptacji (sekcja 7.4) |
+| $c$ (`tukey_c`) | odporny | 4,685 | Stała strojenia funkcji Tukeya; mniejsza wartość oznacza silniejsze odrzucanie obserwacji odstających kosztem efektywności |
+| $\kappa$ (`clip`) | odporny | 2,5 | Próg przycięcia reszt w jednostkach $\hat\sigma_R$ |
+| `n_iter` | odporny | 50 | Maksymalna liczba iteracji IRLS |
+
+---
+
+## 6. Właściwości i ograniczenia
+
+* **Rozwiązanie w postaci zamkniętej (wariant podstawowy).** Estymacja jest liniowa względem $\mathbf{y}$, jednoznaczna i natychmiastowa obliczeniowo.
+* **Odporność (wariant odporny).** Estymator M ogranicza wpływ anomalii na $\hat S_t$, a przycięcie reszt ogranicza ich wpływ na $T_t$. Wpływ nie jest jednak zerowy: długotrwała anomalia dostarcza wielu reszt przyciętych do $+\kappa\hat\sigma_R$, które łącznie podnoszą $T_t$.
+* **Stały profil sezonowy.** Amplituda i faza harmonicznych są wspólne dla całego okresu. $T_t$ koryguje poziom, lecz nie kształt sezonu.
+* **Trend liniowy.** Krzywizna trendu długookresowego nie jest modelowana w $S_t$ i przechodzi do $T_t$.
+* **Efekty brzegowe.** W wariancie podstawowym dotyczą początku szeregu (warunek początkowy). W wariancie dwustronnym na obu krańcach jeden z przebiegów EWMA opiera się na niewielkiej liczbie obserwacji, przez co $T_t$ jest tam bardziej zmienne.
+* **Zależność od `span`.** Szacowana łączna nadwyżka istotnie zależy od `span`; wybór tego parametru wymaga uzasadnienia (sekcja 7.4).
+
+---
+
+## 7. Literatura
+
+* Serfling, R. E. (1963). Methods for current statistical analysis of excess pneumonia-influenza deaths. *Public Health Reports*, 78(6), 494–506.
+* Weron, R. (2006). *Modeling and Forecasting Electricity Loads and Prices: A Statistical Approach*. Wiley.
