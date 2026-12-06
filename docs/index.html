@@ -3,10 +3,416 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Engineering Project</title>
+  <meta name="description" content="Odporne metody estymacji trendu i sezonowości dla danych o śmiertelności tygodniowej – dokumentacja projektu.">
+  <title>Odporne metody estymacji trendu i sezonowości – dokumentacja</title>
+  <style>
+    :root {
+      --bg: #fbfaf7;
+      --surface: #ffffff;
+      --text: #24262b;
+      --muted: #6b6f78;
+      --line: #e5e2da;
+      --accent: #b4373d;
+      --accent-soft: #f6e9e8;
+      --code-bg: #f1efe9;
+      --shadow: 0 1px 2px rgba(30, 30, 30, .05), 0 4px 16px rgba(30, 30, 30, .04);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #16171a;
+        --surface: #1d1f23;
+        --text: #e3e3e0;
+        --muted: #9a9ea8;
+        --line: #2f3238;
+        --accent: #ee7b80;
+        --accent-soft: #2b1f20;
+        --code-bg: #25272c;
+        --shadow: none;
+      }
+      figure img { background: #fff; }
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 18px/1.75 Charter, "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page { max-width: 740px; margin: 0 auto; padding: 4.5rem 1.5rem 6rem; }
+
+    /* Nagłówek */
+    header.hero { text-align: center; padding-bottom: 2.5rem; border-bottom: 1px solid var(--line); margin-bottom: 2.5rem; }
+    .eyebrow {
+      font: 600 .78rem/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+      letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1.25rem;
+    }
+    h1 {
+      font-size: 2.35rem; line-height: 1.2; margin: 0 0 1.25rem; font-weight: 700;
+      letter-spacing: -.01em; text-wrap: balance;
+    }
+    .hero p.lead { margin: 0 auto 1.5rem; color: var(--muted); font-size: 1.05rem; max-width: 34em; }
+    .hero a.repo {
+      display: inline-block; font: 500 .9rem/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+      padding: .7rem 1.1rem; border: 1px solid var(--line); border-radius: 999px;
+      color: var(--text); text-decoration: none; background: var(--surface); transition: border-color .15s, color .15s;
+    }
+    .hero a.repo:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Spis treści */
+    nav.toc {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+      padding: 1.5rem 1.75rem 1.25rem; margin-bottom: 3.5rem; box-shadow: var(--shadow);
+    }
+    nav.toc h2 {
+      font: 600 .78rem/1 system-ui, -apple-system, "Segoe UI", sans-serif; text-transform: uppercase;
+      letter-spacing: .14em; color: var(--muted); margin: 0 0 1rem; border: 0; padding: 0;
+    }
+    nav.toc ol { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 2rem; counter-reset: toc; }
+    nav.toc li { counter-increment: toc; break-inside: avoid; margin: 0; line-height: 1.45; padding: .28rem 0; font-size: .97rem; }
+    nav.toc li::before { content: counter(toc) "."; display: inline-block; width: 1.8em; color: var(--muted); font-variant-numeric: tabular-nums; }
+    nav.toc a { color: var(--text); text-decoration: none; }
+    nav.toc a:hover { color: var(--accent); }
+    @media (max-width: 560px) { nav.toc ol { columns: 1; } }
+
+    /* Treść */
+    h2 {
+      font-size: 1.65rem; line-height: 1.3; margin: 4rem 0 1.25rem; padding-top: 2rem;
+      border-top: 1px solid var(--line); letter-spacing: -.005em; text-wrap: balance;
+    }
+    section:first-of-type h2 { margin-top: 0; }
+    h3 { font-size: 1.2rem; line-height: 1.35; margin: 2.5rem 0 .75rem; }
+    h3 .num { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: .35em; }
+    h2 .num { color: var(--accent); margin-right: .35em; font-variant-numeric: tabular-nums; }
+    p { margin: 0 0 1.15rem; text-wrap: pretty; }
+    ul, ol.plain { padding-left: 1.4rem; margin: 0 0 1.25rem; }
+    li { margin-bottom: .55rem; padding-left: .2rem; }
+    li::marker { color: var(--accent); }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    em { font-style: italic; }
+
+    code {
+      font: .85em/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      background: var(--code-bg); padding: .12em .38em; border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px;
+      padding: 1rem 1.2rem; overflow-x: auto; margin: 0 0 1.4rem; line-height: 1.6;
+    }
+    pre code { background: none; padding: 0; font-size: .85rem; }
+
+    /* Wzór */
+    .math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", Georgia, serif; }
+    .equation {
+      margin: 1.75rem 0; padding: 1.1rem 1rem; text-align: center; font-size: 1.35rem;
+      background: var(--accent-soft); border-radius: 10px;
+    }
+    .frac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 .2em; }
+    .frac > span { display: block; padding: 0 .3em; line-height: 1.3; }
+    .frac > span:first-child { border-bottom: 1.5px solid currentColor; }
+    sub { font-size: .7em; line-height: 0; }
+
+    /* Rysunki */
+    figure { margin: 2.25rem 0; }
+    figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    figcaption { margin-top: .75rem; text-align: center; font-size: .9rem; line-height: 1.55; color: var(--muted); text-wrap: balance; }
+    figcaption b { font-weight: 600; color: var(--text); }
+    @media (min-width: 900px) {
+      figure.wide { width: min(900px, 100vw - 4rem); margin-left: 50%; transform: translateX(-50%); }
+    }
+
+    /* Tabela */
+    .table-wrap { overflow-x: auto; margin: 1.5rem 0 1.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    table { border-collapse: collapse; width: 100%; font-size: .93rem; line-height: 1.5; }
+    th, td { text-align: left; padding: .7rem 1rem; vertical-align: top; }
+    th {
+      font: 600 .75rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--code-bg);
+    }
+    td { border-top: 1px solid var(--line); }
+    tbody tr:first-child td { border-top: 0; }
+    td:first-child { white-space: nowrap; }
+
+    /* Puste sekcje */
+    .todo {
+      color: var(--muted); font-style: italic; font-size: .95rem; margin: 0;
+      padding: .9rem 1.1rem; border: 1px dashed var(--line); border-radius: 10px; text-align: center;
+    }
+
+    /* Bibliografia */
+    ol.refs { padding-left: 1.6rem; }
+    ol.refs li { padding-left: .4rem; }
+
+    footer { margin-top: 5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: .88rem; }
+    footer a { color: inherit; }
+
+    @media (max-width: 560px) {
+      body { font-size: 17px; }
+      .page { padding-top: 3rem; }
+      h1 { font-size: 1.85rem; }
+      h2 { font-size: 1.4rem; }
+    }
+    @media print {
+      body { background: #fff; font-size: 11pt; }
+      nav.toc { display: none; }
+      figure { break-inside: avoid; }
+    }
+  </style>
 </head>
 <body>
-  <h1>Hello World</h1>
-  <p><a href="https://github.com/KacSamulski/engineering_project">Repozytorium projektu na GitHubie</a></p>
+<div class="page">
+
+  <header class="hero">
+    <p class="eyebrow">Dokumentacja projektu</p>
+    <h1>Odporne metody estymacji trendu i sezonowości dla danych o śmiertelności tygodniowej</h1>
+    <p class="lead">Wyznaczanie linii bazowej śmiertelności w sposób niewrażliwy na epidemie i inne nagłe szoki.</p>
+    <a class="repo" href="https://github.com/KacSamulski/engineering_project">Repozytorium projektu na GitHubie →</a>
+  </header>
+
+  <nav class="toc" aria-label="Spis treści">
+    <h2>Spis treści</h2>
+    <ol>
+      <li><a href="#wprowadzenie">Wprowadzenie do problemu</a></li>
+      <li><a href="#etapy">Etapy prac</a></li>
+      <li><a href="#dane">Dane</a></li>
+      <li><a href="#aplikacja">Przewodnik po aplikacji</a></li>
+      <li><a href="#metody">Wykorzystane metody</a></li>
+      <li><a href="#pipeline">Pipeline</a></li>
+      <li><a href="#case-study">Case study</a></li>
+      <li><a href="#porownywanie">Sposób porównywania metod</a></li>
+      <li><a href="#wyniki">Wyniki</a></li>
+      <li><a href="#wnioski">Wnioski</a></li>
+      <li><a href="#ograniczenia">Ograniczenia i dalsze kierunki</a></li>
+      <li><a href="#bibliografia">Bibliografia</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <!-- 1 -->
+    <section id="wprowadzenie">
+      <h2><span class="num">1.</span>Wprowadzenie do problemu</h2>
+
+      <p>Wynik zakładu ubezpieczeń na życie zależy od tego, ile zgonów faktycznie wystąpi w porównaniu z przyjętymi założeniami. Gdy przez kilka tygodni umiera wyraźnie więcej osób niż zwykle, wypłaty rosną ponad oczekiwania. Regulacje Solvency II uwzględniają to ryzyko w scenariuszu katastroficznym, który zakłada wzrost współczynników śmiertelności o 0,15 punktu procentowego w ciągu roku, a pandemia COVID-19 pokazała, że szok tej skali jest realny. Aby ocenić rozmiar takiego zdarzenia, trzeba wiedzieć, ile zgonów wystąpiłoby w zwykłych warunkach. Wyznaczenie tego poziomu odniesienia jest przedmiotem projektu.</p>
+
+      <p>Tygodniowa liczba zgonów jest wypadkową kilku nakładających się zjawisk. Najwolniej zmienia się trend długoterminowy, odzwierciedlający starzenie się populacji i postęp w ochronie zdrowia. Nakłada się na niego sezonowość roczna ze szczytem w miesiącach zimowych i minimum latem. Obraz uzupełniają szum losowy i krótkotrwałe szoki, takie jak epidemie grypy czy fale upałów.</p>
+
+      <p>Miarą skutków takich szoków jest nadwyżkowa śmiertelność. Jej wyznaczenie wymaga linii bazowej <i class="math">B<sub>t</sub></i>, czyli poziomu śmiertelności, jakiego należałoby oczekiwać w tygodniu <i class="math">t</i> przy braku szoków. Nadwyżkę definiujemy jako względne odchylenie obserwacji <i class="math">P<sub>t</sub></i> od linii bazowej:</p>
+
+      <div class="equation math" role="math" aria-label="E_t równa się P_t podzielone przez B_t minus 1">
+        <i>E<sub>t</sub></i> =
+        <span class="frac"><span><i>P<sub>t</sub></i></span><span><i>B<sub>t</sub></i></span></span>
+        − 1.
+      </div>
+
+      <p>Linia bazowa jest jednak nieobserwowalna i trzeba ją oszacować z tych samych danych, w których występują szoki. Klasyczne metody estymacji trendu i sezonowości traktują wszystkie obserwacje jednakowo, więc tygodnie epidemii podnoszą oszacowaną linię bazową. W efekcie część nadmiarowych zgonów zostaje uznana za normalny poziom śmiertelności, a nadwyżka jest zaniżona.</p>
+
+      <figure>
+        <img src="img/linia_bazowa_filtr.png" alt="Linia bazowa bez filtra i z filtrem" loading="lazy">
+        <figcaption><b>Rysunek 1.</b> Tygodniowy współczynnik zgonów w Polsce w latach 2015–2023 oraz linia bazowa wyznaczona regresją harmoniczno-splajnową bez filtra i z filtrem MAD.</figcaption>
+      </figure>
+
+      <p>Celem projektu jest porównanie odpornych metod estymacji trendu i sezonowości, czyli metod wyznaczających linię bazową w sposób możliwie niewrażliwy na obserwacje odstające. Inspiracją są techniki opracowane do modelowania cen energii elektrycznej, w których podobną rolę odgrywają gwałtowne skoki cen. Główną ideę tego podejścia, czyli oddzielenie estymacji trendu i sezonowości od filtrowania skoków, przenieśliśmy na dane o śmiertelności.</p>
+
+      <p>Porównanie metod utrudnia to, że dla danych rzeczywistych prawdziwa linia bazowa nie jest znana. Dlatego metody oceniamy przede wszystkim na danych syntetycznych o znanej linii bazowej i nadwyżce, generowanych wielokrotnie w symulacji Monte Carlo. Dane rzeczywiste służą do ilustracji działania metod.</p>
+    </section>
+
+    <!-- 2 -->
+    <section id="etapy">
+      <h2><span class="num">2.</span>Etapy prac</h2>
+
+      <p>Prace prowadziliśmy w pięcioosobowym zespole od połowy października do początku grudnia 2026 roku. Przebiegały one w następujących etapach:</p>
+
+      <ul>
+        <li>Wczytanie danych STMF dla Polski i ich wstępna analiza eksploracyjna.</li>
+        <li>Przegląd metod odpornej estymacji trendu i sezonowości oraz podział metod między członków zespołu.</li>
+        <li>Ustalenie wspólnego schematu, w którym najpierw estymowana jest linia bazowa, a następnie w resztach wykrywane są obserwacje odstające.</li>
+        <li>Opracowanie metod, z których każda otrzymała notatkę z opisem teoretycznym i notebook z implementacją. Powstały kolejno VPT i RFD, sin-EWMA w wersji podstawowej i odpornej, dekompozycja falkowa z RSC, regresja medianowa oraz filtry MAD, histereza i MRS. Model LASSO-DFM pozostał eksperymentem poza główną częścią projektu.</li>
+        <li>Rozwój aplikacji Streamlit, prowadzony równolegle z opracowywaniem metod. Każda gotowa metoda trafiała do aplikacji i mogła zostać zestawiona z pozostałymi na danych rzeczywistych.</li>
+        <li>Budowa generatora syntetycznych szeregów ze znaną linią bazową i nadwyżką oraz porównywarki Monte Carlo oceniającej metody za pomocą zestawu metryk błędu.</li>
+        <li>Ujednolicenie metod w pipeline iteracyjny, w którym dowolną metodę dekompozycji można połączyć z dowolnym filtrem obserwacji odstających.</li>
+        <li>Poszukiwania kombinacji metod dającej najbardziej realistyczne wyniki.</li>
+        <li>Wspólne wyciąganie wniosków.</li>
+      </ul>
+    </section>
+
+    <!-- 3 -->
+    <section id="dane">
+      <h2><span class="num">3.</span>Dane</h2>
+
+      <p>Źródłem danych jest seria Short-Term Mortality Fluctuations, publikowana przez Human Mortality Database. Dane dla Polski pochodzą w niej pierwotnie z Eurostatu. Korzystamy z pliku <code>data/POLstmfout.csv</code>, a jego opis i metadane znajdują się w plikach <code>data/STMFNote.pdf</code> i <code>data/STMFmetadata.pdf</code>.</p>
+
+      <p>Szereg obejmuje 1383 tygodnie, od pierwszego tygodnia 2000 roku do 27. tygodnia 2026 roku. Tygodnie są numerowane zgodnie z normą ISO 8601, trwają od poniedziałku do niedzieli, a rok liczy zwykle 52 tygodnie. W badanym okresie 53 tygodnie miały lata 2004, 2009, 2015 i 2020, co trzeba uwzględnić przy modelowaniu sezonowości.</p>
+
+      <p>Dane są podzielone według płci oraz pięciu grup wieku: 0–14, 15–64, 65–74, 75–84 i 85+. Dla każdej płci dostępne są też wartości dla całej populacji. Każdy przekrój zawiera dwie zmienne: tygodniową liczbę zgonów i tygodniowy współczynnik zgonów. Współczynnik jest ilorazem liczby zgonów w danym tygodniu i jednej pięćdziesiątej drugiej rocznej ekspozycji na ryzyko, jest więc wyrażony w skali roku. Dla całej populacji wynosi przeciętnie około 1%.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Kolumna</th><th>Opis</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>CountryCode</code></td><td>kod kraju, w naszym przypadku <code>POL</code></td></tr>
+            <tr><td><code>Year</code>, <code>Week</code></td><td>rok i numer tygodnia według ISO 8601</td></tr>
+            <tr><td><code>Sex</code></td><td>płeć: <code>m</code> oznacza mężczyzn, <code>f</code> kobiety, <code>b</code> obie płcie łącznie</td></tr>
+            <tr><td><code>0-14</code>, <code>15-64</code>, <code>65-74</code>, <code>75-84</code>, <code>85+</code>, <code>Total</code></td><td>liczby zgonów w grupach wieku i w całej populacji</td></tr>
+            <tr><td><code>0-14.1</code>, <code>15-64.1</code>, <code>65-74.1</code>, <code>75-84.1</code>, <code>85+.1</code>, <code>Total.1</code></td><td>współczynniki zgonów w tych samych grupach</td></tr>
+            <tr><td><code>Split</code></td><td>flaga oszacowania podziału na grupy wieku, w całym pliku równa 0</td></tr>
+            <tr><td><code>SplitSex</code></td><td>flaga oszacowania podziału według płci, w całym pliku równa 0</td></tr>
+            <tr><td><code>Forecast</code></td><td>wartość 1 oznacza współczynniki policzone na prognozowanej ekspozycji</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>W pliku źródłowym kolumny liczb zgonów i współczynników mają te same nazwy. Biblioteka pandas przy wczytywaniu dodaje do drugiej grupy przyrostek <code>.1</code> i pod takimi nazwami współczynniki występują w kodzie projektu.</p>
+
+      <p>Dane za lata 2000–2025 są ostateczne, natomiast dane za 2026 rok mają charakter wstępny i mogą zostać skorygowane po napłynięciu spóźnionych zgłoszeń zgonów. Od 2024 roku rzeczywista ekspozycja nie jest jeszcze znana, dlatego współczynniki są liczone na ekspozycji prognozowanej, co sygnalizuje kolumna <code>Forecast</code>. Zerowe wartości kolumn <code>Split</code> i <code>SplitSex</code> oznaczają, że podział na grupy wieku i płeć pochodzi bezpośrednio z danych źródłowych i nie był szacowany.</p>
+
+      <p>Przeciętnie w Polsce umiera około 7,6 tys. osób tygodniowo. Średnia ta wzrosła z około 7,1 tys. w 2000 roku do 7,8 tys. w 2019 roku, a w 2021 roku sięgnęła prawie 10 tys. Najwyższy współczynnik zgonów przypadł na 45. tydzień 2020 roku i był 2,2 razy wyższy od mediany całego szeregu. Grupy wieku znacznie różnią się skalą. W grupie 0–14 umiera średnio około 50 osób tygodniowo, w pozostałych grupach od 1,7 do 2,1 tys. Przy kilkudziesięciu zgonach tygodniowo losowe wahania sięgają kilkunastu procent, dlatego szereg dla dzieci jest silnie zaszumiony i wymaga ostrożnej interpretacji.</p>
+
+      <figure>
+        <img src="img/wspolczynnik_zgonow.png" alt="Współczynnik zgonów w latach 2000–2026" loading="lazy">
+        <figcaption><b>Rysunek 2.</b> Tygodniowy współczynnik zgonów w Polsce w latach 2000–2026 dla całej populacji.</figcaption>
+      </figure>
+
+      <p>W analizie korzystamy ze współczynników zgonów. Uwzględniają one zmiany liczebności populacji, więc ich trend nie wynika z samego wzrostu lub spadku liczby ludności. Współczynnik dla całej populacji nie jest jednak standaryzowany wiekiem, dlatego jego trend odzwierciedla również starzenie się społeczeństwa.</p>
+    </section>
+
+    <!-- 4 -->
+    <section id="aplikacja">
+      <h2><span class="num">4.</span>Przewodnik po aplikacji</h2>
+
+      <p>Aplikacja napisana w bibliotece Streamlit pozwala zastosować opracowane metody do danych rzeczywistych i porównać je na danych syntetycznych bez pisania kodu.</p>
+
+      <h3 id="uruchomienie"><span class="num">4.1.</span>Uruchomienie</h3>
+
+      <p>Aplikację uruchamia się z głównego katalogu repozytorium. Po utworzeniu i aktywowaniu środowiska wirtualnego należy zainstalować wymagane biblioteki oraz sam projekt, a następnie uruchomić serwer Streamlit:</p>
+
+      <pre><code>python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pip install -e .
+PYTHONPATH=./scr streamlit run scr/app/main.py</code></pre>
+
+      <p>Aplikacja otwiera się w przeglądarce pod adresem <code>http://localhost:8501</code>.</p>
+
+      <h3 id="uklad"><span class="num">4.2.</span>Układ aplikacji</h3>
+
+      <p>Aplikacja składa się z dwóch stron dostępnych w menu panelu bocznego: „Automatyczna analiza danych” i „Porównywarka metod”. Pod menu znajduje się kreator metod, wspólny dla obu stron, więc metoda dodana na jednej stronie jest od razu dostępna na drugiej. W prawym górnym rogu umieszczono kółko wyboru koloru, którym można zmienić kolor wiodący interfejsu. Motyw jasny lub ciemny wybiera się w ustawieniach dostępnych w menu Streamlit, również w prawym górnym rogu.</p>
+
+      <figure class="wide">
+        <img src="img/aplikacja.png" alt="Strona aplikacji" loading="lazy">
+        <figcaption><b>Rysunek 3.</b> Strona „Automatyczna analiza danych” z menu i kreatorem metod w panelu bocznym.</figcaption>
+      </figure>
+
+      <h3 id="kreator"><span class="num">4.3.</span>Kreator metod</h3>
+
+      <p>Każda metoda w aplikacji jest pipeline'em złożonym z metody dekompozycji i filtra obserwacji odstających. Dekompozycję wybiera się spośród regresji harmoniczno-splajnowej, sin-EWMA, dekompozycji falkowej z RSC i regresji medianowej. Filtrem może być RFD, VPT1, MAD, jednostronny MAD, histereza lub MRS. Opcja „Brak” oznacza samą dekompozycję bez filtrowania i służy jako punkt odniesienia.</p>
+
+      <p>Gdy filtr jest wybrany, dekompozycja i filtrowanie są powtarzane w pętli. Pole „Liczba iteracji” określa maksymalną liczbę przebiegów, przy czym pętla kończy się wcześniej, jeśli zbiór wykrytych obserwacji odstających przestaje się zmieniać. Nazwę metody można wpisać samodzielnie. Puste pole oznacza nazwę utworzoną z ustawień, na przykład <code>OLS | MAD ×3</code>.</p>
+
+      <p>Przycisk „Dodaj metodę” dopisuje metodę do listy „Dodane metody”, z której każdą pozycję można usunąć. Na starcie lista zawiera regresję harmoniczno-splajnową bez filtra.</p>
+
+      <h3 id="analiza"><span class="num">4.4.</span>Automatyczna analiza danych</h3>
+
+      <p>Na tej stronie metody są stosowane do danych rzeczywistych. W panelu bocznym wybiera się płeć i jedną grupę wieku, domyślnie całą populację. Rozwijana sekcja „Informacje o danych” zawiera podstawowe statystyki opisowe wszystkich kolumn.</p>
+
+      <p>Główny wykres przedstawia tygodniowe współczynniki zgonów od 2000 roku w postaci słupków oraz linie bazowe wyznaczone przez dodane metody. Kropki nad słupkami, w kolorze linii danej metody, oznaczają tygodnie uznane przez jej filtr za obserwacje odstające. Kliknięcie nazwy metody w legendzie ukrywa jej linię razem z kropkami, co ułatwia porównanie wybranych metod.</p>
+
+      <figure>
+        <img src="img/analiza_wykres.png" alt="Główny wykres" loading="lazy">
+        <figcaption><b>Rysunek 4.</b> Główny wykres dla trzech metod, przybliżony do lat 2017–2024. Kropki oznaczają tygodnie uznane przez filtry za obserwacje odstające.</figcaption>
+      </figure>
+
+      <p>Pod głównym wykresem znajdują się wykresy nadwyżki śmiertelności, osobne dla każdej metody. Nadwyżka dodatnia jest zaznaczona kolorem czerwonym, a ujemna niebieskim. Panele mają wspólną skalę osi pionowej, więc wielkości nadwyżki można porównywać bezpośrednio.</p>
+
+      <figure>
+        <img src="img/analiza_nadwyzka.png" alt="Wykresy nadwyżki" loading="lazy">
+        <figcaption><b>Rysunek 5.</b> Nadwyżka śmiertelności wyznaczona przez trzy metody.</figcaption>
+      </figure>
+
+      <h3 id="porownywarka"><span class="num">4.5.</span>Porównywarka metod</h3>
+
+      <p>Porównywarka ocenia metody na danych syntetycznych, dla których znana jest prawdziwa linia bazowa i prawdziwa nadwyżka. Na górze strony tabela zestawia skonfigurowane metody z ich ustawieniami.</p>
+
+      <p>Ustawienia eksperymentu obejmują liczbę symulacji, długość generowanego szeregu i ziarno generatora liczb losowych, które zapewnia powtarzalność wyników. Domyślnie wykonywanych jest 30 symulacji szeregów o długości 2000 z ziarnem 42. W dwóch rozwijanych sekcjach można zmienić parametry generatora. Pierwsza dotyczy linii bazowej, czyli postaci i zakresu trendu oraz kształtu sezonowości. Druga dotyczy nadwyżki i szumu: częstości i wielkości pojedynczych skoków oraz dłuższych fal, a także odchylenia standardowego i autokorelacji szumu. Następnie wybiera się metody do porównania i metryki, podzielone na metryki błędu linii bazowej, metryki błędu nadwyżki i metryki porównawcze. Eksperyment uruchamia przycisk „Uruchom test Monte Carlo”.</p>
+
+      <figure class="wide">
+        <img src="img/porownywarka_konfiguracja.png" alt="Konfiguracja eksperymentu" loading="lazy">
+        <figcaption><b>Rysunek 6.</b> Konfiguracja eksperymentu Monte Carlo.</figcaption>
+      </figure>
+
+      <p>Tabela wyników podaje średnią, medianę i odchylenie standardowe każdej metryki dla każdej metody, a najlepsza wartość w kolumnie jest wyróżniona kolorem zielonym. Wykres pudełkowy pokazuje rozkład wybranej metryki we wszystkich symulacjach. W części „Inspekcja trajektorii” można wybrać pojedynczą symulację i zobaczyć na jednym wykresie dane, prawdziwą linię bazową i nadwyżkę oraz oszacowania wszystkich metod. Pod wykresem podane są wartości metryk dla tej symulacji. Surowe wyniki wszystkich symulacji znajdują się w rozwijanej sekcji na końcu strony.</p>
+
+      <figure>
+        <img src="img/porownywarka_tabela.png" alt="Tabela wyników" loading="lazy">
+        <figcaption><b>Rysunek 7.</b> Fragment tabeli wyników z wyróżnionymi najlepszymi wartościami.</figcaption>
+      </figure>
+
+      <figure>
+        <img src="img/porownywarka_boxplot.png" alt="Wykres pudełkowy" loading="lazy">
+        <figcaption><b>Rysunek 8.</b> Rozkład pierwiastka błędu średniokwadratowego linii bazowej w 30 symulacjach.</figcaption>
+      </figure>
+
+      <figure>
+        <img src="img/porownywarka_trajektoria.png" alt="Inspekcja trajektorii" loading="lazy">
+        <figcaption><b>Rysunek 9.</b> Inspekcja pojedynczej trajektorii: prawdziwa i oszacowana linia bazowa oraz nadwyżka.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 5–11: sekcje jeszcze nieuzupełnione w dokumentacji źródłowej -->
+    <section id="metody">
+      <h2><span class="num">5.</span>Wykorzystane metody</h2>
+      <p class="todo">Sekcja w przygotowaniu.</p>
+    </section>
+
+    <section id="pipeline">
+      <h2><span class="num">6.</span>Pipeline</h2>
+      <p class="todo">Sekcja w przygotowaniu.</p>
+    </section>
+
+    <section id="case-study">
+      <h2><span class="num">7.</span>Case study</h2>
+      <p class="todo">Sekcja w przygotowaniu.</p>
+    </section>
+
+    <section id="porownywanie">
+      <h2><span class="num">8.</span>Sposób porównywania metod</h2>
+      <p class="todo">Sekcja w przygotowaniu.</p>
+    </section>
+
+    <section id="wyniki">
+      <h2><span class="num">9.</span>Wyniki</h2>
+      <p class="todo">Sekcja w przygotowaniu.</p>
+    </section>
+
+    <section id="wnioski">
+      <h2><span class="num">10.</span>Wnioski</h2>
+      <p class="todo">Sekcja w przygotowaniu.</p>
+    </section>
+
+    <section id="ograniczenia">
+      <h2><span class="num">11.</span>Ograniczenia i dalsze kierunki</h2>
+      <p class="todo">Sekcja w przygotowaniu.</p>
+    </section>
+
+    <!-- 12 -->
+    <section id="bibliografia">
+      <h2><span class="num">12.</span>Bibliografia</h2>
+      <ol class="refs">
+        <li>Janczura, J., Trück, S., Weron, R., Wolff, R. C. (2013). Identifying spikes and seasonal components in electricity spot price data: A guide to robust modeling. <em>Energy Economics</em>, 38, 96–110.</li>
+      </ol>
+    </section>
+
+  </main>
+
+  <footer>
+    <a href="https://github.com/KacSamulski/engineering_project">github.com/KacSamulski/engineering_project</a>
+  </footer>
+
+</div>
 </body>
 </html>
