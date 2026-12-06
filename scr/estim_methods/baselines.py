@@ -65,12 +65,14 @@ def _ewma(r, span):
 
 
 @register_method('sin-EWMA - podstawowy (nieodporny)', short_name='sin-EWMA', tags=['trend+seasonality'])
-def sin_ewma(data, p=365.2425 / 7, K=2, span=104):
+def sin_ewma(data, p=365.2425 / 7, K=2, span=91):
     """LTSC_t = exp(S_t + T_t) dla tygodniowego szeregu współczynników zgonów P_t.
 
     S_t - trend liniowy + K harmonicznych o okresie p (MNK na log P_t),
     T_t - EWMA reszt r_t = log P_t - S_t.
     Wersja nieodporna: anomalie (np. COVID) wpływają na S_t i T_t.
+    span = 91 - optimum min max(a, b) na trajektoriach z generatora z pandemią
+    (case_study/sin_ewma_span_generator.ipynb).
     """
     y = np.log(np.asarray(data, dtype=float))
     _, S = _sin_ewma_fit_parametric(y, p, K)

@@ -72,12 +72,13 @@ def _tukey_irls(X, y, c, n_iter=50):
 
 
 @register_method('sin-EWMA - odporny (Tukey IRLS)', short_name='sin-EWMA odporny', tags=['robust', 'no denoising', 'trend+seasonality'])
-def sin_ewma_robust(data, p=365.2425 / 7, K=2, tukey_c=4.685, clip=2.5, span=104):
+def sin_ewma_robust(data, p=365.2425 / 7, K=2, tukey_c=4.685, clip=2.5, span=52):
     """LTSC_t = exp(S_t + T_t) dla tygodniowego szeregu współczynników zgonów P_t.
 
     tukey_c - mniejsze = agresywniejsze odrzucanie anomalii przy dopasowaniu S_t,
     clip    - próg przycięcia reszt przed EWMA (w jednostkach MAD),
-    span    - gładkość dryfu T_t (104 ~ 2 lata).
+    span    - gładkość dryfu T_t (52 ~ rok; optimum min max(a, b) na trajektoriach
+              z generatora z pandemią, case_study/sin_ewma_span_generator.ipynb).
     """
     y = np.log(np.asarray(data, dtype=float))
     t = np.arange(len(y), dtype=float)

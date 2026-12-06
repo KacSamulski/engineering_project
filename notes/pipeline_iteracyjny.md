@@ -43,7 +43,7 @@ Szczegóły, które mają znaczenie:
 | Nazwa | Funkcja | Opis |
 |---|---|---|
 | Regresja harmoniczno-splajnowa (OLS) | `baselines.baseline_ols_raw` | MNK: stała + naturalny splajn trendu (`df=6`) + 2 harmoniczne o okresie 52,18 tyg. |
-| sin-EWMA (nieodporny) | `baselines.sin_ewma` | Na $\log y$: trend liniowy + 2 harmoniczne (MNK), potem EWMA reszt (`span=104`); $B = \exp(S + T)$. Opis: [sin_ewma_ltsc.md](sin_ewma_ltsc.md). |
+| sin-EWMA (nieodporny) | `baselines.sin_ewma` | Na $\log y$: trend liniowy + 2 harmoniczne (MNK), potem EWMA reszt (`span=91`); $B = \exp(S + T)$. Opis: [sin_ewma_ltsc.md](sin_ewma_ltsc.md). |
 | Wavelet 6 (nieodporny) + RSC | `iterative.decomp_wavelet6_rsc` | Trend: à trous z filtrem $B_3$-spline, 6 poziomów (~64 tyg.), jedna dekompozycja bez korekty MAD. Sezonowość: RSC – mediana dla każdej pozycji w 52-tygodniowym cyklu, liczona na $y - \text{LTSC}$. $B = \text{LTSC} + \text{RSC}$. Opis falek: [wavelet_ltsc.md](wavelet_ltsc.md). |
 
 ---

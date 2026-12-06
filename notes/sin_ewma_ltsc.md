@@ -96,6 +96,8 @@ Wartość $T_t$ zależy wyłącznie od obserwacji bieżącej i wcześniejszych (
 | `span` | $\lambda$ | okres półtrwania [tyg.] | średnie opóźnienie [tyg.] | $\lvert H(\omega_1)\rvert$ |
 |---|---|---|---|---|
 | 30 | 0,065 | 10,4 | 14,5 | 0,485 |
+| 52 | 0,038 | 18,0 | 25,5 | 0,304 |
+| 91 | 0,022 | 31,5 | 45,0 | 0,180 |
 | 104 | 0,019 | 36,0 | 51,5 | 0,158 |
 | 130 | 0,015 | 45,1 | 64,5 | 0,127 |
 | 169 | 0,012 | 58,6 | 84,0 | 0,098 |
@@ -185,7 +187,7 @@ $$
 
 $F_t$ wyznacza się rekurencyjnie: $n_t = \tilde R_t + q\,n_{t-1}$, $d_t = 1 + q\,d_{t-1}$, $F_t = n_t / d_t$ (analogicznie $B_t$ dla szeregu odwróconego w czasie). Normalizacja usuwa problem warunku początkowego z sekcji 3.2.
 
-Z dala od krańców szeregu filtr ma symetryczne jądro o wagach $\lambda$ dla $j = 0$ i $\tfrac{\lambda}{2}(1-\lambda)^{|j|}$ dla $j \ne 0$, a jego funkcja przenoszenia jest rzeczywista, $\operatorname{Re} H(\omega)$. Oznacza to **zerowe przesunięcie fazowe** (brak opóźnienia) oraz silniejsze tłumienie częstotliwości rocznej niż w filtrze jednostronnym (dla `span` = 104: $0{,}034$ wobec $0{,}158$). Kosztem jest wykorzystanie obserwacji przyszłych: metoda nadaje się do analizy retrospektywnej, a nie do bieżącego monitoringu.
+Z dala od krańców szeregu filtr ma symetryczne jądro o wagach $\lambda$ dla $j = 0$ i $\tfrac{\lambda}{2}(1-\lambda)^{|j|}$ dla $j \ne 0$, a jego funkcja przenoszenia jest rzeczywista, $\operatorname{Re} H(\omega)$. Oznacza to **zerowe przesunięcie fazowe** (brak opóźnienia) oraz silniejsze tłumienie częstotliwości rocznej niż w filtrze jednostronnym (dla `span` = 52: $0{,}110$ wobec $0{,}304$). Kosztem jest wykorzystanie obserwacji przyszłych: metoda nadaje się do analizy retrospektywnej, a nie do bieżącego monitoringu.
 
 ### 4.5. Złożenie
 
@@ -199,7 +201,8 @@ Linię bazową i nadwyżkę wyznacza się jak w sekcji 3.3, podstawiając $\hat 
 |---|---|---|---|
 | $p$ | oba | $365{,}2425/7$ | Okres cyklu rocznego w tygodniach |
 | $K$ | oba | 2 | Liczba par harmonicznych Fouriera |
-| `span` | oba | 104 | Parametr wygładzania EWMA; większa wartość daje gładszą linię bazową kosztem wolniejszej adaptacji (sekcja 7.4) |
+| `span` | podstawowy | 91 | Parametr wygładzania EWMA; większa wartość daje gładszą linię bazową kosztem wolniejszej adaptacji. Wartości domyślne to optimum kryterium $\min \max(\bar a, \bar b)$ na trajektoriach z generatora z pandemią (`case_study/sin_ewma_span_generator.ipynb`); dla pojedynczego długiego epizodu w rodzaju COVID-19 optimum jest wyższe: 169 i 130 (`case_study/sin_ewma_span.ipynb`) |
+| `span` | odporny | 52 | Jak wyżej |
 | $c$ (`tukey_c`) | odporny | 4,685 | Stała strojenia funkcji Tukeya; mniejsza wartość oznacza silniejsze odrzucanie obserwacji odstających kosztem efektywności |
 | $\kappa$ (`clip`) | odporny | 2,5 | Próg przycięcia reszt w jednostkach $\hat\sigma_R$ |
 | `n_iter` | odporny | 50 | Maksymalna liczba iteracji IRLS |
