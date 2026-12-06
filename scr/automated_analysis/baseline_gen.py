@@ -3,6 +3,14 @@ import numpy as np
 # Okres sezonowości rocznej dla danych tygodniowych (jak w metodach estymacji)
 WEEKLY_YEAR_PERIOD = 365.2425 / 7  # ~52.18 tygodnia
 
+# Wartości domyślne skalibrowane na danych STMF dla Polski (rate_Total, obie płcie,
+# 2000-2026): 1383 tygodnie, roczny współczynnik zgonów ~0.0095-0.011 (trend rośnie
+# ~1.16 raza), sezonowość ~±8% poziomu bazy.
+DEFAULT_N = 1383
+DEFAULT_MIN_Y = 0.0095
+DEFAULT_MAX_Y = 0.0110
+DEFAULT_SEASONALITY_AMP = 0.0008
+
 
 def linear(x, a):
     return x * a
@@ -30,7 +38,7 @@ class BaselineGenerator:
         self.trend_functions = trend_functions
         self.rng = np.random.default_rng(seed)
 
-    def create_trend(self, min_y=0.05, max_y=0.25):
+    def create_trend(self, min_y=DEFAULT_MIN_Y, max_y=DEFAULT_MAX_Y):
         funcs = list(self.trend_functions.keys())
         current_function = funcs[self.rng.integers(len(funcs))]
         args = [self.rng.uniform(*r) for r in self.trend_functions[current_function]]
@@ -44,7 +52,7 @@ class BaselineGenerator:
 
         return (trend_line - t_min) / span * (max_y - min_y) + min_y
 
-    def create_seasonality(self, period=WEEKLY_YEAR_PERIOD, n_harmonics=3, amplitude=0.03):
+    def create_seasonality(self, period=WEEKLY_YEAR_PERIOD, n_harmonics=3, amplitude=DEFAULT_SEASONALITY_AMP):
         t = np.arange(self.n)
         seasonality = np.zeros(self.n, dtype=float)
 
@@ -62,12 +70,12 @@ class BaselineGenerator:
 
     def create_baseline(
         self,
-        min_y=0.05,
-        max_y=0.25,
+        min_y=DEFAULT_MIN_Y,
+        max_y=DEFAULT_MAX_Y,
         use_seasonality=True,
         period=WEEKLY_YEAR_PERIOD,
         n_harmonics=3,
-        seasonality_amp=0.03,
+        seasonality_amp=DEFAULT_SEASONALITY_AMP,
     ):
         baseline = self.create_trend(min_y=min_y, max_y=max_y)
         if use_seasonality:

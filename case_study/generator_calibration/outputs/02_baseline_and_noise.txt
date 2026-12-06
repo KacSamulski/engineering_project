@@ -1,0 +1,50 @@
+=== Długość szeregu ===
+n = 1383 tygodni (2000-2019: 1044)
+
+=== Linia bazowa ===
+średni poziom bazy: 0.00985
+trend: 0.00912 -> 0.01059  (zmiana x1.160 na cały szereg)
+sezonowość (log): min -0.084, maks. 0.072, maks. |.| 0.084
+  harmoniczna 1: amplituda 0.0724 (1.00 pierwszej)
+  harmoniczna 2: amplituda 0.0082 (0.11 pierwszej)
+  harmoniczna 3: amplituda 0.0071 (0.10 pierwszej)
+amplituda sezonowości w jednostkach bazy: ok. 0.00083
+
+średnie roczne względem 2000:
+date
+2000    1.000
+2001    0.974
+2002    0.970
+2003    0.983
+2004    0.978
+2005    0.997
+2006    1.001
+2007    1.019
+2008    1.022
+2009    1.039
+2010    1.022
+2011    1.015
+2012    1.039
+2013    1.041
+2014    1.019
+2015    1.069
+2016    1.052
+2017    1.095
+2018    1.121
+2019    1.110
+2020    1.303
+2021    1.423
+2022    1.232
+2023    1.128
+2024    1.124
+2025    1.123
+2026    1.173
+
+=== Szum (log-reszty w spokojnych tygodniach 2000-2019) ===
+sigma = 0.0286
+phi (AR(1)) = 0.439
+sigma z MAD na wszystkich tygodniach 2000-2019 (z małymi falami) = 0.0386
+
+=== Przyjęte wartości domyślne ===
+n = 1383; min_y = 0.0095, max_y = 0.0110 (zakres x1.16 wokół poziomu ~0.0102);
+seasonality_amp = 0.0008 (~0.08 x 0.0102); n_harmonics = 3; sigma = 0.03; phi = 0.4
