@@ -137,13 +137,13 @@ Pod głównym wykresem znajdują się wykresy nadwyżki śmiertelności, osobne 
 
 Porównywarka ocenia metody na danych syntetycznych, dla których znana jest prawdziwa linia bazowa i prawdziwa nadwyżka. Na górze strony tabela zestawia skonfigurowane metody z ich ustawieniami.
 
-Ustawienia eksperymentu obejmują liczbę symulacji, długość generowanego szeregu i ziarno generatora liczb losowych, które zapewnia powtarzalność wyników. Domyślnie wykonywanych jest 30 symulacji szeregów o długości 2000 z ziarnem 42. W dwóch rozwijanych sekcjach można zmienić parametry generatora. Pierwsza dotyczy linii bazowej, czyli postaci i zakresu trendu oraz kształtu sezonowości. Druga dotyczy nadwyżki i szumu: częstości i wielkości pojedynczych skoków oraz dłuższych fal, a także odchylenia standardowego i autokorelacji szumu. Następnie wybiera się metody do porównania i metryki, podzielone na metryki błędu linii bazowej, metryki błędu nadwyżki i metryki porównawcze. Eksperyment uruchamia przycisk „Uruchom test Monte Carlo”.
+Ustawienia eksperymentu obejmują liczbę symulacji, długość generowanego szeregu w tygodniach i ziarno generatora liczb losowych, które zapewnia powtarzalność wyników. Domyślnie wykonywanych jest 30 symulacji szeregów o długości 1383 tygodni, równej długości danych rzeczywistych, z ziarnem 42. W dwóch rozwijanych sekcjach można zmienić parametry generatora, których wartości domyślne dobrano tak, aby szeregi syntetyczne przypominały dane dla Polski. Pierwsza sekcja dotyczy linii bazowej, czyli postaci i zakresu trendu oraz kształtu sezonowości. Druga dotyczy nadwyżki i szumu: częstości i wielkości pojedynczych skoków oraz dłuższych fal, odchylenia standardowego i autokorelacji szumu, a także pandemii, czyli serii kilku dużych fal pojawiającej się w części trajektorii. Następnie wybiera się metody do porównania i metryki, podzielone na metryki błędu linii bazowej, metryki błędu nadwyżki i metryki porównawcze. Eksperyment uruchamia przycisk „Uruchom test Monte Carlo”.
 
 ![Konfiguracja eksperymentu](img/porownywarka_konfiguracja.png)
 
 *Rysunek 6. Konfiguracja eksperymentu Monte Carlo.*
 
-Tabela wyników podaje średnią, medianę i odchylenie standardowe każdej metryki dla każdej metody, a najlepsza wartość w kolumnie jest wyróżniona kolorem zielonym. Wykres pudełkowy pokazuje rozkład wybranej metryki we wszystkich symulacjach. W części „Inspekcja trajektorii” można wybrać pojedynczą symulację i zobaczyć na jednym wykresie dane, prawdziwą linię bazową i nadwyżkę oraz oszacowania wszystkich metod. Pod wykresem podane są wartości metryk dla tej symulacji. Surowe wyniki wszystkich symulacji znajdują się w rozwijanej sekcji na końcu strony.
+Tabela wyników podaje średnią, medianę i odchylenie standardowe każdej metryki dla każdej metody, a najlepsza wartość w kolumnie jest wyróżniona kolorem zielonym. Metryki bezwzględne są wyrażone w przeliczeniu na 100 tys. osób. Wyniki można też ograniczyć do trajektorii z pandemią albo do trajektorii bez niej. Wykres pudełkowy pokazuje rozkład wybranej metryki we wszystkich symulacjach. W części „Inspekcja trajektorii” można wybrać pojedynczą symulację i zobaczyć na jednym wykresie dane, prawdziwą linię bazową i nadwyżkę oraz oszacowania wszystkich metod. Pod wykresem podane są wartości metryk dla tej symulacji. Surowe wyniki wszystkich symulacji znajdują się w rozwijanej sekcji na końcu strony.
 
 ![Tabela wyników](img/porownywarka_tabela.png)
 
@@ -155,7 +155,7 @@ Tabela wyników podaje średnią, medianę i odchylenie standardowe każdej metr
 
 ![Inspekcja trajektorii](img/porownywarka_trajektoria.png)
 
-*Rysunek 9. Inspekcja pojedynczej trajektorii: prawdziwa i oszacowana linia bazowa oraz nadwyżka.*
+*Rysunek 9. Inspekcja pojedynczej trajektorii z pandemią: prawdziwa i oszacowana linia bazowa oraz nadwyżka.*
 
 ## 5. Wykorzystane metody
 
