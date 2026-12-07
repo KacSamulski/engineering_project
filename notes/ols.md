@@ -1,8 +1,5 @@
-# Regresja harmoniczno-splajnowa (OLS) – estymacja trendu i sezonowości
-
-Implementacja: `scr/estim_methods/baselines.py` (`_fit_harmonic_spline_ols`, `baseline_ols_raw`).  
-W aplikacji: metoda bazowa **OLS** oraz dekompozytor **Regresja harmoniczno-splajnowa (OLS)** w kreatorze pipeline'ów (krok 1 i krok 4 pipeline'u iteracyjnego, [pipeline_iteracyjny.md](pipeline_iteracyjny.md)).  
-Przykład użycia na danych z Polski: `notebooks/OLS.ipynb`.
+# Regresja harmoniczno-splajnowa (OLS) – estymacja trendu i sezonowości 
+Przykład użycia: `notebooks/OLS.ipynb`.
 
 ---
 
@@ -17,9 +14,9 @@ $$
 gdzie:
 
 * $T_t$ to **długookresowy trend wieloletni**, odzwierciedlający powolne zmiany demograficzne, medyczne i populacyjne na przestrzeni kilkudziesięciu lat,
-* $S_t$ to **sezonowość roczna**, opisująca powtarzalny cykl zmian intensywności zgonów w ciągu roku (wyższe wartości w miesiącach jesienno-zimowych, niższe latem).
+* $S_t$ to **sezonowość roczna**, opisująca powtarzalny cykl zmian intensywności zgonów w ciągu roku.
 
-Metoda stanowi **nieodporny dekompozytor** (ang. *trend + seasonality*). Oznacza to, że wszystkie obserwacje – zarówno z okresów normalnych, jak i z okresów gwałtownych anomalii epidemicznych – są traktowane równoprawnie z kwadratową funkcją kary za błąd dopasowania. Z tego powodu w pipeline'ie iteracyjnym OLS pełni rolę pierwszego etapu dekompozycji (wyznacza wstępną bazę i reszty dla filtru outlierów) oraz etapu końcowego (ponowna estymacja na oczyszczonym szeregu), a w zastosowaniu samodzielnym stanowi klasyczny punkt odniesienia dla metod odpornych.
+Metoda stanowi **nieodporny dekompozytor**. Oznacza to, że wszystkie obserwacje – zarówno z okresów normalnych, jak i z okresów gwałtownych anomalii epidemicznych – są traktowane równoprawnie z kwadratową funkcją kary za błąd dopasowania. Z tego powodu w potoku iteracyjnym OLS pełni rolę pierwszego etapu dekompozycji (wyznacza wstępną bazę i reszty dla filtru outlierów) oraz etapu końcowego (ponowna estymacja na oczyszczonym szeregu), a w zastosowaniu samodzielnym stanowi klasyczny punkt odniesienia dla metod odpornych.
 
 ---
 
@@ -35,11 +32,10 @@ gdzie w implementacji przyjęto $p = 6$ stopni swobody funkcji sklejanej, $K = 2
 
 ### 2.1. Składnik trendu – naturalne kubiczne funkcje sklejane
 
-Zamiast globalnego wielomianu wysokiego stopnia (niestabilnego na krańcach przedziału) lub sztywnego trendu liniowego, trend $T_t$ aproksymowany jest za pomocą naturalnych kubicznych funkcji sklejanych (*natural cubic splines*, baza `cr(t, df=6) - 1` w bibliotece `patsy`):
+Zamiast globalnego wielomianu wysokiego stopnia lub sztywnego trendu liniowego, trend $T_t$ aproksymowany jest za pomocą naturalnych kubicznych funkcji sklejanych:
 
-* oś czasu dzielona jest węzłami na podprzedziały, w których dopasowywane są wielomiany trzeciego stopnia sklejone z zachowaniem ciągłości funkcji oraz pierwszej i drugiej pochodnej ($C^2$),
-* poza skrajnymi węzłami funkcja zachowuje się liniowo (zerowa druga pochodna na granicach przedziału), co ogranicza niestabilność brzegową,
-* ograniczona liczba stopni swobody (`df_trend = 6`) zapobiega nadmiernemu dopasowaniu do pojedynczych sezonów grypowych, pozwalając krzywej podążać wyłącznie za zmianami wieloletnimi.
+* oś czasu dzielona jest węzłami na podprzedziały, w których dopasowywane są wielomiany trzeciego stopnia sklejone z zachowaniem ciągłości funkcji oraz pierwszej i drugiej pochodnej,
+* ograniczona liczba stopni swobody zapobiega nadmiernemu dopasowaniu do pojedynczych sezonów grypowych, pozwalając krzywej podążać wyłącznie za zmianami wieloletnimi.
 
 Wraz z wyrazem wolnym $\beta_0$ składowa trendu ma postać:
 
@@ -49,7 +45,7 @@ $$
 
 ### 2.2. Składnik sezonowy – harmoniczne Fouriera
 
-Cykl roczny modelowany jest globalnie na całej próbie za pomocą dwóch pierwszych par harmonicznych Fouriera ($K = 2$):
+Cykl roczny modelowany jest globalnie na całej próbie za pomocą dwóch pierwszych par harmonicznych Fouriera:
 
 $$
 S_t = \alpha_1 \cos\!\left(\frac{2\pi t}{P}\right) + \gamma_1 \sin\!\left(\frac{2\pi t}{P}\right) + \alpha_2 \cos\!\left(\frac{4\pi t}{P}\right) + \gamma_2 \sin\!\left(\frac{4\pi t}{P}\right).
@@ -102,44 +98,33 @@ W implementacji zamiast jawnego odwracania macierzy $\mathbf{M}^\top \mathbf{M}$
 
 Po wyestymowaniu $\hat{\boldsymbol{\beta}}$ otrzymujemy:
 
-* dopasowaną linię bazową: $\hat{\mathbf{y}} = \mathbf{M}\hat{\boldsymbol{\beta}}$,
-* składową trendu: $\hat{\mathbf{T}} = \mathbf{M}_{:, \, 0:1+p} \, \hat{\boldsymbol{\beta}}_{0:1+p}$,
-* składową sezonową: $\hat{\mathbf{S}} = \mathbf{M}_{:, \, -4:} \, \hat{\boldsymbol{\beta}}_{-4:}$,
-* wektor reszt: $\mathbf{e} = \mathbf{y} - \hat{\mathbf{y}}$ (w pipeline'ie iteracyjnym przeliczany na reszty względne $r_t = y_t / \hat{y}_t - 1$).
+* dopasowaną linię bazową,
+* składową trendu,
+* składową sezonową,
+* wektor reszt.
+
 
 ---
 
-## 4. Miejsce w pipeline'ie iteracyjnym
-
-W `IterativePipeline` (`scr/estim_methods/iterative.py`) funkcja `baseline_ols_raw` pełni dwie role:
-
-1. **Krok 1 (wstępna dekompozycja):** wyznacza wstępną bazę $B_t^{(1)}$ na surowych danych, co pozwala odizolować trend i sezonowość oraz przekazać względne reszty $r_t = y_t / B_t^{(1)} - 1$ do wybranego filtru outlierów (VPT1, RFD, MAD, histereza, MRS).
-2. **Krok 4 (finalna estymacja):** na szeregu oczyszczonym z anomalii ponownie dopasowuje ten sam model OLS, uzyskując końcową linię bazową $\hat{B}_t$.
-
-Samodzielne wywołanie `baseline_ols_raw` bez pętli filtracji odpowiada wariantowi bazowemu (nieodpornemu), wykorzystywanemu jako punkt odniesienia.
-
----
-
-## 5. Parametry i ich dobór
+## 4. Parametry i ich dobór
 
 | Parametr | Wartość domyślna | Znaczenie i uzasadnienie |
 |---|---|---|
 | `df_trend` | `6` | Liczba stopni swobody naturalnego splajnu trendu; wystarczająca do oddania zmian wieloletnich w okresie ~24 lat, a jednocześnie zbyt mała, by wchłaniać kilkutygodniowe fale epidemiczne |
 | `period` | `52.1775` | Średnia liczba tygodni w roku ($365{,}2425 / 7$), zapewniająca brak dryfu fazy sezonowej |
-| `K` (harmoniczne) | `2` (ustalone w modelu) | Para harmonicznych ($2\pi t / P$ oraz $4\pi t / P$), pozwalająca modelować niesymetryczny kształt sezonu zimowo-letniego |
+| `K` | `2`  | Para harmonicznych ($2\pi t / P$ oraz $4\pi t / P$), pozwalająca modelować niesymetryczny kształt sezonu zimowo-letniego |
 | `return_components` | `False` | Gdy `True`, zwraca krotkę `(Y_hat, trend, seasonality)` zamiast samego wektora `Y_hat` |
 
 ---
 
-## 6. Właściwości i ograniczenia
+## 5. Właściwości i ograniczenia
 
-* **Szybkość i jednoznaczność:** problem jest wypukły i ma rozwiązanie w postaci zamkniętej, dzięki czemu obliczenia są niemal natychmiastowe i w pełni powtarzalne.
-* **Brak odporności na anomalie:** kwadratowa funkcja straty przypisuje skrajnym obserwacjom nieproporcjonalnie dużą wagę. Silne fale nadmiarowej umieralności (np. pandemia COVID-19 w latach 2020–2022) lokalnie podciągają końcowe funkcje bazowe splajnu w górę, zawyżając linię bazową i zaniżając szacowaną nadwyżkę zgonów.
+* **Szybkość i jednoznaczność:** problem ma rozwiązanie w postaci zamkniętej, dzięki czemu obliczenia są niemal natychmiastowe i w pełni powtarzalne.
+* **Brak odporności na anomalie:** kwadratowa funkcja straty przypisuje skrajnym obserwacjom nieproporcjonalnie dużą wagę. Silne fale nadmiarowej umieralności lokalnie podciągają końcowe funkcje bazowe splajnu w górę, zawyżając linię bazową i zaniżając szacowaną nadwyżkę zgonów.
 * **Zróżnicowana podatność składowych:** składowa sezonowa szacowana jest globalnie na całym okresie, dzięki czemu jest znacznie bardziej stabilna niż lokalnie dopasowywany splajn trendu.
-* **Stała amplituda sezonowości:** model zakłada addytywną, niezmienną w czasie amplitudę wahań rocznych, niezależną od aktualnego poziomu trendu (w odróżnieniu od modeli w skali logarytmicznej, takich jak `sin-EWMA`).
 
 ---
 
-## 7. Literatura
+## 6. Literatura
 
-* Serfling, R. E. (1963). Methods for current statistical analysis of excess pneumonia-influenza deaths. *Public Health Reports*, 78(6), 494–506.
+*  Hastie, Tibshirani, Friedman (2009). The Elements of Statistical Learning
