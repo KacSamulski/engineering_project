@@ -1,2 +1,0 @@
-- Recursive filter on Differences u nas się nie sprawdzi 
-    - skoki u nas prawie nigdy nie są odosobnione w swoim otoczeniu
