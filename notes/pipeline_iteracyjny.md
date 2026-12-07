@@ -56,9 +56,9 @@ Oznaczenia: $\operatorname{med}(r)$ – mediana reszt, $\sigma_{\text{MAD}} = 1{
 |---|---|---|---|
 | **RFD** | $\lvert \Delta \tilde r_t \rvert > 3 \cdot \operatorname{std}(\Delta \tilde r)$, iteracyjnie (do 50 razy) | wartość z poprzedniego tygodnia | obie |
 | **VPT1** | $r_t$ powyżej 95. percentyla $r$ | 0 | tylko nadwyżki |
-| **MAD** | $\lvert z_t \rvert > 3$ | 0 | obie |
-| **MAD jednostronny** | $z_t > 3$ | 0 | tylko nadwyżki |
-| **Histereza** | każdy ciągły odcinek z $z_t > 1{,}5$, w którym choć jeden tydzień ma $z_t > 3$ | 0 | tylko nadwyżki |
+| **MAD** | $\lvert z_t \rvert > 2{,}25$ | 0 | obie |
+| **MAD jednostronny** | $z_t > 1{,}5$ | 0 | tylko nadwyżki |
+| **Histereza** | każdy ciągły odcinek z $z_t > 0{,}25$, w którym choć jeden tydzień ma $z_t > 2{,}25$ | 0 | tylko nadwyżki |
 | **MRS** | $P(\text{epidemia}_t) > 0{,}5$ w 2-stanowym modelu przełączania reżimów Markowa (EM) i $r_t > \operatorname{med}(r)$ | 0 | tylko nadwyżki |
 
 Uwagi:
@@ -67,6 +67,6 @@ Uwagi:
 * **MAD** i **MAD jednostronny** oceniają każdy tydzień osobno, na podstawie odpornego z-score. Szczegóły: [mad.md](mad.md).
 * **Histereza** łapie całą falę – narastające i opadające zbocze – a nie tylko szczyt, jak MAD z jednym progiem. Odpowiada to uwadze, że skoki w naszych danych prawie nigdy nie są odosobnione. Szczegóły: [histereza.md](histereza.md).
 * **MRS** nie ma progu na wielkość reszty: model sam szacuje z danych, jak wygląda i jak długo trwa epidemia, i podaje prawdopodobieństwo epidemii dla każdego tygodnia. Szczegóły: [mrs.md](mrs.md).
-* Progi (3; 1,5; 95. percentyl) są obecnie **wpisane na sztywno** – w aplikacji nie da się ich zmienić.
+* Progi są obecnie **wpisane na sztywno** – w aplikacji nie da się ich zmienić. Progi MAD (2,25 dwustronny, 1,5 jednostronny) i histerezy (2,25; 0,25) dobrano na trajektoriach z generatora w `case_study/MAD_dobor_progu.ipynb` i `case_study/Histereza_dobor_progow.ipynb`; RFD (3) i VPT1 (95. percentyl) mają wartości klasyczne.
 
 ---

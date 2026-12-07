@@ -101,16 +101,17 @@ gdzie $\mathcal{I}$ to $\mathcal{I}_{\pm}$ albo $\mathcal{I}_{+}$. Zero jest sen
 
 | Parametr | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `k` ($k$) | `3.0` | próg w jednostkach $\sigma_{\mathrm{MAD}}$; wyższy – oznaczane są tylko skrajniejsze punkty, niższy – więcej fałszywych alarmów w szumie |
+| `k` ($k$), wariant dwustronny | `2.25` | próg w jednostkach $\sigma_{\mathrm{MAD}}$; wyższy – oznaczane są tylko skrajniejsze punkty, niższy – więcej fałszywych alarmów w szumie |
+| `k` ($k$), wariant jednostronny | `1.5` | jak wyżej |
 
-Domyślne $k = 3$ to reguła trzech odchyleń. Oba warianty mają ten sam domyślny próg. Wywołanie z wartościami domyślnymi:
+Progi domyślne dobrano na 300 trajektoriach z generatora skalibrowanego na danych STMF dla Polski (pipeline iteracyjny z regresją harmoniczno-splajnową, 3 iteracje), minimalizując względny błąd linii bazowej (`case_study/MAD_dobor_progu.ipynb`). Wariant jednostronny osiąga najmniejszy błąd przy $k = 1{,}5$ (1,39% wobec 1,64% przy $k = 3$ i 3,95% bez filtra), a dwustronny przy $k = 2{,}25$ (1,56%). Przy niższym progu wariant dwustronny usuwa także tygodnie z niedoborem zgonów, co podnosi linię bazową, dlatego jego optimum leży wyżej. Ceną niskiego progu są fałszywe alarmy: przy $k = 1{,}5$ filtr oznacza 13% tygodni, w tym 2,7% tygodni spokojnych. Wcześniej oba warianty miały domyślnie $k = 3$ (reguła trzech odchyleń). Wywołanie z wartościami domyślnymi:
 
 ```python
 from scr.estim_methods.outlier_filters import filter_mad, filter_mad_one_sided
 
-x_clean = filter_mad(x)                        # dwustronny, k=3.0
-x_clean = filter_mad_one_sided(x)              # jednostronny, k=3.0
-x_clean = filter_mad_one_sided(x, k=3.0)       # to samo, jawnie
+x_clean = filter_mad(x)                        # dwustronny, k=2.25
+x_clean = filter_mad_one_sided(x)              # jednostronny, k=1.5
+x_clean = filter_mad_one_sided(x, k=1.5)       # to samo, jawnie
 ```
 
 ---

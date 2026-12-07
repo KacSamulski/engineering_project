@@ -65,15 +65,31 @@ baseline_estim_metrics = [mse,rmse,mae, bias]
 #endregion
 
 #region ======== excess estimation ========
+# MonteCarloTester podaje:
+#   pred = ex_hat = y - b_hat           (estymowany excess),
+#   true = y - b_t                      (nadwyżka obserwowana: prawdziwy excess + szum),
+# więc pred - true = b_t - b_hat - różnica nie zawiera szumu, a idealna baza daje błąd 0.
+# Okno anomalii wyznacza prawdziwy excess generatora (excess_true) względem bazy:
+# tygodnie, w których excess_true > anomaly_threshold * baseline_true (domyślnie 5% bazy).
+# Bez kontekstu (wywołanie z dwoma argumentami) oknem są tygodnie z true > 0.
+
+def _anomaly_window(true, excess_true=None, baseline_true=None, anomaly_threshold=0.05):
+    if excess_true is None or baseline_true is None:
+        return np.asarray(true, dtype=float) > 0
+    return np.asarray(excess_true, dtype=float) > anomaly_threshold * np.asarray(baseline_true, dtype=float)
+
+
 def cum_excess_error(
     pred: np.ndarray,
     true: np.ndarray,
-    anomaly_threshold: float = 0.0,
+    excess_true: np.ndarray | None = None,
+    baseline_true: np.ndarray | None = None,
+    anomaly_threshold: float = 0.05,
 ) -> float:
     """Błąd skumulowanego excessu w oknie anomalii: sum(pred - true)."""
     pred = np.asarray(pred, dtype=float)
     true = np.asarray(true, dtype=float)
-    mask = true > anomaly_threshold
+    mask = _anomaly_window(true, excess_true, baseline_true, anomaly_threshold)
 
     if not np.any(mask):
         return np.nan
@@ -84,18 +100,20 @@ def cum_excess_error(
 def cum_excess_rel_error(
     pred: np.ndarray,
     true: np.ndarray,
-    anomaly_threshold: float = 0.0,
+    excess_true: np.ndarray | None = None,
+    baseline_true: np.ndarray | None = None,
+    anomaly_threshold: float = 0.05,
 ) -> float:
     """Względny błąd skumulowanego excessu (%) w oknie anomalii."""
     pred = np.asarray(pred, dtype=float)
     true = np.asarray(true, dtype=float)
-    mask = true > anomaly_threshold
+    mask = _anomaly_window(true, excess_true, baseline_true, anomaly_threshold)
 
     if not np.any(mask):
         return np.nan
 
     total_true = float(np.sum(true[mask]))
-    if total_true == 0.0:
+    if total_true <= 0.0:
         return np.nan
 
     return float(np.sum(pred[mask] - true[mask]) / total_true * 100.0)
@@ -104,16 +122,20 @@ def cum_excess_rel_error(
 def peak_error(
     pred: np.ndarray,
     true: np.ndarray,
-    anomaly_threshold: float = 0.0,
+    excess_true: np.ndarray | None = None,
 ) -> float:
-    """Błąd w szczycie fali (Peak Error): pred[t_peak] - true[t_peak]."""
+    """Błąd w szczycie fali (Peak Error): pred[t_peak] - true[t_peak].
+
+    t_peak to szczyt prawdziwego excessu generatora (bez szumu); bez kontekstu - szczyt true.
+    """
     pred = np.asarray(pred, dtype=float)
     true = np.asarray(true, dtype=float)
+    reference = true if excess_true is None else np.asarray(excess_true, dtype=float)
 
-    if not np.any(true > anomaly_threshold):
+    if not np.any(reference > 0):
         return np.nan
 
-    t_peak = int(np.argmax(true))
+    t_peak = int(np.argmax(reference))
     return float(pred[t_peak] - true[t_peak])
 
 excess_estim_metrics = [cum_excess_error,cum_excess_rel_error, peak_error]
@@ -121,17 +143,28 @@ excess_estim_metrics = [cum_excess_error,cum_excess_rel_error, peak_error]
 
 #region ======== compare to baseline metrics ========
 
-def skill_score(pred,true):
+def skill_score(pred, true, reference_baseline=None):
     """
-    Skill score (SS) - miara jakości predykcji w stosunku do baseline'u
+    Skill score (SS) = 1 - MSE(metoda) / MSE(odniesienie).
+
+    Odniesieniem jest metoda nieodporna - OLS bez filtra (MonteCarloTester podaje
+    jej estymatę na tej samej trajektorii jako reference_baseline).
+    SS = 1: idealna baza, SS = 0: jak OLS bez filtra, SS < 0: gorzej niż OLS bez filtra.
+
     Args:
         pred (np.array): predykcja BASELINE'U
         true (np.array): BASELINE
+        reference_baseline (np.array): predykcja BASELINE'U metodą odniesienia
 
     Returns:
-        np.float: wynik
+        np.float: wynik (NaN bez odniesienia albo gdy odniesienie jest bezbłędne)
     """
-    return 1 - mse(pred,true)/mse(np.zeros_like(true),true)
+    if reference_baseline is None:
+        return np.nan
+    ref_mse = mse(np.asarray(reference_baseline, dtype=float), true)
+    if ref_mse == 0:
+        return np.nan
+    return 1 - mse(pred, true) / ref_mse
 
 def points_over_baseline(pred,true):
     """
@@ -215,7 +248,7 @@ METRIC_GOALS = {
     'skill_score': 'max',
     'points_over_baseline': ('target', 0.5),  # nieobciążona baza: połowa punktów powyżej
     'error_std': 'min', 'error_iqr': 'min', 'abs_error': 'min',
-    'rolling_error_stability': 'min', 'error_stability': 'min', 'rougness_ratio': 'min',
+    'rolling_error_stability': 'min', 'error_stability': 'min', 'roughness_ratio': 'min',
 }
 
 #region ========= other =========

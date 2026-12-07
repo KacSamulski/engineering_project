@@ -182,7 +182,12 @@ Szum działa więc addytywnie w skali logarytmicznej, co przy dodatnim $B_t + E_
 3. Na podstawie $B_t$ powstają *excess* $E_t$ oraz szum $\varepsilon_t$, a następnie obserwacje $Y_t$.
 4. Każdy wybrany pipeline otrzymuje w danej iteracji **dokładnie ten sam** szereg $Y_t$ i wyznacza estymatę bazy $\hat{B}_t$.
 5. Estymowany *excess* obliczany jest jako reszta: $\hat{E}_t = Y_t - \hat{B}_t$.
-6. Wybrane metryki oceniają jakość odtworzenia bazy ($\hat{B}_t$ vs $B_t$) oraz *excessu* ($\hat{E}_t$ vs $E_t$). Wyniki zapisywane są osobno dla każdej pary `(simulation_id, pipeline)`.
+6. Wybrane metryki oceniają jakość odtworzenia bazy ($\hat{B}_t$ vs $B_t$) oraz *excessu*. Wyniki zapisywane są osobno dla każdej pary `(simulation_id, pipeline)`.
+
+Szczegóły metryk, które wymagają kontekstu symulacji (tester przekazuje go jako argumenty nazwane, jeśli metryka je przyjmuje):
+
+* **Metryki *excessu*** porównują $\hat{E}_t$ z nadwyżką obserwowaną $Y_t - B_t$, a nie z $E_t$. Różnica $\hat{E}_t - (Y_t - B_t) = B_t - \hat{B}_t$ nie zawiera szumu, więc idealna baza daje błąd 0. Okno anomalii to tygodnie, w których prawdziwy *excess* generatora przekracza 5% bazy: $E_t > 0{,}05 \cdot B_t$. Szczyt w `peak_error` to $\arg\max_t E_t$. Gdy okno jest puste, metryka ma wartość `NaN`.
+* **`skill_score`** $= 1 - \text{MSE}(\hat{B}) / \text{MSE}(\hat{B}^{\text{ref}})$, gdzie $\hat{B}^{\text{ref}}$ to regresja harmoniczno-splajnowa (OLS) bez filtra na tej samej trajektorii. Wartość 0 oznacza wynik jak metoda nieodporna, 1 – idealną bazę, wartość ujemna – wynik gorszy niż OLS bez filtra.
 
 Ponieważ wszystkie porównywane pipeline’y pracują w ramach jednej iteracji na identycznych danych wejściowych, różnice między ich wynikami wynikają wyłącznie z właściwości samych metod, a nie z przypadkowego losowania trajektorii.
 
@@ -193,7 +198,7 @@ Ponieważ wszystkie porównywane pipeline’y pracują w ramach jednej iteracji 
 | `seed` | Ziarno generatora losowego. Przy niezmienionym kodzie, konfiguracji i kolejności wywołań zapewnia powtarzalność eksperymentu. |
 | Pipeline’y | Zestawy metod estymujące bazę z obserwacji $Y_t$. |
 | Metryki bazy | Funkcje porównujące $\hat{B}_t$ z prawdziwą bazą $B_t$ (prefiks `baseline_`). |
-| Metryki *excessu* | Funkcje porównujące $\hat{E}_t$ z prawdziwym *excessem* $E_t$ (prefiks `excess_`). |
+| Metryki *excessu* | Funkcje porównujące $\hat{E}_t$ z nadwyżką obserwowaną $Y_t - B_t$ w oknie $E_t > 0{,}05 \cdot B_t$ (prefiks `excess_`). |
 | Metryki porównawcze bazy | Dodatkowy, niezależny zestaw metryk oceniających $\hat{B}_t$ względem $B_t$ (prefiks `baseline_comp_`). |
 
 ---

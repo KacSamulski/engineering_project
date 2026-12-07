@@ -37,18 +37,29 @@ def filter_vpt1(r, percentile=95.0):
     return _clean_residuals_vpt1_one_sided(np.asarray(r, dtype=float), percentile=percentile)
 
 
-def filter_mad(r, k=3.0):
-    """MAD dwustronny: |r - mediana| > k·sigma_MAD -> 0 (usuwa nadwyżki i niedobory)."""
+# Progi domyślne MAD i histerezy dobrane na trajektoriach z generatora (OLS, 3 iteracje,
+# kryterium: względny RMSE linii bazowej): case_study/MAD_dobor_progu.ipynb
+# i case_study/Histereza_dobor_progow.ipynb. Wcześniej: k = 3 oraz (k_high, k_low) = (3; 1,5).
+
+def filter_mad(r, k=2.25):
+    """MAD dwustronny: |r - mediana| > k·sigma_MAD -> 0 (usuwa nadwyżki i niedobory).
+
+    k = 2,25 - optimum z case_study/MAD_dobor_progu.ipynb (niższy próg wycina też niedobory,
+    co podnosi linię bazową)."""
     return _zero_out(r, np.abs(_robust_z(r)) > k)
 
 
-def filter_mad_one_sided(r, k=3.0):
-    """MAD jednostronny: r - mediana > k·sigma_MAD -> 0 (tylko nadwyżki)."""
+def filter_mad_one_sided(r, k=1.5):
+    """MAD jednostronny: r - mediana > k·sigma_MAD -> 0 (tylko nadwyżki).
+
+    k = 1,5 - optimum z case_study/MAD_dobor_progu.ipynb."""
     return _zero_out(r, _robust_z(r) > k)
 
 
-def filter_hysteresis(r, k_high=3.0, k_low=1.5):
+def filter_hysteresis(r, k_high=2.25, k_low=0.25):
     """Histereza (jednostronna, tylko nadwyżki).
+
+    (k_high, k_low) = (2,25; 0,25) - optimum z case_study/Histereza_dobor_progow.ipynb.
 
     Outlierem jest każdy ciągły odcinek z z_t > k_low, w którym co najmniej
     jeden tydzień ma z_t > k_high. Łapie więc całą falę - narastające

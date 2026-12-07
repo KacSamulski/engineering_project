@@ -67,20 +67,26 @@ class IterativePipeline:
         y = np.asarray(data, dtype=float)
         mask = np.zeros(len(y), dtype=bool)
         if self.outlier_filter is None:
+            self.last_run_info = {"iterations": 0, "converged": True}
             return np.asarray(self.decomposition(y), dtype=float), mask
 
         y_work = y.copy()
+        converged = False
 
-        for _ in range(self.n_iter):
+        for i in range(1, self.n_iter + 1):
             B = np.asarray(self.decomposition(y_work), dtype=float)   # KROK 1
             r = y / B - 1
             r_clean = self.outlier_filter(r)                          # KROK 2
             new_mask = r_clean != r
             y_work = B * (1 + r_clean)                                # KROK 3
             if np.array_equal(new_mask, mask):
+                converged = True
                 break
             mask = new_mask
 
+        # Diagnostyka ostatniego wywołania: liczba przebiegów pętli i czy zbiór
+        # outlierów przestał się zmieniać przed limitem n_iter
+        self.last_run_info = {"iterations": i, "converged": converged}
         return np.asarray(self.decomposition(y_work), dtype=float), mask  # KROK 4
 
     def get_B_pred(self, data):

@@ -54,7 +54,7 @@ TRUE_LINE_CSS = """
 """
 
 PER_100K = 1e5
-UNITLESS_METRICS = {"cum_excess_rel_error", "skill_score", "points_over_baseline", "rougness_ratio"}
+UNITLESS_METRICS = {"cum_excess_rel_error", "skill_score", "points_over_baseline", "roughness_ratio"}
 SQUARED_METRICS = {"mse"}
 
 
@@ -216,7 +216,7 @@ selected_base_metrics = mc1.multiselect(
     default=list(BASELINE_METRICS.keys()),
 )
 selected_exc_metrics = mc2.multiselect(
-    "Metryki excessu (ex_hat vs excess)",
+    "Metryki excessu (ex_hat vs y − b_t)",
     options=list(EXCESS_METRICS.keys()),
     default=list(EXCESS_METRICS.keys()),
 )
@@ -304,7 +304,9 @@ if results_df is not None and not results_df.empty:
     st.caption(
         "Metryki bezwzględne (błędy, bias, rozrzut, excess) w przeliczeniu na 100 tys. osób "
         "(MSE w kwadracie tej jednostki, czyli ×10¹⁰). Metryki względne (skill_score, points_over_baseline, "
-        "rougness_ratio, cum_excess_rel_error w %) bez zmian."
+        "roughness_ratio, cum_excess_rel_error w %) bez zmian. skill_score liczony względem OLS bez filtra "
+        "(0 = jak OLS bez filtra, 1 = idealna baza). Metryki excessu porównują ex_hat z nadwyżką obserwowaną "
+        "y − b_t w tygodniach, w których prawdziwy excess przekracza 5% bazy."
     )
 
     # Osobne podsumowanie trajektorii z pandemią i bez niej

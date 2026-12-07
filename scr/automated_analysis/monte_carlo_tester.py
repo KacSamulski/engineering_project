@@ -1,8 +1,19 @@
+import inspect
+
 import numpy as np
 import pandas as pd
 
 from scr.automated_analysis.baseline_gen import DEFAULT_N, BaselineGenerator, trend_functions
 from scr.automated_analysis.excess_gen import ExcessGenerator
+from scr.estim_methods.baselines import baseline_ols_raw
+
+
+def call_metric(metric, pred, true, context):
+    """Wywołuje metrykę z (pred, true) i tymi polami kontekstu symulacji,
+    które metryka przyjmuje jako argumenty (np. excess_true, reference_baseline)."""
+    params = inspect.signature(metric).parameters
+    kwargs = {k: v for k, v in context.items() if k in params}
+    return metric(pred, true, **kwargs)
 
 
 class MonteCarloTester:
@@ -50,6 +61,18 @@ class MonteCarloTester:
                 if not np.isfinite(arr).all():
                     raise ValueError(f"Sim {sim_id}: NaN/inf w {name}")
 
+            # Kontekst dla metryk: prawdziwe składowe i baza odniesienia (OLS bez filtra,
+            # czyli metoda nieodporna) - względem niej liczony jest skill_score.
+            # Metryki excessu porównują ex_hat z nadwyżką obserwowaną y - b_t (bez szumu
+            # w różnicy), a okno anomalii wyznaczają z prawdziwego excessu generatora.
+            excess_obs = y - b_t
+            context = {
+                "baseline_true": b_t,
+                "excess_true": excess,
+                "pandemic_period": egen.pandemic_period,
+                "reference_baseline": np.asarray(baseline_ols_raw(y), dtype=float),
+            }
+
             trajectory = {
                 "simulation_id": sim_id,
                 "baseline_true": np.asarray(b_t).copy(),
@@ -77,22 +100,23 @@ class MonteCarloTester:
                     "excess_estimate": np.asarray(ex_hat).copy(),
                 }
 
-                baseline_vals = [metric(b_hat, b_t) for metric in baseline_estim_metrics]
+                baseline_vals = [call_metric(metric, b_hat, b_t, context) for metric in baseline_estim_metrics]
                 for metric, val in zip(baseline_estim_metrics, baseline_vals):
                     if not np.isfinite(val):
                         raise ValueError(
                             f"Sim {sim_id}, '{pipeline.name}': baseline_{metric.__name__} = {val}"
                         )
 
-                excess_vals = [metric(ex_hat, excess) for metric in excess_estim_metrics]
+                excess_vals = [call_metric(metric, ex_hat, excess_obs, context) for metric in excess_estim_metrics]
                 for metric, val in zip(excess_estim_metrics, excess_vals):
-                    if not np.isfinite(val):
+                    # NaN = puste okno anomalii (np. trajektoria bez nadwyżki) - dopuszczalne
+                    if np.isinf(val):
                         raise ValueError(
                             f"Sim {sim_id}, '{pipeline.name}': excess_{metric.__name__} = {val} "
                             f"(max excess={np.max(excess):.4f})"
                         )
 
-                comp_vals = [metric(b_hat, b_t) for metric in base_comp_metrics]
+                comp_vals = [call_metric(metric, b_hat, b_t, context) for metric in base_comp_metrics]
 
                 run_results.append(
                     [sim_id, pipeline.name, egen.pandemic_period is not None]
