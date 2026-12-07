@@ -36,6 +36,7 @@ from run import (  # noqa: E402  (run.py dodaje katalog repozytorium do sys.path
     REPO_ROOT,
     SCENARIOS,
     WINDOW_METRICS,
+    make_tester,
     method_name,
 )
 from analyze import md_table  # noqa: E402
@@ -44,7 +45,6 @@ from scr.automated_analysis.metrics import (  # noqa: E402
     baseline_estim_metrics,
     excess_estim_metrics,
 )
-from scr.automated_analysis.monte_carlo_tester import MonteCarloTester  # noqa: E402
 from scr.estim_methods.iterative import DECOMPOSITIONS, IterativePipeline  # noqa: E402
 from scr.estim_methods.outlier_filters import OUTLIER_FILTERS  # noqa: E402
 
@@ -71,7 +71,7 @@ def run_task(scenario: str, decomp: str, filt: str, n_iter: int, n_sim: int, see
     cfg = SCENARIOS[scenario]
     pipeline = RecordingPipeline(DECOMPOSITIONS[decomp], OUTLIER_FILTERS[filt], n_iter=n_iter,
                                  name=method_name(decomp, filt))
-    tester = MonteCarloTester(bgen_kwargs={"n": cfg["n"]}, seed=seed)
+    tester = make_tester(scenario, seed)
     t0 = time.perf_counter()
     df = tester.perform_test(
         n_simulations=n_sim,

@@ -30,6 +30,27 @@ class MonteCarloTester:
         self.results = []
         self.trajectories = []
 
+    def generate_trajectory(self, bgen_gen_kwargs, egen_gen_kwargs, eps_kwargs):
+        """Jedna trajektoria: prawdziwa baza, excess, szum (w skali log) i obserwacje.
+
+        Podklasy mogą podmienić generator (np. LCMonteCarloTester), zachowując
+        całą resztę testu: pipeline'y, metryki i format wyników.
+        """
+        b_t = self.bgen.create_baseline(**bgen_gen_kwargs)
+
+        egen = ExcessGenerator(b_t, rng=self.rng, **self.egen_kwargs)
+        excess = egen.get_excess(**egen_gen_kwargs)
+        eps = egen.generate_epsilon(**eps_kwargs)
+
+        return {
+            "baseline": b_t,
+            "excess": excess,
+            "noise": eps,
+            "observed": (b_t + excess) * np.exp(eps),
+            "components": egen.components,
+            "pandemic_period": egen.pandemic_period,
+        }
+
     def perform_test(
         self,
         n_simulations,
@@ -50,14 +71,11 @@ class MonteCarloTester:
         trajectories = []
 
         for sim_id in range(n_simulations):
-            b_t = self.bgen.create_baseline(**bgen_gen_kwargs)
+            gen = self.generate_trajectory(bgen_gen_kwargs, egen_gen_kwargs, eps_kwargs)
+            b_t, excess, eps, y = gen["baseline"], gen["excess"], gen["noise"], gen["observed"]
+            pandemic_period = gen["pandemic_period"]
 
-            egen = ExcessGenerator(b_t, rng=self.rng, **self.egen_kwargs)
-            excess = egen.get_excess(**egen_gen_kwargs)
-            eps = egen.generate_epsilon(**eps_kwargs)
-
-            y = (b_t + excess) * np.exp(eps)
-            for name, arr in [("b_t", b_t), ("excess", excess), ("eps", eps)]:
+            for name, arr in [("b_t", b_t), ("excess", excess), ("eps", eps), ("y", y)]:
                 if not np.isfinite(arr).all():
                     raise ValueError(f"Sim {sim_id}: NaN/inf w {name}")
 
@@ -69,7 +87,7 @@ class MonteCarloTester:
             context = {
                 "baseline_true": b_t,
                 "excess_true": excess,
-                "pandemic_period": egen.pandemic_period,
+                "pandemic_period": pandemic_period,
                 "reference_baseline": np.asarray(baseline_ols_raw(y), dtype=float),
             }
 
@@ -78,8 +96,8 @@ class MonteCarloTester:
                 "baseline_true": np.asarray(b_t).copy(),
                 "excess_true": np.asarray(excess).copy(),
                 # Składowe excessu (spikes, waves, pandemic) i okres pandemii (start, koniec) lub None
-                "excess_components": {name: arr.copy() for name, arr in egen.components.items()},
-                "pandemic_period": egen.pandemic_period,
+                "excess_components": {name: np.asarray(arr).copy() for name, arr in gen["components"].items()},
+                "pandemic_period": pandemic_period,
                 "noise": np.asarray(eps).copy(),
                 "observed": np.asarray(y).copy(),
                 "pipelines": {},
@@ -119,7 +137,7 @@ class MonteCarloTester:
                 comp_vals = [call_metric(metric, b_hat, b_t, context) for metric in base_comp_metrics]
 
                 run_results.append(
-                    [sim_id, pipeline.name, egen.pandemic_period is not None]
+                    [sim_id, pipeline.name, pandemic_period is not None]
                     + baseline_vals + excess_vals + comp_vals
                 )
 

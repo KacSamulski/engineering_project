@@ -36,6 +36,7 @@ from scr.automated_analysis.metrics import (  # noqa: E402
     baseline_estim_metrics,
     excess_estim_metrics,
 )
+from scr.automated_analysis.lc_generator import LCMonteCarloTester  # noqa: E402
 from scr.automated_analysis.monte_carlo_tester import MonteCarloTester  # noqa: E402
 from scr.estim_methods.iterative import DECOMPOSITIONS, IterativePipeline  # noqa: E402
 from scr.estim_methods.outlier_filters import OUTLIER_FILTERS  # noqa: E402
@@ -54,6 +55,10 @@ SCENARIOS = {
     "S1_bez_pandemii": dict(n=1383, egen={"p_pandemic": 0.0}),
     # 10 lat historii, pandemia zawsze: anomalie zajmują większą część szeregu
     "S2_krotka_historia": dict(n=520, egen={"p_pandemic": 1.0}),
+    # Generator LC (Total, obie płcie; scr/automated_analysis/lc_generator.py): sezonowość
+    # z profilu tygodniowego, epidemie zimą, upały latem, tło AR(2); pandemia jak w S0
+    "S3_LC": dict(n=1383, generator="lc", egen={}),
+    "S4_LC_bez_pandemii": dict(n=1383, generator="lc", egen={"p_pandemic": 0.0}),
 }
 
 METHODS = [(d, f) for d in DECOMPOSITIONS for f in [NO_FILTER, *OUTLIER_FILTERS]]
@@ -105,6 +110,14 @@ def method_name(decomp: str, filt: str) -> str:
     return f"{decomp} | {filt}"
 
 
+def make_tester(scenario: str, seed: int):
+    """Tester dla scenariusza: generator domyślny albo generator LC."""
+    cfg = SCENARIOS[scenario]
+    if cfg.get("generator") == "lc":
+        return LCMonteCarloTester(n=cfg["n"], seed=seed)
+    return MonteCarloTester(bgen_kwargs={"n": cfg["n"]}, seed=seed)
+
+
 def run_task(scenario: str, decomp: str, filt: str, n_sim: int, seed: int) -> pd.DataFrame:
     """Jedna metoda w jednym scenariuszu na n_sim trajektoriach."""
     cfg = SCENARIOS[scenario]
@@ -114,7 +127,7 @@ def run_task(scenario: str, decomp: str, filt: str, n_sim: int, seed: int) -> pd
         n_iter=N_ITER,
         name=method_name(decomp, filt),
     )
-    tester = MonteCarloTester(bgen_kwargs={"n": cfg["n"]}, seed=seed)
+    tester = make_tester(scenario, seed)
     t0 = time.perf_counter()
     df = tester.perform_test(
         n_simulations=n_sim,

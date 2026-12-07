@@ -29,7 +29,7 @@ import pandas as pd  # noqa: E402
 from scipy import stats  # noqa: E402
 
 OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
-SCENARIOS = ["S0_domyslny", "S1_bez_pandemii", "S2_krotka_historia"]
+SCENARIOS = ["S0_domyslny", "S1_bez_pandemii", "S2_krotka_historia", "S3_LC", "S4_LC_bez_pandemii"]
 REFERENCE = "OLS | Brak"
 PRIMARY = "baseline_rmse"   # metryka główna rankingu
 ALPHA = 0.05
