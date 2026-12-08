@@ -10,10 +10,8 @@
 6. [Pipeline](#6-pipeline)
 7. [Case study](#7-case-study)
 8. [Sposób porównywania metod](#8-sposób-porównywania-metod)
-9. [Wyniki](#9-wyniki)
-10. [Wnioski](#10-wnioski)
-11. [Ograniczenia i dalsze kierunki](#11-ograniczenia-i-dalsze-kierunki)
-12. [Bibliografia](#12-bibliografia)
+9. [Wyniki, wnioski i dalsze kierunki](#9-wyniki-wnioski-i-dalsze-kierunki)
+10. [Bibliografia](#10-bibliografia)
 
 ## 1. Wprowadzenie do problemu
 
@@ -452,12 +450,38 @@ Zwracana tabela (`DataFrame`) zawiera jeden wiersz na parę `(simulation_id, pip
 * **Wykres pudełkowy (boxplot)** — pokazuje rozkład wybranej metryki pomiędzy symulacjami wraz z poszczególnymi punktami.
 * **Inspektor trajektorii** — pozwala wybrać konkretny numer symulacji i porównać na wspólnym wykresie $Y_t$, $B_t$, $E_t$ oraz estymaty wszystkich pipeline’ów wraz z ich metrykami dla tego jednego przebiegu.
 
-## 9. Wyniki
+## 9. Wyniki, wnioski i dalsze kierunki
 
-## 10. Wnioski
+### 9.1. Wyniki i wnioski
 
-## 11. Ograniczenia i dalsze kierunki
+Wszystkie 28 kombinacji czterech dekompozycji i siedmiu wariantów filtra, wliczając brak filtra, porównaliśmy na tych samych 500 trajektoriach w trzech scenariuszach generatora: domyślnym, bez pandemii oraz z dziesięcioletnią historią. Rysunek 10 przedstawia wyniki dla scenariusza domyślnego, który najlepiej odpowiada danym dla Polski. Pełne rankingi, testy statystyczne i wyniki pozostałych scenariuszy znajdują się w `case_study/method_comparison/`.
 
-## 12. Bibliografia
+![Porównanie metod w scenariuszu domyślnym](img/porownanie_metod.png)
+
+*Rysunek 10. Średni błąd linii bazowej na 100 tys. osób oraz błąd łącznej nadwyżki w procentach dla wszystkich kombinacji dekompozycji i filtra w scenariuszu domyślnym.*
+
+1. O jakości linii bazowej decyduje przede wszystkim filtrowanie obserwacji odstających, a dopiero w drugiej kolejności wybór dekompozycji. Widać to w pierwszej kolumnie rysunku 10: nieodporne dekompozycje bez filtra mają błąd linii bazowej od 39 do 43 na 100 tys. osób, bo tygodnie epidemii podciągają linię bazową w górę. W efekcie łączna nadwyżka jest zaniżona o 22–27%. Dobry filtr zmniejsza błąd linii bazowej o 56–66%, a błąd nadwyżki do kilku procent, niezależnie od tego, z którą nieodporną dekompozycją działa.
+
+2. Najlepiej wypada regresja harmoniczno-splajnowa z filtrem z histerezą. W scenariuszu domyślnym zajmuje pierwsze miejsce zarówno w rankingu łączącym kilka miar, jak i według samego błędu linii bazowej. Tuż za nią są ta sama regresja z jednostronnym filtrem MAD i z filtrem MRS, a test statystyczny nie pozwala odróżnić tych trzech metod. W scenariuszu bez pandemii prowadzi regresja z filtrem MRS, a przy krótkiej, dziesięcioletniej historii dekompozycja falkowa z histerezą, jednak regresja z histerezą w obu przypadkach pozostaje w grupie metod nieodróżnialnych od najlepszej.
+
+3. Filtry jednostronne, usuwające tylko nadwyżki, działają lepiej od dwustronnego filtra MAD. Ten ostatni usuwa również tygodnie z niedoborem zgonów, przez co podnosi linię bazową. Histereza ma przewagę nad pozostałymi filtrami, bo oznacza całą falę razem ze zboczami, a nie tylko tygodnie przekraczające próg. Filtr RFD jako jedyny w każdej konfiguracji pogarsza linię bazową, ponieważ na wielotygodniowych falach wykrywa głównie ich początek. Filtr VPT1 poprawia wynik, ale wyraźnie słabiej niż pozostałe filtry, bo zawsze odcina stały odsetek tygodni niezależnie od tego, czy wystąpiła anomalia.
+
+4. Regresja medianowa jest odporna sama w sobie: bez filtra ma ponad dwukrotnie mniejszy błąd niż pozostałe dekompozycje bez filtra, a dodanie filtra prawie nic nie zmienia, co widać w ostatnim wierszu rysunku 10. Przegrywa jednak z regresją harmoniczno-splajnową połączoną z dobrze dobranym filtrem. Dekompozycja falkowa z RSC sprawdza się najlepiej przy krótkiej historii danych. Dekompozycja sin-EWMA z filtrem najdokładniej odtwarza łączną nadwyżkę, lecz wyraźnie traci na dokładności linii bazowej na początku i końcu szeregu.
+
+5. Trzy iteracje pipeline'u wystarczają. Przy jednej iteracji błąd linii bazowej najlepszej metody jest o około jedną trzecią większy, bo filtr działa wtedy na resztach z dekompozycji zniekształconej jeszcze przez epidemie. Kolejne iteracje ponad trzy poprawiają wynik już tylko nieznacznie.
+
+6. W praktyce rekomendujemy regresję harmoniczno-splajnową z filtrem z histerezą o progach $k_{\mathrm{high}} = 2{,}25$ i $k_{\mathrm{low}} = 0{,}25$ oraz trzema iteracjami. Te progi są ustawione w aplikacji jako domyślne. Prostszą alternatywą o niemal takiej samej jakości jest jednostronny filtr MAD z progiem $k = 1{,}5$. Filtr MRS daje podobne wyniki, ale liczy się kilkakrotnie dłużej. Na danych dla Polski wybór metody ma istotne skutki: nadwyżka współczynnika zgonów w latach 2020–2022 wynosi 5,5% według regresji bez filtra i 15,9% według regresji z filtrem z histerezą. Wszystkie powyższe wnioski opierają się na danych syntetycznych, a ich ograniczenia omawia punkt 9.2.
+
+### 9.2. Ograniczenia i dalsze kierunki
+
+Najważniejszym ograniczeniem jest to, że wszystkie porównania opierają się na jednym generatorze danych syntetycznych, a jego budowa sprzyja regresji harmoniczno-splajnowej. Linia bazowa z generatora jest sumą gładkiego trendu i sezonowości złożonej z trzech harmonicznych o okresie rocznym, której kształt powtarza się co roku. Regresja harmoniczno-splajnowa zakłada niemal dokładnie taki model: gładki trend opisany splajnem i dwie pary harmonicznych o tym samym okresie, przy czym trzecia harmoniczna generatora ma najwyżej jedną trzecią wagi pierwszej. Model jest więc prawie poprawnie wyspecyfikowany i po usunięciu epidemii odtwarza linię bazową bardzo dokładnie. Metody nieparametryczne, takie jak sin-EWMA czy dekompozycja falkowa, nie korzystają z tej wiedzy o postaci linii bazowej. Część przewagi regresji harmoniczno-splajnowej wynika zatem z budowy generatora i na danych o innej strukturze może być mniejsza.
+
+Podobne uproszczenia dotyczą nadwyżki i szumu. W generatorze nadwyżka jest wyłącznie dodatnia, a szum ma stałą wariancję, co sprzyja filtrom jednostronnym z jednym progiem dla całego szeregu. Progi filtrów MAD i histerezy dobraliśmy na tym samym generatorze, choć na innych trajektoriach niż w porównaniu, więc ich optymalność również dotyczy danych o tej strukturze. W danych rzeczywistych amplituda sezonowości zmienia się z roku na rok, a zmienność szumu zależy od pory roku i grupy wieku. Prawdziwa linia bazowa danych rzeczywistych pozostaje nieznana, dlatego wyniki dla Polski jedynie ilustrują działanie metod. Porównanie objęło ponadto tylko jeden kraj i współczynnik zgonów dla całej populacji.
+
+Najważniejszym kierunkiem dalszych prac jest sprawdzenie wyników na generatorach o innej strukturze linii bazowej. Naturalnym kandydatem jest tygodniowy model Lee-Cartera z `notebooks/symulacja_wLC.ipynb`, skalibrowany na danych STMF dla Polski. Jego linia bazowa ma swobodny profil tygodniowy, zmienną z roku na rok amplitudę sezonowości i trend opisany losowym lokalnym trendem liniowym, więc nie należy do rodziny modeli regresji harmoniczno-splajnowej. Jeśli ranking metod utrzyma się także na takich danych, wnioski z porównania będą znacznie mocniejsze. Uzupełnieniem może być schemat półsyntetyczny, w którym tłem jest rzeczywisty szereg z lat bez pandemii, a nadwyżka jest do niego dodawana, jak w `case_study/sin_ewma_span.ipynb`.
+
+Warto też porównać metody na danych innych krajów dostępnych w STMF oraz w poszczególnych grupach wieku, a od strony samych metod rozważyć progi filtrów dostosowane do zmiennej w czasie zmienności szumu oraz przedziały niepewności dla linii bazowej i nadwyżki, potrzebne w zastosowaniach ubezpieczeniowych.
+
+## 10. Bibliografia
 
 - Janczura, J., Trück, S., Weron, R., Wolff, R. C. (2013). Identifying spikes and seasonal components in electricity spot price data: A guide to robust modeling. *Energy Economics*, 38, 96–110.
