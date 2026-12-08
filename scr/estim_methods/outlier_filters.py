@@ -1,6 +1,6 @@
 """Filtry outlierów - KROK 2 pipeline'u iteracyjnego (scr/estim_methods/iterative.py).
 
-Każdy filtr dostaje względne reszty r_t = y_t / B_t - 1 (ta sama skala co Excess)
+Każdy filtr dostaje względne reszty r_t = y_t / B_t - 1 (ułamek bazy; Excess raportujemy bezwzględnie)
 i zwraca oczyszczone reszty tej samej długości. Tygodnie uznane za outliery
 dostają resztę 0, czyli po kroku 3 wartość bazy z kroku 1 - z wyjątkiem RFD,
 który zostaje w oryginalnej postaci (wartość z poprzedniego tygodnia).

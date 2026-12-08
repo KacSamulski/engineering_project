@@ -19,11 +19,13 @@ Wynik zakładu ubezpieczeń na życie zależy od tego, ile zgonów faktycznie wy
 
 Tygodniowa liczba zgonów jest wypadkową kilku nakładających się zjawisk. Najwolniej zmienia się trend długoterminowy, odzwierciedlający starzenie się populacji i postęp w ochronie zdrowia. Nakłada się na niego sezonowość roczna ze szczytem w miesiącach zimowych i minimum latem. Obraz uzupełniają szum losowy i krótkotrwałe szoki, takie jak epidemie grypy czy fale upałów.
 
-Miarą skutków takich szoków jest nadwyżkowa śmiertelność. Jej wyznaczenie wymaga linii bazowej $B_t$, czyli poziomu śmiertelności, jakiego należałoby oczekiwać w tygodniu $t$ przy braku szoków. Nadwyżkę definiujemy jako względne odchylenie obserwacji $P_t$ od linii bazowej:
+Miarą skutków takich szoków jest nadwyżkowa śmiertelność. Jej wyznaczenie wymaga linii bazowej $B_t$, czyli poziomu śmiertelności, jakiego należałoby oczekiwać w tygodniu $t$ przy braku szoków. Nadwyżkę definiujemy jako różnicę między obserwowanym współczynnikiem zgonów $P_t$ a linią bazową:
 
 $$
-E_t = \frac{P_t}{B_t} - 1.
+E_t = P_t - B_t.
 $$
+
+Nadwyżka jest więc wyrażona w tych samych jednostkach co współczynnik zgonów, tak jak szok katastroficzny z Solvency II. W wykresach i tabelach podajemy ją w przeliczeniu na 100 tys. osób. Łączną nadwyżkę w danym okresie podajemy też jako procent linii bazowej, $\sum_t E_t / \sum_t B_t$, co pozwala porównywać grupy wieku o różnym poziomie śmiertelności.
 
 Linia bazowa jest jednak nieobserwowalna i trzeba ją oszacować z tych samych danych, w których występują szoki. Klasyczne metody estymacji trendu i sezonowości traktują wszystkie obserwacje jednakowo, więc tygodnie epidemii podnoszą oszacowaną linię bazową. W efekcie część nadmiarowych zgonów zostaje uznana za normalny poziom śmiertelności, a nadwyżka jest zaniżona.
 
@@ -125,7 +127,7 @@ Główny wykres przedstawia tygodniowe współczynniki zgonów od 2000 roku w po
 
 *Rysunek 4. Główny wykres dla trzech metod, przybliżony do lat 2017–2024. Kropki oznaczają tygodnie uznane przez filtry za obserwacje odstające.*
 
-Pod głównym wykresem znajdują się wykresy nadwyżki śmiertelności, osobne dla każdej metody. Nadwyżka dodatnia jest zaznaczona kolorem czerwonym, a ujemna niebieskim. Panele mają wspólną skalę osi pionowej, więc wielkości nadwyżki można porównywać bezpośrednio.
+Pod głównym wykresem znajdują się wykresy nadwyżki śmiertelności, osobne dla każdej metody, wyrażone na 100 tys. osób. Nadwyżka dodatnia jest zaznaczona kolorem czerwonym, a ujemna niebieskim. Panele mają wspólną skalę osi pionowej, więc wielkości nadwyżki można porównywać bezpośrednio.
 
 ![Wykresy nadwyżki](img/analiza_nadwyzka.png)
 
@@ -191,6 +193,74 @@ Filtry działają w kroku 2 potoku iteracyjnego na względnych resztach, po wst�
 
 
 ## 6. Pipeline
+
+Wszystkie metody dostępne w aplikacji i porównywane w sekcji 9 mają tę samą budowę: są pipeline'em złożonym z metody dekompozycji i filtra obserwacji odstających. Ta sekcja opisuje, jak działa pipeline i dlaczego ma właśnie taką postać.
+
+### 6.1. Idea
+
+Klasyczne metody dekompozycji, takie jak regresja harmoniczno-splajnowa, sin-EWMA czy dekompozycja falkowa, traktują wszystkie tygodnie jednakowo, więc fale epidemii podnoszą wyznaczoną linię bazową. Jednym ze sposobów rozwiązania tego problemu jest budowanie odporności w każdą metodę osobno, na przykład przez zmianę funkcji straty. Pipeline robi to inaczej: odporność zapewnia z zewnątrz, przez oddzielenie dwóch zadań.
+
+1. **Dekompozycja** wyznacza linię bazową, czyli trend i sezonowość.
+2. **Filtr** wskazuje w resztach tygodnie odstające i neutralizuje je, zanim dekompozycja zostanie policzona ponownie.
+
+Ten schemat przenieśliśmy z modelowania cen energii elektrycznej (Janczura i in., 2013), gdzie służy do oddzielenia składowej sezonowej od skoków cen. Jego zaletą jest modułowość: każdą metodę dekompozycji można połączyć z każdym filtrem, bez zmian w żadnej z nich.
+
+### 6.2. Przebieg krok po kroku
+
+Oznaczmy przez $P_t$ obserwowany tygodniowy współczynnik zgonów, przez $D$ wybraną metodę dekompozycji, a przez $F$ wybrany filtr. Pipeline zaczyna od oryginalnego szeregu, $\tilde P^{(0)} = P$, i powtarza w pętli trzy kroki. Kolejne przebiegi pętli numerujemy przez $i = 1, 2, \dots$
+
+```text
+           ┌───────────────────────────────────────────────────────────┐
+           ▼                                                           │
+   P̃ ─► [1] dekompozycja  B = D(P̃)                                     │
+           │                                                           │
+           ▼                                                           │
+       [2] reszty względne r = P / B − 1  ─►  filtr  r̃ = F(r)          │
+           │                                                           │
+           ▼                                                           │
+      [3] odbudowa szeregu  P̃ = B · (1 + r̃)  ── zbiór obserwacji ──────┘
+           │                                  odstających się zmienił
+           │                                  i limit nieosiągnięty
+           ▼
+      [4] ostateczna linia bazowa  B̂ = D(P̃)
+```
+
+**Krok 1 – dekompozycja.** Metoda $D$ wyznacza wstępną linię bazową z bieżącego szeregu: $B^{(i)} = D\big(\tilde P^{(i-1)}\big)$. W pierwszym przebiegu jest to szereg oryginalny, więc linia bazowa jest jeszcze zawyżona przez epidemie.
+
+**Krok 2 – filtr.** Filtr otrzymuje reszty względne, liczone zawsze względem oryginalnych obserwacji:
+
+$$
+r_t = \frac{P_t}{B^{(i)}_t} - 1, \qquad \tilde r = F(r).
+$$
+
+Tygodnie, które filtr uzna za odstające, dostają resztę równą zeru (wyjątkiem jest filtr RFD, zob. 6.3). Pozostałe reszty nie zmieniają się.
+
+**Krok 3 – odbudowa szeregu.** Trend i sezonowość wracają do oczyszczonych reszt: $\tilde P^{(i)}_t = B^{(i)}_t \,(1 + \tilde r_t)$. W tygodniach zwykłych daje to z powrotem oryginalną obserwację $P_t$, a w tygodniach odstających wartość linii bazowej $B^{(i)}_t$, czyli poziom, jaki byłby bez szoku.
+
+**Warunek stopu.** Pętla kończy się, gdy zbiór tygodni uznanych za odstające jest taki sam jak w poprzednim przebiegu albo gdy osiągnięty zostanie limit iteracji. Domyślny limit to 3 iteracje, co uzasadnia wniosek 5 w punkcie 9.1.
+
+**Krok 4 – ostateczna estymacja.** Ta sama metoda $D$ liczy linię bazową na oczyszczonym szeregu: $\hat B = D\big(\tilde P\big)$. Pipeline zwraca linię bazową $\hat B$, z której nadwyżkę wyznacza się zgodnie z sekcją 1 jako $\hat E_t = P_t - \hat B_t$.
+
+### 6.3. Uzasadnienie przyjętych rozwiązań
+
+**Reszty zawsze względem oryginału.** Gdyby w kolejnych przebiegach filtr działał na już oczyszczonym szeregu $\tilde P$, tydzień raz uznany za odstający pozostałby „naprawiony” na zawsze, nawet jeśli był to błąd pierwszej, zawyżonej dekompozycji. Ponieważ reszty liczone są względem $P_t$, każdy tydzień jest w każdym przebiegu oceniany od nowa. Tydzień, który przestał być odstający, wraca do swojej prawdziwej wartości.
+
+**Zastąpienie wartością linii bazowej.** Wyzerowanie reszty oznacza przyjęcie, że w tym tygodniu nie było szoku. W odróżnieniu od usunięcia obserwacji szereg zachowuje regularną siatkę tygodni, której wymagają metody falkowe, EWMA i RSC. Wyjątkiem jest filtr RFD, pozostawiony w oryginalnej postaci, który zastępuje wykryty tydzień wartością z tygodnia poprzedniego.
+
+**Pętla zamiast jednego przebiegu.** Pierwsza dekompozycja jest zawyżona przez epidemie, więc reszty w trakcie fali są zaniżone, a filtr wykrywa głównie jej szczyt. Po jego usunięciu linia bazowa się obniża, a w kolejnym przebiegu nad próg wychodzą także zbocza fali. Każda iteracja odsłania więc większą część anomalii.
+
+**Ostateczna dekompozycja tą samą metodą.** Linia bazowa z kroku 1 ostatniego przebiegu była liczona na szeregu sprzed ostatniego filtrowania. Krok 4 wyznacza ją na szeregu w pełni oczyszczonym. Użycie tej samej metody sprawia, że końcowa linia bazowa ma kształt typowy dla wybranej dekompozycji, a filtr zmienia tylko wartości tygodni odstających w szeregu, na którym jest ona liczona.
+
+### 6.4. Elementy pipeline'u
+
+Każda metoda dekompozycji jest funkcją, która przyjmuje szereg i zwraca linię bazową tej samej długości. Każdy filtr przyjmuje reszty względne i zwraca reszty oczyszczone. Ten wspólny interfejs pozwala połączyć dowolną dekompozycję z dowolnym filtrem.
+
+| Element | Dostępne warianty |
+|---|---|
+| Dekompozycja (kroki 1 i 4) | regresja harmoniczno-splajnowa (OLS), sin-EWMA, dekompozycja falkowa (6 poziomów) z RSC, regresja medianowa (Robust OLS) |
+| Filtr (krok 2) | RFD, VPT1, MAD, MAD jednostronny, histereza, MRS lub „Brak” |
+
+Opcja „Brak” oznacza samą dekompozycję, wykonaną raz na oryginalnym szeregu, bez filtra i bez pętli. Służy jako punkt odniesienia: pokazuje, ile zmienia dodanie filtra do danej dekompozycji. Razem z tą opcją daje to 4 × 7 = 28 kombinacji, które porównujemy w sekcji 9. Progi filtrów są stałe: dla MAD i histerezy zostały dobrane w case study opisanych w sekcji 7, dla RFD i VPT1 przyjęliśmy wartości klasyczne, a filtr MRS uznaje tydzień za odstający, gdy prawdopodobieństwo stanu epidemii przekracza 0,5.
 
 ## 7. Case study
 
@@ -470,7 +540,7 @@ Wszystkie 28 kombinacji czterech dekompozycji i siedmiu wariantów filtra, wlicz
 
 5. Trzy iteracje pipeline'u wystarczają. Przy jednej iteracji błąd linii bazowej najlepszej metody jest o około jedną trzecią większy, bo filtr działa wtedy na resztach z dekompozycji zniekształconej jeszcze przez epidemie. Kolejne iteracje ponad trzy poprawiają wynik już tylko nieznacznie.
 
-6. W praktyce rekomendujemy regresję harmoniczno-splajnową z filtrem z histerezą o progach $k_{\mathrm{high}} = 2{,}25$ i $k_{\mathrm{low}} = 0{,}25$ oraz trzema iteracjami. Te progi są ustawione w aplikacji jako domyślne. Prostszą alternatywą o niemal takiej samej jakości jest jednostronny filtr MAD z progiem $k = 1{,}5$. Filtr MRS daje podobne wyniki, ale liczy się kilkakrotnie dłużej. Na danych dla Polski wybór metody ma istotne skutki: nadwyżka współczynnika zgonów w latach 2020–2022 wynosi 5,5% według regresji bez filtra i 15,9% według regresji z filtrem z histerezą. Wszystkie powyższe wnioski opierają się na danych syntetycznych, a ich ograniczenia omawia punkt 9.2.
+6. W praktyce rekomendujemy regresję harmoniczno-splajnową z filtrem z histerezą o progach $k_{\mathrm{high}} = 2{,}25$ i $k_{\mathrm{low}} = 0{,}25$ oraz trzema iteracjami. Te progi są ustawione w aplikacji jako domyślne. Prostszą alternatywą o niemal takiej samej jakości jest jednostronny filtr MAD z progiem $k = 1{,}5$. Filtr MRS daje podobne wyniki, ale liczy się kilkakrotnie dłużej. Na danych dla Polski wybór metody ma istotne skutki: łączna nadwyżka współczynnika zgonów w latach 2020–2022 wynosi 5,5% linii bazowej według regresji bez filtra i 15,9% według regresji z filtrem z histerezą. Wszystkie powyższe wnioski opierają się na danych syntetycznych, a ich ograniczenia omawia punkt 9.2.
 
 ### 9.2. Ograniczenia i dalsze kierunki
 

@@ -16,6 +16,9 @@ EXCESS_NEG_COLORS = ('rgb(31,119,180)', 'rgba(31,119,180,0.6)')
 # (odstęp jako ułamek zakresu danych), żeby kropki kilku metod się nie zasłaniały
 OUTLIER_ROW_GAP = 0.03
 
+# Nadwyżka na wykresie w przeliczeniu na 100 tys. osób (jak metryki w porównywarce)
+PER_100K = 1e5
+
 
 @dataclass
 class Analyzer:
@@ -36,7 +39,7 @@ class Analyzer:
 
     @staticmethod
     def excess_methods(all_methods):
-        """Metody, dla których rysujemy Excess - bez ORG (P/P - 1 = 0 zawsze)."""
+        """Metody, dla których rysujemy Excess - bez ORG (P - P = 0 zawsze)."""
         from scr.estim_methods.baselines import ORG_METHOD_NAME
         return [m for m in all_methods if m != ORG_METHOD_NAME]
 
@@ -118,9 +121,9 @@ class Analyzer:
         return self._result(method, col, sex)[1]
 
     def excess(self, method, col, sex):
-        """Excess_t = P_t / LTSC_t - 1."""
+        """Excess_t = P_t - LTSC_t (nadwyżka bezwzględna, w jednostkach szeregu)."""
         P = self._prepare(sex)[col].to_numpy(dtype=float)
-        return P / self.estimate(method, col, sex) - 1
+        return P - self.estimate(method, col, sex)
     #endregion
 
     #region ======== wygląd ========
@@ -230,7 +233,7 @@ class Analyzer:
         return fig
 
     def generate_excess_plot(self, age_groups, all_methods, sex='b', row_height=260):
-        """Excess_t = P_t / LTSC_t - 1, osobny panel dla każdej pary (metoda, grupa wiekowa).
+        """Excess_t = P_t - LTSC_t na 100 tys. osób, osobny panel dla każdej pary (metoda, grupa wiekowa).
 
         Styl jak w notebooku sin_ewma_podstawowy: nadwyżka wypełniona na czerwono,
         niedobór na niebiesko, cienka linia na zerze. Panele jednej grupy wiekowej
@@ -245,7 +248,7 @@ class Analyzer:
         if not panels:
             raise ValueError('Brak metod do wykresu Excess (ORG jest pomijana)')
 
-        excesses = {(m, c): self.excess(m, c, sex) for m, c in panels}
+        excesses = {(m, c): self.excess(m, c, sex) * PER_100K for m, c in panels}
 
         # Wspólny zakres Y w obrębie grupy wiekowej (różne grupy mają różną zmienność)
         yranges = {}
@@ -287,7 +290,7 @@ class Analyzer:
                     x=x, y=excess,
                     mode='lines', line=dict(width=0, color='rgba(0,0,0,0)'),
                     customdata=df_filtered[['Year', 'Week']].to_numpy(),
-                    hovertemplate='%{customdata[0]}, tydz. %{customdata[1]}: %{y:+.1%}<extra></extra>',
+                    hovertemplate='%{customdata[0]}, tydz. %{customdata[1]}: %{y:+.1f} na 100 tys.<extra></extra>',
                     hoverlabel=dict(bgcolor=np.where(excess >= 0, EXCESS_POS_COLORS[0], EXCESS_NEG_COLORS[0]),
                                     font_color='white'),
                     showlegend=False,
@@ -296,7 +299,7 @@ class Analyzer:
             )
 
             fig.add_hline(y=0, line_width=0.8, line_color='black', row=row, col=1)
-            fig.update_yaxes(title_text='Excess', tickformat='.0%', range=yranges[col], row=row, col=1)
+            fig.update_yaxes(title_text='Excess [na 100 tys.]', range=yranges[col], row=row, col=1)
 
         self._notebook_axes(fig, x)
         fig.update_xaxes(dtick=4)

@@ -65,5 +65,5 @@ with col2:
         fig_excess = analyzer.generate_excess_plot(age_groups=age_groups, all_methods=all_methods, sex=sex)
         # theme=None - zostawiamy własny styl wykresu (biały, z ramką) zamiast motywu Streamlita
         st.plotly_chart(fig_excess, width='stretch', theme=None)
-        st.caption("Potem gdy będziemy generować syntetyczny szereg ze znanym excessem to będzie można porównać, "
-                   "teraz to za dużo nie mówi")
+        st.caption("Excess = współczynnik zgonów − linia bazowa, na 100 tys. osób (roczny współczynnik zgonów). "
+                   "Panele jednej grupy wieku mają wspólną skalę osi pionowej.")
