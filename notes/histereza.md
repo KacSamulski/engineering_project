@@ -135,18 +135,18 @@ $$
 
 | Parametr | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `k_high` ($k_{\mathrm{high}}$) | `3.0` | próg zapłonu w jednostkach $\sigma_{\mathrm{MAD}}$; wyższy – epizody ze słabszym szczytem nie są wykrywane wcale, niższy – więcej zapłonów w szumie |
-| `k_low` ($k_{\mathrm{low}}$) | `1.5` | próg rozszerzania w jednostkach $\sigma_{\mathrm{MAD}}$; niższy – szersze obejmowanie zboczy, ale też więcej punktów szumu przy epizodzie i łatwiejsze łączenie sąsiednich odcinków, wyższy – filtr bliższy filtrowi jednoprogowemu |
+| `k_high` ($k_{\mathrm{high}}$) | `2.25` | próg zapłonu w jednostkach $\sigma_{\mathrm{MAD}}$; wyższy – epizody ze słabszym szczytem nie są wykrywane wcale, niższy – więcej zapłonów w szumie |
+| `k_low` ($k_{\mathrm{low}}$) | `0.25` | próg rozszerzania w jednostkach $\sigma_{\mathrm{MAD}}$; niższy – szersze obejmowanie zboczy, ale też więcej punktów szumu przy epizodzie i łatwiejsze łączenie sąsiednich odcinków, wyższy – filtr bliższy filtrowi jednoprogowemu |
 
-Domyślne $k_{\mathrm{high}} = 3$ to reguła trzech odchyleń (dla szumu normalnego przekracza ją ok. 0,135% punktów), a domyślne $k_{\mathrm{low}} = 1{,}5$ to połowa progu wysokiego (przekracza go ok. 6,7% punktów szumu). Powinno zachodzić $k_{\mathrm{low}} \le k_{\mathrm{high}}$ (sekcja 2.5).
+Progi domyślne $(k_{\mathrm{high}}, k_{\mathrm{low}}) = (2{,}25;\ 0{,}25)$ dobrano na 300 trajektoriach z generatora skalibrowanego na danych STMF dla Polski (pipeline iteracyjny z regresją harmoniczno-splajnową, 3 iteracje), minimalizując względny błąd linii bazowej (`case_study/Histereza_dobor_progow.ipynb`). Błąd wynosi wtedy 1,35% wobec 1,45% przy dawnych progach $(3;\ 1{,}5)$ i 3,95% bez filtra. Mapa błędu jest płaska w okolicy optimum ($k_{\mathrm{high}}$ 2–2,75, $k_{\mathrm{low}}$ 0–0,75), więc wybór pary w tym obszarze nie ma praktycznego znaczenia. Przy optimum filtr oznacza 17% tygodni, w tym 4% tygodni spokojnych; mniej fałszywych alarmów (ok. 2%) dają pary $(2{,}5;\ 0{,}5)$ i $(2{,}25;\ 0{,}75)$. Powinno zachodzić $k_{\mathrm{low}} \le k_{\mathrm{high}}$ (sekcja 2.5).
 
 Wywołanie z wartościami domyślnymi:
 
 ```python
 from scr.estim_methods.outlier_filters import filter_hysteresis
 
-x_clean = filter_hysteresis(x)                              # k_high=3.0, k_low=1.5
-x_clean = filter_hysteresis(x, k_high=3.0, k_low=1.5)       # to samo, jawnie
+x_clean = filter_hysteresis(x)                              # k_high=2.25, k_low=0.25
+x_clean = filter_hysteresis(x, k_high=2.25, k_low=0.25)     # to samo, jawnie
 ```
 
 ---
