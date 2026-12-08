@@ -85,7 +85,7 @@
     }
     section:first-of-type h2 { margin-top: 0; }
     h3 { font-size: 1.2rem; line-height: 1.35; margin: 2.5rem 0 .75rem; }
-    h3 .num { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: .35em; }
+    h3 .num, h4 .num { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: .35em; }
     h2 .num { color: var(--accent); margin-right: .35em; font-variant-numeric: tabular-nums; }
     p { margin: 0 0 1.15rem; text-wrap: pretty; }
     ul, ol.plain { padding-left: 1.4rem; margin: 0 0 1.25rem; }
@@ -103,17 +103,16 @@
       padding: 1rem 1.2rem; overflow-x: auto; margin: 0 0 1.4rem; line-height: 1.6;
     }
     pre code { background: none; padding: 0; font-size: .85rem; }
+    pre.diagram { line-height: 1.25; }
 
     /* Wzór */
     .math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", Georgia, serif; }
     .equation {
-      margin: 1.75rem 0; padding: 1.1rem 1rem; text-align: center; font-size: 1.35rem;
-      background: var(--accent-soft); border-radius: 10px;
+      margin: 1.75rem 0; padding: .4rem 1rem; text-align: center; font-size: 1.05rem;
+      background: var(--accent-soft); border-radius: 10px; overflow-x: auto; overflow-y: hidden;
     }
-    .frac { display: inline-block; vertical-align: middle; text-align: center; margin: 0 .2em; }
-    .frac > span { display: block; padding: 0 .3em; line-height: 1.3; }
-    .frac > span:first-child { border-bottom: 1.5px solid currentColor; }
-    sub { font-size: .7em; line-height: 0; }
+    .katex { font-size: 1.08em; }
+    h4 { font-size: 1.02rem; line-height: 1.4; margin: 1.9rem 0 .6rem; color: var(--text); }
 
     /* Rysunki */
     figure { margin: 2.25rem 0; }
@@ -134,13 +133,11 @@
     }
     td { border-top: 1px solid var(--line); }
     tbody tr:first-child td { border-top: 0; }
-    td:first-child { white-space: nowrap; }
-
-    /* Puste sekcje */
-    .todo {
-      color: var(--muted); font-style: italic; font-size: .95rem; margin: 0;
-      padding: .9rem 1.1rem; border: 1px dashed var(--line); border-radius: 10px; text-align: center;
+    td:first-child { min-width: 8.5rem; }
+    @media (min-width: 900px) {
+      .table-wrap.wide { width: min(1000px, 100vw - 4rem); margin-left: 50%; transform: translateX(-50%); }
     }
+
 
     /* Bibliografia */
     ol.refs { padding-left: 1.6rem; }
@@ -161,6 +158,10 @@
       figure { break-inside: avoid; }
     }
   </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+          onload="renderMathInElement(document.body, {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <div class="page">
@@ -183,228 +184,729 @@
       <li><a href="#pipeline">Pipeline</a></li>
       <li><a href="#case-study">Case study</a></li>
       <li><a href="#porownywanie">Sposób porównywania metod</a></li>
-      <li><a href="#wyniki">Wyniki</a></li>
-      <li><a href="#wnioski">Wnioski</a></li>
-      <li><a href="#ograniczenia">Ograniczenia i dalsze kierunki</a></li>
+      <li><a href="#wyniki">Wyniki, wnioski i dalsze kierunki</a></li>
       <li><a href="#bibliografia">Bibliografia</a></li>
     </ol>
   </nav>
 
   <main>
 
-    <!-- 1 -->
     <section id="wprowadzenie">
-      <h2><span class="num">1.</span>Wprowadzenie do problemu</h2>
 
-      <p>Wynik zakładu ubezpieczeń na życie zależy od tego, ile zgonów faktycznie wystąpi w porównaniu z przyjętymi założeniami. Gdy przez kilka tygodni umiera wyraźnie więcej osób niż zwykle, wypłaty rosną ponad oczekiwania. Regulacje Solvency II uwzględniają to ryzyko w scenariuszu katastroficznym, który zakłada wzrost współczynników śmiertelności o 0,15 punktu procentowego w ciągu roku, a pandemia COVID-19 pokazała, że szok tej skali jest realny. Aby ocenić rozmiar takiego zdarzenia, trzeba wiedzieć, ile zgonów wystąpiłoby w zwykłych warunkach. Wyznaczenie tego poziomu odniesienia jest przedmiotem projektu.</p>
+    <h2><span class="num">1.</span>Wprowadzenie do problemu</h2>
 
-      <p>Tygodniowa liczba zgonów jest wypadkową kilku nakładających się zjawisk. Najwolniej zmienia się trend długoterminowy, odzwierciedlający starzenie się populacji i postęp w ochronie zdrowia. Nakłada się na niego sezonowość roczna ze szczytem w miesiącach zimowych i minimum latem. Obraz uzupełniają szum losowy i krótkotrwałe szoki, takie jak epidemie grypy czy fale upałów.</p>
+    <p>Wynik zakładu ubezpieczeń na życie zależy od tego, ile zgonów faktycznie wystąpi w porównaniu z przyjętymi założeniami. Gdy przez kilka tygodni umiera wyraźnie więcej osób niż zwykle, wypłaty rosną ponad oczekiwania. Regulacje Solvency II uwzględniają to ryzyko w scenariuszu katastroficznym, który zakłada wzrost współczynników śmiertelności o 0,15 punktu procentowego w ciągu roku, a pandemia COVID-19 pokazała, że szok tej skali jest realny. Aby ocenić rozmiar takiego zdarzenia, trzeba wiedzieć, ile zgonów wystąpiłoby w zwykłych warunkach. Wyznaczenie tego poziomu odniesienia jest przedmiotem projektu.</p>
 
-      <p>Miarą skutków takich szoków jest nadwyżkowa śmiertelność. Jej wyznaczenie wymaga linii bazowej <i class="math">B<sub>t</sub></i>, czyli poziomu śmiertelności, jakiego należałoby oczekiwać w tygodniu <i class="math">t</i> przy braku szoków. Nadwyżkę definiujemy jako względne odchylenie obserwacji <i class="math">P<sub>t</sub></i> od linii bazowej:</p>
+    <p>Tygodniowa liczba zgonów jest wypadkową kilku nakładających się zjawisk. Najwolniej zmienia się trend długoterminowy, odzwierciedlający starzenie się populacji i postęp w ochronie zdrowia. Nakłada się na niego sezonowość roczna ze szczytem w miesiącach zimowych i minimum latem. Obraz uzupełniają szum losowy i krótkotrwałe szoki, takie jak epidemie grypy czy fale upałów.</p>
 
-      <div class="equation math" role="math" aria-label="E_t równa się P_t podzielone przez B_t minus 1">
-        <i>E<sub>t</sub></i> =
-        <span class="frac"><span><i>P<sub>t</sub></i></span><span><i>B<sub>t</sub></i></span></span>
-        − 1.
-      </div>
+    <p>Miarą skutków takich szoków jest nadwyżkowa śmiertelność. Jej wyznaczenie wymaga linii bazowej \(B_t\), czyli poziomu śmiertelności, jakiego należałoby oczekiwać w tygodniu \(t\) przy braku szoków. Nadwyżkę definiujemy jako różnicę między obserwowanym współczynnikiem zgonów \(P_t\) a linią bazową:</p>
 
-      <p>Linia bazowa jest jednak nieobserwowalna i trzeba ją oszacować z tych samych danych, w których występują szoki. Klasyczne metody estymacji trendu i sezonowości traktują wszystkie obserwacje jednakowo, więc tygodnie epidemii podnoszą oszacowaną linię bazową. W efekcie część nadmiarowych zgonów zostaje uznana za normalny poziom śmiertelności, a nadwyżka jest zaniżona.</p>
+    <div class="equation">\[E_t = P_t - B_t.\]</div>
 
-      <figure>
-        <img src="img/linia_bazowa_filtr.png" alt="Linia bazowa bez filtra i z filtrem" loading="lazy">
-        <figcaption><b>Rysunek 1.</b> Tygodniowy współczynnik zgonów w Polsce w latach 2015–2023 oraz linia bazowa wyznaczona regresją harmoniczno-splajnową bez filtra i z filtrem MAD.</figcaption>
-      </figure>
+    <p>Nadwyżka jest więc wyrażona w tych samych jednostkach co współczynnik zgonów, tak jak szok katastroficzny z Solvency II. W wykresach i tabelach podajemy ją w przeliczeniu na 100 tys. osób. Łączną nadwyżkę w danym okresie podajemy też jako procent linii bazowej, \(\sum_t E_t / \sum_t B_t\), co pozwala porównywać grupy wieku o różnym poziomie śmiertelności.</p>
 
-      <p>Celem projektu jest porównanie odpornych metod estymacji trendu i sezonowości, czyli metod wyznaczających linię bazową w sposób możliwie niewrażliwy na obserwacje odstające. Inspiracją są techniki opracowane do modelowania cen energii elektrycznej, w których podobną rolę odgrywają gwałtowne skoki cen. Główną ideę tego podejścia, czyli oddzielenie estymacji trendu i sezonowości od filtrowania skoków, przenieśliśmy na dane o śmiertelności.</p>
+    <p>Linia bazowa jest jednak nieobserwowalna i trzeba ją oszacować z tych samych danych, w których występują szoki. Klasyczne metody estymacji trendu i sezonowości traktują wszystkie obserwacje jednakowo, więc tygodnie epidemii podnoszą oszacowaną linię bazową. W efekcie część nadmiarowych zgonów zostaje uznana za normalny poziom śmiertelności, a nadwyżka jest zaniżona.</p>
 
-      <p>Porównanie metod utrudnia to, że dla danych rzeczywistych prawdziwa linia bazowa nie jest znana. Dlatego metody oceniamy przede wszystkim na danych syntetycznych o znanej linii bazowej i nadwyżce, generowanych wielokrotnie w symulacji Monte Carlo. Dane rzeczywiste służą do ilustracji działania metod.</p>
+    <figure>
+    <img src="img/linia_bazowa_filtr.png" alt="Linia bazowa bez filtra i z filtrem" width="1350" height="630" loading="lazy">
+    <figcaption><b>Rysunek 1.</b> Tygodniowy współczynnik zgonów w Polsce w latach 2015–2023 oraz linia bazowa wyznaczona regresją harmoniczno-splajnową bez filtra i z filtrem MAD.</figcaption>
+    </figure>
+
+    <p>Celem projektu jest porównanie odpornych metod estymacji trendu i sezonowości, czyli metod wyznaczających linię bazową w sposób możliwie niewrażliwy na obserwacje odstające. Inspiracją są techniki opracowane do modelowania cen energii elektrycznej, w których podobną rolę odgrywają gwałtowne skoki cen. Główną ideę tego podejścia, czyli oddzielenie estymacji trendu i sezonowości od filtrowania skoków, przenieśliśmy na dane o śmiertelności.</p>
+
+    <p>Porównanie metod utrudnia to, że dla danych rzeczywistych prawdziwa linia bazowa nie jest znana. Dlatego metody oceniamy przede wszystkim na danych syntetycznych o znanej linii bazowej i nadwyżce, generowanych wielokrotnie w symulacji Monte Carlo. Dane rzeczywiste służą do ilustracji działania metod.</p>
+
     </section>
 
-    <!-- 2 -->
     <section id="etapy">
-      <h2><span class="num">2.</span>Etapy prac</h2>
 
-      <p>Prace prowadziliśmy w pięcioosobowym zespole od połowy października do początku grudnia 2026 roku. Przebiegały one w następujących etapach:</p>
+    <h2><span class="num">2.</span>Etapy prac</h2>
 
-      <ul>
-        <li>Wczytanie danych STMF dla Polski i ich wstępna analiza eksploracyjna.</li>
-        <li>Przegląd metod odpornej estymacji trendu i sezonowości oraz podział metod między członków zespołu.</li>
-        <li>Ustalenie wspólnego schematu, w którym najpierw estymowana jest linia bazowa, a następnie w resztach wykrywane są obserwacje odstające.</li>
-        <li>Opracowanie metod, z których każda otrzymała notatkę z opisem teoretycznym i notebook z implementacją. Powstały kolejno VPT i RFD, sin-EWMA w wersji podstawowej i odpornej, dekompozycja falkowa z RSC, regresja medianowa oraz filtry MAD, histereza i MRS. Model LASSO-DFM pozostał eksperymentem poza główną częścią projektu.</li>
-        <li>Rozwój aplikacji Streamlit, prowadzony równolegle z opracowywaniem metod. Każda gotowa metoda trafiała do aplikacji i mogła zostać zestawiona z pozostałymi na danych rzeczywistych.</li>
-        <li>Budowa generatora syntetycznych szeregów ze znaną linią bazową i nadwyżką oraz porównywarki Monte Carlo oceniającej metody za pomocą zestawu metryk błędu.</li>
-        <li>Ujednolicenie metod w pipeline iteracyjny, w którym dowolną metodę dekompozycji można połączyć z dowolnym filtrem obserwacji odstających.</li>
-        <li>Poszukiwania kombinacji metod dającej najbardziej realistyczne wyniki.</li>
-        <li>Wspólne wyciąganie wniosków.</li>
-      </ul>
+    <p>Prace prowadziliśmy w pięcioosobowym zespole od połowy października do początku grudnia 2026 roku. Przebiegały one w następujących etapach:</p>
+
+    <ul>
+    <li>Wczytanie danych STMF dla Polski i ich wstępna analiza eksploracyjna.
+    </li>
+    <li>Przegląd metod odpornej estymacji trendu i sezonowości oraz podział metod między członków zespołu.
+    </li>
+    <li>Ustalenie wspólnego schematu, w którym najpierw estymowana jest linia bazowa, a następnie w resztach wykrywane są obserwacje odstające.
+    </li>
+    <li>Opracowanie metod, z których każda otrzymała notatkę z opisem teoretycznym i notebook z implementacją. Powstały kolejno VPT i RFD, sin-EWMA w wersji podstawowej i odpornej, dekompozycja falkowa z RSC, regresja medianowa oraz filtry MAD, histereza i MRS. Model LASSO-DFM pozostał eksperymentem poza główną częścią projektu.
+    </li>
+    <li>Rozwój aplikacji Streamlit, prowadzony równolegle z opracowywaniem metod. Każda gotowa metoda trafiała do aplikacji i mogła zostać zestawiona z pozostałymi na danych rzeczywistych.
+    </li>
+    <li>Budowa generatora syntetycznych szeregów ze znaną linią bazową i nadwyżką oraz porównywarki Monte Carlo oceniającej metody za pomocą zestawu metryk błędu.
+    </li>
+    <li>Ujednolicenie metod w pipeline iteracyjny, w którym dowolną metodę dekompozycji można połączyć z dowolnym filtrem obserwacji odstających.
+    </li>
+    <li>Poszukiwania kombinacji metod dającej najbardziej realistyczne wyniki.
+    </li>
+    <li>Wspólne wyciąganie wniosków.
+    </li></ul>
+
     </section>
 
-    <!-- 3 -->
     <section id="dane">
-      <h2><span class="num">3.</span>Dane</h2>
 
-      <p>Źródłem danych jest seria Short-Term Mortality Fluctuations, publikowana przez Human Mortality Database. Dane dla Polski pochodzą w niej pierwotnie z Eurostatu. Korzystamy z pliku <code>data/POLstmfout.csv</code>, a jego opis i metadane znajdują się w plikach <code>data/STMFNote.pdf</code> i <code>data/STMFmetadata.pdf</code>.</p>
+    <h2><span class="num">3.</span>Dane</h2>
 
-      <p>Szereg obejmuje 1383 tygodnie, od pierwszego tygodnia 2000 roku do 27. tygodnia 2026 roku. Tygodnie są numerowane zgodnie z normą ISO 8601, trwają od poniedziałku do niedzieli, a rok liczy zwykle 52 tygodnie. W badanym okresie 53 tygodnie miały lata 2004, 2009, 2015 i 2020, co trzeba uwzględnić przy modelowaniu sezonowości.</p>
+    <p>Źródłem danych jest seria Short-Term Mortality Fluctuations, publikowana przez Human Mortality Database. Dane dla Polski pochodzą w niej pierwotnie z Eurostatu. Korzystamy z pliku <code>data/POLstmfout.csv</code>, a jego opis i metadane znajdują się w plikach <code>data/STMFNote.pdf</code> i <code>data/STMFmetadata.pdf</code>.</p>
 
-      <p>Dane są podzielone według płci oraz pięciu grup wieku: 0–14, 15–64, 65–74, 75–84 i 85+. Dla każdej płci dostępne są też wartości dla całej populacji. Każdy przekrój zawiera dwie zmienne: tygodniową liczbę zgonów i tygodniowy współczynnik zgonów. Współczynnik jest ilorazem liczby zgonów w danym tygodniu i jednej pięćdziesiątej drugiej rocznej ekspozycji na ryzyko, jest więc wyrażony w skali roku. Dla całej populacji wynosi przeciętnie około 1%.</p>
+    <p>Szereg obejmuje 1383 tygodnie, od pierwszego tygodnia 2000 roku do 27. tygodnia 2026 roku. Tygodnie są numerowane zgodnie z normą ISO 8601, trwają od poniedziałku do niedzieli, a rok liczy zwykle 52 tygodnie. W badanym okresie 53 tygodnie miały lata 2004, 2009, 2015 i 2020, co trzeba uwzględnić przy modelowaniu sezonowości.</p>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Kolumna</th><th>Opis</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code>CountryCode</code></td><td>kod kraju, w naszym przypadku <code>POL</code></td></tr>
-            <tr><td><code>Year</code>, <code>Week</code></td><td>rok i numer tygodnia według ISO 8601</td></tr>
-            <tr><td><code>Sex</code></td><td>płeć: <code>m</code> oznacza mężczyzn, <code>f</code> kobiety, <code>b</code> obie płcie łącznie</td></tr>
-            <tr><td><code>0-14</code>, <code>15-64</code>, <code>65-74</code>, <code>75-84</code>, <code>85+</code>, <code>Total</code></td><td>liczby zgonów w grupach wieku i w całej populacji</td></tr>
-            <tr><td><code>0-14.1</code>, <code>15-64.1</code>, <code>65-74.1</code>, <code>75-84.1</code>, <code>85+.1</code>, <code>Total.1</code></td><td>współczynniki zgonów w tych samych grupach</td></tr>
-            <tr><td><code>Split</code></td><td>flaga oszacowania podziału na grupy wieku, w całym pliku równa 0</td></tr>
-            <tr><td><code>SplitSex</code></td><td>flaga oszacowania podziału według płci, w całym pliku równa 0</td></tr>
-            <tr><td><code>Forecast</code></td><td>wartość 1 oznacza współczynniki policzone na prognozowanej ekspozycji</td></tr>
-          </tbody>
-        </table>
-      </div>
+    <p>Dane są podzielone według płci oraz pięciu grup wieku: 0–14, 15–64, 65–74, 75–84 i 85+. Dla każdej płci dostępne są też wartości dla całej populacji. Każdy przekrój zawiera dwie zmienne: tygodniową liczbę zgonów i tygodniowy współczynnik zgonów. Współczynnik jest ilorazem liczby zgonów w danym tygodniu i jednej pięćdziesiątej drugiej rocznej ekspozycji na ryzyko, jest więc wyrażony w skali roku. Dla całej populacji wynosi przeciętnie około 1%.</p>
 
-      <p>W pliku źródłowym kolumny liczb zgonów i współczynników mają te same nazwy. Biblioteka pandas przy wczytywaniu dodaje do drugiej grupy przyrostek <code>.1</code> i pod takimi nazwami współczynniki występują w kodzie projektu.</p>
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th>Kolumna</th><th>Opis</th></tr></thead>
+    <tbody>
+    <tr><td><code>CountryCode</code></td><td>kod kraju, w naszym przypadku <code>POL</code></td></tr>
+    <tr><td><code>Year</code>, <code>Week</code></td><td>rok i numer tygodnia według ISO 8601</td></tr>
+    <tr><td><code>Sex</code></td><td>płeć: <code>m</code> oznacza mężczyzn, <code>f</code> kobiety, <code>b</code> obie płcie łącznie</td></tr>
+    <tr><td><code>0-14</code>, <code>15-64</code>, <code>65-74</code>, <code>75-84</code>, <code>85+</code>, <code>Total</code></td><td>liczby zgonów w grupach wieku i w całej populacji</td></tr>
+    <tr><td><code>0-14.1</code>, <code>15-64.1</code>, <code>65-74.1</code>, <code>75-84.1</code>, <code>85+.1</code>, <code>Total.1</code></td><td>współczynniki zgonów w tych samych grupach</td></tr>
+    <tr><td><code>Split</code></td><td>flaga oszacowania podziału na grupy wieku, w całym pliku równa 0</td></tr>
+    <tr><td><code>SplitSex</code></td><td>flaga oszacowania podziału według płci, w całym pliku równa 0</td></tr>
+    <tr><td><code>Forecast</code></td><td>wartość 1 oznacza współczynniki policzone na prognozowanej ekspozycji</td></tr>
+    </tbody>
+    </table>
+    </div>
 
-      <p>Dane za lata 2000–2025 są ostateczne, natomiast dane za 2026 rok mają charakter wstępny i mogą zostać skorygowane po napłynięciu spóźnionych zgłoszeń zgonów. Od 2024 roku rzeczywista ekspozycja nie jest jeszcze znana, dlatego współczynniki są liczone na ekspozycji prognozowanej, co sygnalizuje kolumna <code>Forecast</code>. Zerowe wartości kolumn <code>Split</code> i <code>SplitSex</code> oznaczają, że podział na grupy wieku i płeć pochodzi bezpośrednio z danych źródłowych i nie był szacowany.</p>
+    <p>W pliku źródłowym kolumny liczb zgonów i współczynników mają te same nazwy. Biblioteka pandas przy wczytywaniu dodaje do drugiej grupy przyrostek <code>.1</code> i pod takimi nazwami współczynniki występują w kodzie projektu.</p>
 
-      <p>Przeciętnie w Polsce umiera około 7,6 tys. osób tygodniowo. Średnia ta wzrosła z około 7,1 tys. w 2000 roku do 7,8 tys. w 2019 roku, a w 2021 roku sięgnęła prawie 10 tys. Najwyższy współczynnik zgonów przypadł na 45. tydzień 2020 roku i był 2,2 razy wyższy od mediany całego szeregu. Grupy wieku znacznie różnią się skalą. W grupie 0–14 umiera średnio około 50 osób tygodniowo, w pozostałych grupach od 1,7 do 2,1 tys. Przy kilkudziesięciu zgonach tygodniowo losowe wahania sięgają kilkunastu procent, dlatego szereg dla dzieci jest silnie zaszumiony i wymaga ostrożnej interpretacji.</p>
+    <p>Dane za lata 2000–2025 są ostateczne, natomiast dane za 2026 rok mają charakter wstępny i mogą zostać skorygowane po napłynięciu spóźnionych zgłoszeń zgonów. Od 2024 roku rzeczywista ekspozycja nie jest jeszcze znana, dlatego współczynniki są liczone na ekspozycji prognozowanej, co sygnalizuje kolumna <code>Forecast</code>. Zerowe wartości kolumn <code>Split</code> i <code>SplitSex</code> oznaczają, że podział na grupy wieku i płeć pochodzi bezpośrednio z danych źródłowych i nie był szacowany.</p>
 
-      <figure>
-        <img src="img/wspolczynnik_zgonow.png" alt="Współczynnik zgonów w latach 2000–2026" loading="lazy">
-        <figcaption><b>Rysunek 2.</b> Tygodniowy współczynnik zgonów w Polsce w latach 2000–2026 dla całej populacji.</figcaption>
-      </figure>
+    <p>Przeciętnie w Polsce umiera około 7,6 tys. osób tygodniowo. Średnia ta wzrosła z około 7,1 tys. w 2000 roku do 7,8 tys. w 2019 roku, a w 2021 roku sięgnęła prawie 10 tys. Najwyższy współczynnik zgonów przypadł na 45. tydzień 2020 roku i był 2,2 razy wyższy od mediany całego szeregu. Grupy wieku znacznie różnią się skalą. W grupie 0–14 umiera średnio około 50 osób tygodniowo, w pozostałych grupach od 1,7 do 2,1 tys. Przy kilkudziesięciu zgonach tygodniowo losowe wahania sięgają kilkunastu procent, dlatego szereg dla dzieci jest silnie zaszumiony i wymaga ostrożnej interpretacji.</p>
 
-      <p>W analizie korzystamy ze współczynników zgonów. Uwzględniają one zmiany liczebności populacji, więc ich trend nie wynika z samego wzrostu lub spadku liczby ludności. Współczynnik dla całej populacji nie jest jednak standaryzowany wiekiem, dlatego jego trend odzwierciedla również starzenie się społeczeństwa.</p>
+    <figure>
+    <img src="img/wspolczynnik_zgonow.png" alt="Współczynnik zgonów w latach 2000–2026" width="1350" height="540" loading="lazy">
+    <figcaption><b>Rysunek 2.</b> Tygodniowy współczynnik zgonów w Polsce w latach 2000–2026 dla całej populacji.</figcaption>
+    </figure>
+
+    <p>W analizie korzystamy ze współczynników zgonów. Uwzględniają one zmiany liczebności populacji, więc ich trend nie wynika z samego wzrostu lub spadku liczby ludności. Współczynnik dla całej populacji nie jest jednak standaryzowany wiekiem, dlatego jego trend odzwierciedla również starzenie się społeczeństwa.</p>
+
     </section>
 
-    <!-- 4 -->
     <section id="aplikacja">
-      <h2><span class="num">4.</span>Przewodnik po aplikacji</h2>
 
-      <p>Aplikacja napisana w bibliotece Streamlit pozwala zastosować opracowane metody do danych rzeczywistych i porównać je na danych syntetycznych bez pisania kodu.</p>
+    <h2><span class="num">4.</span>Przewodnik po aplikacji</h2>
 
-      <h3 id="uruchomienie"><span class="num">4.1.</span>Uruchomienie</h3>
+    <p>Aplikacja napisana w bibliotece Streamlit pozwala zastosować opracowane metody do danych rzeczywistych i porównać je na danych syntetycznych bez pisania kodu.</p>
 
-      <p>Aplikację uruchamia się z głównego katalogu repozytorium. Po utworzeniu i aktywowaniu środowiska wirtualnego należy zainstalować wymagane biblioteki oraz sam projekt, a następnie uruchomić serwer Streamlit:</p>
+    <h3 id="uruchomienie"><span class="num">4.1.</span>Uruchomienie</h3>
 
-      <pre><code>python -m venv .venv
+    <p>Aplikację uruchamia się z głównego katalogu repozytorium. Po utworzeniu i aktywowaniu środowiska wirtualnego należy zainstalować wymagane biblioteki oraz sam projekt, a następnie uruchomić serwer Streamlit:</p>
+
+    <pre><code>python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
 PYTHONPATH=./scr streamlit run scr/app/main.py</code></pre>
 
-      <p>Aplikacja otwiera się w przeglądarce pod adresem <code>http://localhost:8501</code>.</p>
+    <p>Aplikacja otwiera się w przeglądarce pod adresem <code>http://localhost:8501</code>.</p>
 
-      <h3 id="uklad"><span class="num">4.2.</span>Układ aplikacji</h3>
+    <h3 id="uklad"><span class="num">4.2.</span>Układ aplikacji</h3>
 
-      <p>Aplikacja składa się z dwóch stron dostępnych w menu panelu bocznego: „Automatyczna analiza danych” i „Porównywarka metod”. Pod menu znajduje się kreator metod, wspólny dla obu stron, więc metoda dodana na jednej stronie jest od razu dostępna na drugiej. W prawym górnym rogu umieszczono kółko wyboru koloru, którym można zmienić kolor wiodący interfejsu. Motyw jasny lub ciemny wybiera się w ustawieniach dostępnych w menu Streamlit, również w prawym górnym rogu.</p>
+    <p>Aplikacja składa się z dwóch stron dostępnych w menu panelu bocznego: „Automatyczna analiza danych” i „Porównywarka metod”. Pod menu znajduje się kreator metod, wspólny dla obu stron, więc metoda dodana na jednej stronie jest od razu dostępna na drugiej. W prawym górnym rogu umieszczono kółko wyboru koloru, którym można zmienić kolor wiodący interfejsu. Motyw jasny lub ciemny wybiera się w ustawieniach dostępnych w menu Streamlit, również w prawym górnym rogu.</p>
 
-      <figure class="wide">
-        <img src="img/aplikacja.png" alt="Strona aplikacji" loading="lazy">
-        <figcaption><b>Rysunek 3.</b> Strona „Automatyczna analiza danych” z menu i kreatorem metod w panelu bocznym.</figcaption>
-      </figure>
+    <figure class="wide">
+    <img src="img/aplikacja.png" alt="Strona aplikacji" width="2700" height="1650" loading="lazy">
+    <figcaption><b>Rysunek 3.</b> Strona „Automatyczna analiza danych” z menu i kreatorem metod w panelu bocznym.</figcaption>
+    </figure>
 
-      <h3 id="kreator"><span class="num">4.3.</span>Kreator metod</h3>
+    <h3 id="kreator"><span class="num">4.3.</span>Kreator metod</h3>
 
-      <p>Każda metoda w aplikacji jest pipeline'em złożonym z metody dekompozycji i filtra obserwacji odstających. Dekompozycję wybiera się spośród regresji harmoniczno-splajnowej, sin-EWMA, dekompozycji falkowej z RSC i regresji medianowej. Filtrem może być RFD, VPT1, MAD, jednostronny MAD, histereza lub MRS. Opcja „Brak” oznacza samą dekompozycję bez filtrowania i służy jako punkt odniesienia.</p>
+    <p>Każda metoda w aplikacji jest pipeline'em złożonym z metody dekompozycji i filtra obserwacji odstających. Dekompozycję wybiera się spośród regresji harmoniczno-splajnowej, sin-EWMA, dekompozycji falkowej z RSC i regresji medianowej. Filtrem może być RFD, VPT1, MAD, jednostronny MAD, histereza lub MRS. Opcja „Brak” oznacza samą dekompozycję bez filtrowania i służy jako punkt odniesienia.</p>
 
-      <p>Gdy filtr jest wybrany, dekompozycja i filtrowanie są powtarzane w pętli. Pole „Liczba iteracji” określa maksymalną liczbę przebiegów, przy czym pętla kończy się wcześniej, jeśli zbiór wykrytych obserwacji odstających przestaje się zmieniać. Nazwę metody można wpisać samodzielnie. Puste pole oznacza nazwę utworzoną z ustawień, na przykład <code>OLS | MAD ×3</code>.</p>
+    <p>Gdy filtr jest wybrany, dekompozycja i filtrowanie są powtarzane w pętli. Pole „Liczba iteracji” określa maksymalną liczbę przebiegów, przy czym pętla kończy się wcześniej, jeśli zbiór wykrytych obserwacji odstających przestaje się zmieniać. Nazwę metody można wpisać samodzielnie. Puste pole oznacza nazwę utworzoną z ustawień, na przykład <code>OLS | MAD ×3</code>.</p>
 
-      <p>Przycisk „Dodaj metodę” dopisuje metodę do listy „Dodane metody”, z której każdą pozycję można usunąć. Na starcie lista zawiera regresję harmoniczno-splajnową bez filtra.</p>
+    <p>Przycisk „Dodaj metodę” dopisuje metodę do listy „Dodane metody”, z której każdą pozycję można usunąć. Na starcie lista zawiera regresję harmoniczno-splajnową bez filtra.</p>
 
-      <h3 id="analiza"><span class="num">4.4.</span>Automatyczna analiza danych</h3>
+    <h3 id="analiza"><span class="num">4.4.</span>Automatyczna analiza danych</h3>
 
-      <p>Na tej stronie metody są stosowane do danych rzeczywistych. W panelu bocznym wybiera się płeć i jedną grupę wieku, domyślnie całą populację. Rozwijana sekcja „Informacje o danych” zawiera podstawowe statystyki opisowe wszystkich kolumn.</p>
+    <p>Na tej stronie metody są stosowane do danych rzeczywistych. W panelu bocznym wybiera się płeć i jedną grupę wieku, domyślnie całą populację. Rozwijana sekcja „Informacje o danych” zawiera podstawowe statystyki opisowe wszystkich kolumn.</p>
 
-      <p>Główny wykres przedstawia tygodniowe współczynniki zgonów od 2000 roku w postaci słupków oraz linie bazowe wyznaczone przez dodane metody. Kropki nad słupkami, w kolorze linii danej metody, oznaczają tygodnie uznane przez jej filtr za obserwacje odstające. Kliknięcie nazwy metody w legendzie ukrywa jej linię razem z kropkami, co ułatwia porównanie wybranych metod.</p>
+    <p>Główny wykres przedstawia tygodniowe współczynniki zgonów od 2000 roku w postaci słupków oraz linie bazowe wyznaczone przez dodane metody. Kropki nad słupkami, w kolorze linii danej metody, oznaczają tygodnie uznane przez jej filtr za obserwacje odstające. Kliknięcie nazwy metody w legendzie ukrywa jej linię razem z kropkami, co ułatwia porównanie wybranych metod.</p>
 
-      <figure>
-        <img src="img/analiza_wykres.png" alt="Główny wykres" loading="lazy">
-        <figcaption><b>Rysunek 4.</b> Główny wykres dla trzech metod, przybliżony do lat 2017–2024. Kropki oznaczają tygodnie uznane przez filtry za obserwacje odstające.</figcaption>
-      </figure>
+    <figure>
+    <img src="img/analiza_wykres.png" alt="Główny wykres" width="1496" height="677" loading="lazy">
+    <figcaption><b>Rysunek 4.</b> Główny wykres dla trzech metod, przybliżony do lat 2017–2024. Kropki oznaczają tygodnie uznane przez filtry za obserwacje odstające.</figcaption>
+    </figure>
 
-      <p>Pod głównym wykresem znajdują się wykresy nadwyżki śmiertelności, osobne dla każdej metody. Nadwyżka dodatnia jest zaznaczona kolorem czerwonym, a ujemna niebieskim. Panele mają wspólną skalę osi pionowej, więc wielkości nadwyżki można porównywać bezpośrednio.</p>
+    <p>Pod głównym wykresem znajdują się wykresy nadwyżki śmiertelności, osobne dla każdej metody, wyrażone na 100 tys. osób. Nadwyżka dodatnia jest zaznaczona kolorem czerwonym, a ujemna niebieskim. Panele mają wspólną skalę osi pionowej, więc wielkości nadwyżki można porównywać bezpośrednio.</p>
 
-      <figure>
-        <img src="img/analiza_nadwyzka.png" alt="Wykresy nadwyżki" loading="lazy">
-        <figcaption><b>Rysunek 5.</b> Nadwyżka śmiertelności wyznaczona przez trzy metody.</figcaption>
-      </figure>
+    <figure>
+    <img src="img/analiza_nadwyzka.png" alt="Wykresy nadwyżki" width="1495" height="1350" loading="lazy">
+    <figcaption><b>Rysunek 5.</b> Nadwyżka śmiertelności wyznaczona przez trzy metody.</figcaption>
+    </figure>
 
-      <h3 id="porownywarka"><span class="num">4.5.</span>Porównywarka metod</h3>
+    <h3 id="porownywarka"><span class="num">4.5.</span>Porównywarka metod</h3>
 
-      <p>Porównywarka ocenia metody na danych syntetycznych, dla których znana jest prawdziwa linia bazowa i prawdziwa nadwyżka. Na górze strony tabela zestawia skonfigurowane metody z ich ustawieniami.</p>
+    <p>Porównywarka ocenia metody na danych syntetycznych, dla których znana jest prawdziwa linia bazowa i prawdziwa nadwyżka. Na górze strony tabela zestawia skonfigurowane metody z ich ustawieniami.</p>
 
-      <p>Ustawienia eksperymentu obejmują liczbę symulacji, długość generowanego szeregu w tygodniach i ziarno generatora liczb losowych, które zapewnia powtarzalność wyników. Domyślnie wykonywanych jest 30 symulacji szeregów o długości 1383 tygodni, równej długości danych rzeczywistych, z ziarnem 42. W dwóch rozwijanych sekcjach można zmienić parametry generatora, których wartości domyślne dobrano tak, aby szeregi syntetyczne przypominały dane dla Polski. Pierwsza sekcja dotyczy linii bazowej, czyli postaci i zakresu trendu oraz kształtu sezonowości. Druga dotyczy nadwyżki i szumu: częstości i wielkości pojedynczych skoków oraz dłuższych fal, odchylenia standardowego i autokorelacji szumu, a także pandemii, czyli serii kilku dużych fal pojawiającej się w części trajektorii. Następnie wybiera się metody do porównania i metryki, podzielone na metryki błędu linii bazowej, metryki błędu nadwyżki i metryki porównawcze. Eksperyment uruchamia przycisk „Uruchom test Monte Carlo”.</p>
+    <p>Ustawienia eksperymentu obejmują liczbę symulacji, długość generowanego szeregu w tygodniach i ziarno generatora liczb losowych, które zapewnia powtarzalność wyników. Domyślnie wykonywanych jest 30 symulacji szeregów o długości 1383 tygodni, równej długości danych rzeczywistych, z ziarnem 42. W dwóch rozwijanych sekcjach można zmienić parametry generatora, których wartości domyślne dobrano tak, aby szeregi syntetyczne przypominały dane dla Polski.</p>
 
-      <figure class="wide">
-        <img src="img/porownywarka_konfiguracja.png" alt="Konfiguracja eksperymentu" loading="lazy">
-        <figcaption><b>Rysunek 6.</b> Konfiguracja eksperymentu Monte Carlo.</figcaption>
-      </figure>
+    <p>Pierwsza sekcja dotyczy linii bazowej, czyli postaci i zakresu trendu oraz kształtu sezonowości. Druga dotyczy nadwyżki i szumu: częstości i wielkości pojedynczych skoków oraz dłuższych fal, odchylenia standardowego i autokorelacji szumu, a także pandemii, czyli serii kilku dużych fal pojawiającej się w części trajektorii.</p>
 
-      <p>Tabela wyników podaje średnią, medianę i odchylenie standardowe każdej metryki dla każdej metody, a najlepsza wartość w kolumnie jest wyróżniona kolorem zielonym. Metryki bezwzględne są wyrażone w przeliczeniu na 100 tys. osób. Wyniki można też ograniczyć do trajektorii z pandemią albo do trajektorii bez niej. Wykres pudełkowy pokazuje rozkład wybranej metryki we wszystkich symulacjach. W części „Inspekcja trajektorii” można wybrać pojedynczą symulację i zobaczyć na jednym wykresie dane, prawdziwą linię bazową i nadwyżkę oraz oszacowania wszystkich metod. Pod wykresem podane są wartości metryk dla tej symulacji. Surowe wyniki wszystkich symulacji znajdują się w rozwijanej sekcji na końcu strony.</p>
+    <p>Następnie wybiera się metody do porównania i metryki, podzielone na metryki błędu linii bazowej, metryki błędu nadwyżki i metryki porównawcze. Eksperyment uruchamia przycisk „Uruchom test Monte Carlo”.</p>
 
-      <figure>
-        <img src="img/porownywarka_tabela.png" alt="Tabela wyników" loading="lazy">
-        <figcaption><b>Rysunek 7.</b> Fragment tabeli wyników z wyróżnionymi najlepszymi wartościami.</figcaption>
-      </figure>
+    <figure class="wide">
+    <img src="img/porownywarka_konfiguracja.png" alt="Konfiguracja eksperymentu" width="2700" height="1650" loading="lazy">
+    <figcaption><b>Rysunek 6.</b> Konfiguracja eksperymentu Monte Carlo.</figcaption>
+    </figure>
 
-      <figure>
-        <img src="img/porownywarka_boxplot.png" alt="Wykres pudełkowy" loading="lazy">
-        <figcaption><b>Rysunek 8.</b> Rozkład pierwiastka błędu średniokwadratowego linii bazowej w 30 symulacjach.</figcaption>
-      </figure>
+    <p>Tabela wyników podaje średnią, medianę i odchylenie standardowe każdej metryki dla każdej metody, a najlepsza wartość w kolumnie jest wyróżniona kolorem zielonym. Metryki bezwzględne są wyrażone w przeliczeniu na 100 tys. osób. Wyniki można też ograniczyć do trajektorii z pandemią albo do trajektorii bez niej.</p>
 
-      <figure>
-        <img src="img/porownywarka_trajektoria.png" alt="Inspekcja trajektorii" loading="lazy">
-        <figcaption><b>Rysunek 9.</b> Inspekcja pojedynczej trajektorii z pandemią: prawdziwa i oszacowana linia bazowa oraz nadwyżka.</figcaption>
-      </figure>
+    <p>Wykres pudełkowy pokazuje rozkład wybranej metryki we wszystkich symulacjach. W części „Inspekcja trajektorii” można wybrać pojedynczą symulację i zobaczyć na jednym wykresie dane, prawdziwą linię bazową i nadwyżkę oraz oszacowania wszystkich metod. Pod wykresem podane są wartości metryk dla tej symulacji. Surowe wyniki wszystkich symulacji znajdują się w rozwijanej sekcji na końcu strony.</p>
+
+    <figure class="wide">
+    <img src="img/porownywarka_tabela.png" alt="Tabela wyników" width="2010" height="267" loading="lazy">
+    <figcaption><b>Rysunek 7.</b> Fragment tabeli wyników z wyróżnionymi najlepszymi wartościami.</figcaption>
+    </figure>
+
+    <figure>
+    <img src="img/porownywarka_boxplot.png" alt="Wykres pudełkowy" width="2010" height="677" loading="lazy">
+    <figcaption><b>Rysunek 8.</b> Rozkład pierwiastka błędu średniokwadratowego linii bazowej w 30 symulacjach.</figcaption>
+    </figure>
+
+    <figure>
+    <img src="img/porownywarka_trajektoria.png" alt="Inspekcja trajektorii" width="2010" height="1127" loading="lazy">
+    <figcaption><b>Rysunek 9.</b> Inspekcja pojedynczej trajektorii z pandemią: prawdziwa i oszacowana linia bazowa oraz nadwyżka.</figcaption>
+    </figure>
+
     </section>
 
-    <!-- 5–11: sekcje jeszcze nieuzupełnione w dokumentacji źródłowej -->
     <section id="metody">
-      <h2><span class="num">5.</span>Wykorzystane metody</h2>
-      <p class="todo">Sekcja w przygotowaniu.</p>
+
+    <h2><span class="num">5.</span>Wykorzystane metody</h2>
+
+    <p>Dokumentacja metod wykorzystanych w projekcie została podzielona na dwie uzupełniające się warstwy dla każdej metody z osobna (oddzielnie dla dekompozytorów trendu i sezonowości oraz oddzielnie dla filtrów obserwacji odstających):</p>
+
+    <ul>
+    <li><strong>Opis merytoryczny w katalogu <code>notes/</code> (<code>.md</code>)</strong> – formalna specyfikacja matematyczna metody, definicje parametrów, miejsce w schemacie przetwarzania, zalety oraz ograniczenia.
+    </li>
+    <li><strong>Implementacja i przykład użycia w katalogu <code>notebooks/</code> (<code>.ipynb</code>)</strong> – wyizolowany kod samej metody (bez pełnego potoku) podzielony na bloki z krótkim opisem w Markdownie:
+    <ul>
+    <li>dla metod estymacji <strong>trendu i sezonowości</strong> – z prezentacją oryginalnej trajektorii dla danych przed i po zastosowaniu metody,
+    </li>
+    <li>dla <strong>filtrów obserwacji odstających</strong> – z pokazaniem działania przed i po filtracji na danych syntetycznych o znanej strukturze.
+    </li></ul>
+    </li></ul>
+
+    <p>Każda z metod ma własną wersję implementacyjną wykorzystywaną bezpośrednio w aplikacji i porównywarce, działającą dokładnie według tych samych założeń i reguł, co przedstawione w notatnikach przykłady.</p>
+
+    <h3 id="5-1-metody-estymacji-trendu-i-sezonowosci"><span class="num">5.1.</span>Metody estymacji trendu i sezonowości</h3>
+
+    <div class="table-wrap wide">
+    <table>
+    <thead><tr><th>Metoda</th><th>Krótka charakterystyka</th><th>Opis (<code>notes/</code>)</th><th>Implementacja (<code>notebooks/</code>)</th></tr></thead>
+    <tbody>
+    <tr><td><strong>Regresja harmoniczno-splajnowa (OLS)</strong></td><td>Nieodporny model łączący naturalny splajn kubiczny trendu z dwiema parami harmonicznych Fouriera, estymowany metodą najmniejszych kwadratów.</td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notes/ols.md">ols.md</a></td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notebooks/OLS.ipynb">OLS.ipynb</a></td></tr>
+    <tr><td><strong>OLS medianowy / Robust OLS (\(L_1\))</strong></td><td>Autorska modyfikacja powyższego modelu: identyczna macierz planu, lecz minimalizacja sumy wartości bezwzględnych reszt (\(L_1\)), co daje odporność w jednym kroku.</td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notes/ols_medianowy.md">ols_medianowy.md</a></td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notebooks/OLS_medianowy.ipynb">OLS_medianowy.ipynb</a></td></tr>
+    <tr><td><strong>sin-EWMA LTSC (podstawowy)</strong></td><td>Nieodporny model multiplikatywny (\(\log \mathrm{LTSC}_t = S_t + T_t\)): model Serflinga (trend liniowy + dwie harmoniczne) estymowany MNK oraz jednostronne wygładzanie wykładnicze EWMA reszt.</td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notes/sin_ewma_ltsc.md">sin_ewma_ltsc.md</a></td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notebooks/sin_ewma_podstawowy.ipynb">sin_ewma_podstawowy.ipynb</a></td></tr>
+    <tr><td><strong>sin-EWMA LTSC (odporny)</strong></td><td>Rozszerzenie wersji podstawowej: dopasowanie \(S_t\) metodą IRLS z wagami Tukeya, przycinanie reszt w jednostkach MAD oraz dwustronne wygładzanie EWMA bez opóźnienia.</td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notes/sin_ewma_ltsc.md">sin_ewma_ltsc.md</a> <em>(sekcja 4)</em></td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notebooks/sin-ewma.ipynb">sin-ewma.ipynb</a></td></tr>
+    <tr><td><strong>Wavelet LTSC</strong></td><td>Nieparametryczna estymacja długoterminowego trendu algorytmem falkowym z filtrem \(B_3\)-spline, w wariancie nieodpornym oraz odpornym z iteracyjną winsoryzacją outlierów na podstawie MAD.</td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notes/wavelet_ltsc.md">wavelet_ltsc.md</a></td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notebooks/Wavelet_LTSC.ipynb">Wavelet_LTSC.ipynb</a></td></tr>
+    <tr><td><strong>RSC (<em>Robust Seasonal Component</em>)</strong></td><td>Nieparametryczna metoda estymacji krótkoterminowego profilu sezonowego za pomocą mediany kolumnowej na szeregu uprzednio pozbawionym trendu (np. przez Wavelet LTSC).</td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notes/RSC.md">RSC.md</a></td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notebooks/RSC_implementation.ipynb">RSC_implementation.ipynb</a></td></tr>
+    </tbody>
+    </table>
+    </div>
+
+    <h3 id="5-2-filtry-obserwacji-odstajacych"><span class="num">5.2.</span>Filtry obserwacji odstających</h3>
+
+    <p>Filtry działają w kroku 2 potoku iteracyjnego na względnych resztach, po wstępnym usunięciu trendu i sezonowości.</p>
+
+    <div class="table-wrap wide">
+    <table>
+    <thead><tr><th>Filtr</th><th>Krótka charakterystyka</th><th>Opis (<code>notes/</code>)</th><th>Implementacja (<code>notebooks/</code>)</th></tr></thead>
+    <tbody>
+    <tr><td><strong>VPT1 (jednostronny)</strong></td><td>Adaptacja kwantylowego filtru z rynków energii: wyznacza 95. percentyl reszt i zeruje obserwacje powyżej progu.</td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notes/vpt1.md">vpt1.md</a></td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notebooks/VPT1_filtr.ipynb">VPT1_filtr.ipynb</a></td></tr>
+    <tr><td><strong>RFD (<em>Recursive Filter on Differences</em>)</strong></td><td>Iteracyjny filtr na pierwszych różnicach \(\Delta r_t = r_t - r_{t-1}\) z progiem \(3\sigma_{\Delta}\); wykryte skoki zastępuje wartością z tygodnia poprzedniego.</td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notes/rfd.md">rfd.md</a></td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notebooks/RFD_filtr.ipynb">RFD_filtr.ipynb</a></td></tr>
+    <tr><td><strong>MAD (dwustronny i jednostronny)</strong></td><td>Filtr progowy oparty na odpornym z-score: zeruje obserwacje z \(\lvert z_t \rvert &gt; k\) (dwustronny) lub wyłącznie nadwyżki \(z_t &gt; k\) (jednostronny).</td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notes/mad.md">mad.md</a></td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notebooks/MAD_filtr.ipynb">MAD_filtr.ipynb</a></td></tr>
+    <tr><td><strong>Histereza</strong></td><td>Jednostronny filtr z dwoma progami (\(k_{\mathrm{high}}\) i \(k_{\mathrm{low}}\)): oznacza całe ciągłe epizody z \(z_t &gt; k_{\mathrm{low}}\), w których co najmniej jeden tydzień przekracza \(z_t &gt; k_{\mathrm{high}}\), wyłapując również zbocza fal.</td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notes/histereza.md">histereza.md</a></td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notebooks/Histereza_filtr.ipynb">Histereza_filtr.ipynb</a></td></tr>
+    <tr><td><strong>MRS (<em>Markov Regime-Switching</em>)</strong></td><td>Dwustanowy model przełączania reżimów Markowa estymowany algorytmem EM; zeruje reszty o prawdopodobieństwie epidemii \(\pi_t &gt; 0{,}5\) (przy spełnieniu kryteriów stanu epidemicznego).</td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notes/mrs.md">mrs.md</a></td><td><a href="https://github.com/KacSamulski/engineering_project/blob/main/notebooks/MRS_filtr.ipynb">MRS_filtr.ipynb</a></td></tr>
+    </tbody>
+    </table>
+    </div>
+
     </section>
 
     <section id="pipeline">
-      <h2><span class="num">6.</span>Pipeline</h2>
-      <p class="todo">Sekcja w przygotowaniu.</p>
+
+    <h2><span class="num">6.</span>Pipeline</h2>
+
+    <p>Wszystkie metody dostępne w aplikacji i porównywane w sekcji 9 mają tę samą budowę: są pipeline'em złożonym z metody dekompozycji i filtra obserwacji odstających. Ta sekcja opisuje, jak działa pipeline i dlaczego ma właśnie taką postać.</p>
+
+    <h3 id="6-1-idea"><span class="num">6.1.</span>Idea</h3>
+
+    <p>Klasyczne metody dekompozycji, takie jak regresja harmoniczno-splajnowa, sin-EWMA czy dekompozycja falkowa, traktują wszystkie tygodnie jednakowo, więc fale epidemii podnoszą wyznaczoną linię bazową. Jednym ze sposobów rozwiązania tego problemu jest budowanie odporności w każdą metodę osobno, na przykład przez zmianę funkcji straty. Pipeline robi to inaczej: odporność zapewnia z zewnątrz, przez oddzielenie dwóch zadań.</p>
+
+    <ol class="plain">
+    <li><strong>Dekompozycja</strong> wyznacza linię bazową, czyli trend i sezonowość.
+    </li>
+    <li><strong>Filtr</strong> wskazuje w resztach tygodnie odstające i neutralizuje je, zanim dekompozycja zostanie policzona ponownie.
+    </li></ol>
+
+    <p>Ten schemat przenieśliśmy z modelowania cen energii elektrycznej (Janczura i in., 2013), gdzie służy do oddzielenia składowej sezonowej od skoków cen. Jego zaletą jest modułowość: każdą metodę dekompozycji można połączyć z każdym filtrem, bez zmian w żadnej z nich.</p>
+
+    <h3 id="6-2-przebieg-krok-po-kroku"><span class="num">6.2.</span>Przebieg krok po kroku</h3>
+
+    <p>Oznaczmy przez \(P_t\) obserwowany tygodniowy współczynnik zgonów, przez \(D\) wybraną metodę dekompozycji, a przez \(F\) wybrany filtr. Pipeline zaczyna od oryginalnego szeregu, \(\tilde P^{(0)} = P\), i powtarza w pętli trzy kroki. Kolejne przebiegi pętli numerujemy przez \(i = 1, 2, \dots\)</p>
+
+    <pre class="diagram"><code>           ┌───────────────────────────────────────────────────────────┐
+           ▼                                                           │
+   P̃ ─► [1] dekompozycja  B = D(P̃)                                     │
+           │                                                           │
+           ▼                                                           │
+       [2] reszty względne r = P / B − 1  ─►  filtr  r̃ = F(r)          │
+           │                                                           │
+           ▼                                                           │
+      [3] odbudowa szeregu  P̃ = B · (1 + r̃)  ── zbiór obserwacji ──────┘
+           │                                  odstających się zmienił
+           │                                  i limit nieosiągnięty
+           ▼
+      [4] ostateczna linia bazowa  B̂ = D(P̃)</code></pre>
+
+    <p><strong>Krok 1 – dekompozycja.</strong> Metoda \(D\) wyznacza wstępną linię bazową z bieżącego szeregu: \(B^{(i)} = D\big(\tilde P^{(i-1)}\big)\). W pierwszym przebiegu jest to szereg oryginalny, więc linia bazowa jest jeszcze zawyżona przez epidemie.</p>
+
+    <p><strong>Krok 2 – filtr.</strong> Filtr otrzymuje reszty względne, liczone zawsze względem oryginalnych obserwacji:</p>
+
+    <div class="equation">\[r_t = \frac{P_t}{B^{(i)}_t} - 1, \qquad \tilde r = F(r).\]</div>
+
+    <p>Tygodnie, które filtr uzna za odstające, dostają resztę równą zeru (wyjątkiem jest filtr RFD, zob. 6.3). Pozostałe reszty nie zmieniają się.</p>
+
+    <p><strong>Krok 3 – odbudowa szeregu.</strong> Trend i sezonowość wracają do oczyszczonych reszt: \(\tilde P^{(i)}_t = B^{(i)}_t \,(1 + \tilde r_t)\). W tygodniach zwykłych daje to z powrotem oryginalną obserwację \(P_t\), a w tygodniach odstających wartość linii bazowej \(B^{(i)}_t\), czyli poziom, jaki byłby bez szoku.</p>
+
+    <p><strong>Warunek stopu.</strong> Pętla kończy się, gdy zbiór tygodni uznanych za odstające jest taki sam jak w poprzednim przebiegu albo gdy osiągnięty zostanie limit iteracji. Domyślny limit to 3 iteracje, co uzasadnia wniosek 5 w punkcie 9.1.</p>
+
+    <p><strong>Krok 4 – ostateczna estymacja.</strong> Ta sama metoda \(D\) liczy linię bazową na oczyszczonym szeregu: \(\hat B = D\big(\tilde P\big)\). Pipeline zwraca linię bazową \(\hat B\), z której nadwyżkę wyznacza się zgodnie z sekcją 1 jako \(\hat E_t = P_t - \hat B_t\).</p>
+
+    <h3 id="6-3-uzasadnienie-przyjetych-rozwiazan"><span class="num">6.3.</span>Uzasadnienie przyjętych rozwiązań</h3>
+
+    <p><strong>Reszty zawsze względem oryginału.</strong> Gdyby w kolejnych przebiegach filtr działał na już oczyszczonym szeregu \(\tilde P\), tydzień raz uznany za odstający pozostałby „naprawiony” na zawsze, nawet jeśli był to błąd pierwszej, zawyżonej dekompozycji. Ponieważ reszty liczone są względem \(P_t\), każdy tydzień jest w każdym przebiegu oceniany od nowa. Tydzień, który przestał być odstający, wraca do swojej prawdziwej wartości.</p>
+
+    <p><strong>Zastąpienie wartością linii bazowej.</strong> Wyzerowanie reszty oznacza przyjęcie, że w tym tygodniu nie było szoku. W odróżnieniu od usunięcia obserwacji szereg zachowuje regularną siatkę tygodni, której wymagają metody falkowe, EWMA i RSC. Wyjątkiem jest filtr RFD, pozostawiony w oryginalnej postaci, który zastępuje wykryty tydzień wartością z tygodnia poprzedniego.</p>
+
+    <p><strong>Pętla zamiast jednego przebiegu.</strong> Pierwsza dekompozycja jest zawyżona przez epidemie, więc reszty w trakcie fali są zaniżone, a filtr wykrywa głównie jej szczyt. Po jego usunięciu linia bazowa się obniża, a w kolejnym przebiegu nad próg wychodzą także zbocza fali. Każda iteracja odsłania więc większą część anomalii.</p>
+
+    <p><strong>Ostateczna dekompozycja tą samą metodą.</strong> Linia bazowa z kroku 1 ostatniego przebiegu była liczona na szeregu sprzed ostatniego filtrowania. Krok 4 wyznacza ją na szeregu w pełni oczyszczonym. Użycie tej samej metody sprawia, że końcowa linia bazowa ma kształt typowy dla wybranej dekompozycji, a filtr zmienia tylko wartości tygodni odstających w szeregu, na którym jest ona liczona.</p>
+
+    <h3 id="6-4-elementy-pipeline-u"><span class="num">6.4.</span>Elementy pipeline'u</h3>
+
+    <p>Każda metoda dekompozycji jest funkcją, która przyjmuje szereg i zwraca linię bazową tej samej długości. Każdy filtr przyjmuje reszty względne i zwraca reszty oczyszczone. Ten wspólny interfejs pozwala połączyć dowolną dekompozycję z dowolnym filtrem.</p>
+
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th>Element</th><th>Dostępne warianty</th></tr></thead>
+    <tbody>
+    <tr><td>Dekompozycja (kroki 1 i 4)</td><td>regresja harmoniczno-splajnowa (OLS), sin-EWMA, dekompozycja falkowa (6 poziomów) z RSC, regresja medianowa (Robust OLS)</td></tr>
+    <tr><td>Filtr (krok 2)</td><td>RFD, VPT1, MAD, MAD jednostronny, histereza, MRS lub „Brak”</td></tr>
+    </tbody>
+    </table>
+    </div>
+
+    <p>Opcja „Brak” oznacza samą dekompozycję, wykonaną raz na oryginalnym szeregu, bez filtra i bez pętli. Służy jako punkt odniesienia: pokazuje, ile zmienia dodanie filtra do danej dekompozycji. Razem z tą opcją daje to 4 × 7 = 28 kombinacji, które porównujemy w sekcji 9. Progi filtrów są stałe: dla MAD i histerezy zostały dobrane w case study opisanych w sekcji 7, dla RFD i VPT1 przyjęliśmy wartości klasyczne, a filtr MRS uznaje tydzień za odstający, gdy prawdopodobieństwo stanu epidemii przekracza 0,5.</p>
+
     </section>
 
     <section id="case-study">
-      <h2><span class="num">7.</span>Case study</h2>
-      <p class="todo">Sekcja w przygotowaniu.</p>
+
+    <h2><span class="num">7.</span>Case study</h2>
+
+    <p>Sekcja <em>Case study</em> zbiera analizy, eksperymenty doboru parametrów oraz prototypy pełnych potoków obliczeniowych w katalogu <code>case_study/</code>, które ilustrują kolejne etapy dochodzenia zespołu do ostatecznej architektury aplikacji.</p>
+
+    <p>W przeciwieństwie do sekcji 5 (poświęconej pojedynczym metodom w izolacji), materiały w tej części pokazują cały przepływ przetwarzania danych krok po kroku – od wczytania szeregu, przez wstępną dekompozycję i filtrację anomalii, aż po ponowną estymację bazy, rozkład na składowe oraz analizę jakościową i ilościową efektów. Powtórzenie opisu wybranych metod w kontekście całego potoku jest tu celowe: pozwala prześledzić uzasadnienie kolejności kroków, kalibrację parametrów oraz pierwsze wnioski badawcze (zarówno obiecujące rozwiązania, jak i warianty odrzucone po testach).</p>
+
+    <ul>
+    <li><strong>Porównanie klasycznego OLS (\(L_2\)) z autorskim odpornym OLS (\(L_1\)):</strong> <a href="https://github.com/KacSamulski/engineering_project/blob/main/case_study/OLS_vs_Robust_OLS.ipynb"><code>OLS_vs_Robust_OLS.ipynb</code></a> – bezpośrednie zestawienie obu wariantów regresji harmoniczno-splajnowej na danych rzeczywistych, pokazujące, jak zmiana funkcji straty na normę \(L_1\) ogranicza podciąganie końcówki trendu przez fale COVID-19 i usuwa ujemny dryf reszt po 2022 roku.
+    </li>
+    <li><strong>Prototyp potoku <code>OLS + VPT1</code>:</strong> <a href="https://github.com/KacSamulski/engineering_project/blob/main/case_study/VPT.ipynb"><code>VPT.ipynb</code></a> – kompletny, referencyjny potok <code>OLS → VPT1 → rekonstrukcja → OLS</code> na danych rzeczywistych wraz z krótkim uzasadnieniem kolejności etapów (dlaczego filtracja musi następować dopiero po wstępnym zdjęciu trendu i sezonowości) oraz diagnostyką trendu, rocznego profilu sezonowości i rozkładu reszt.
+    </li>
+    <li><strong>Prototyp potoku <code>OLS + RFD</code> i analiza ograniczeń filtru różnicowego:</strong> <a href="https://github.com/KacSamulski/engineering_project/blob/main/case_study/RFD.ipynb"><code>RFD.ipynb</code></a> – analogiczny pełny potok wykorzystujący rekurencyjny filtr na pierwszych różnicach (RFD), pokazujący na danych rzeczywistych efekt maskowania na wielotygodniowych falach epidemicznych oraz jego wpływ na zawyżenie końcowej linii bazowej.
+    </li>
+    <li><strong>Koncepcja hybrydowa <code>OLS + VPT1 + OLS medianowy (L1)</code>:</strong> <a href="https://github.com/KacSamulski/engineering_project/blob/main/case_study/VPT_medianowe_opis.ipynb"><code>VPT_medianowe_opis.ipynb</code></a> – opis autorskiego wariantu dwuetapowego łączącego wstępny OLS i filtrację VPT1 z końcową estymacją w normie \(L_1\); sama weryfikacja ilościowa tego pomysłu została bezpośrednio wpięta do kolejnego notatnika ze scenariuszami syntetycznymi.
+    </li>
+    <li><strong>Analiza porównawcza na kontrolowanych trajektoriach syntetycznych:</strong> <a href="https://github.com/KacSamulski/engineering_project/blob/main/case_study/syntetyczne_dane.ipynb"><code>syntetyczne_dane.ipynb</code></a> – symulacje Monte Carlo (100 symulacji dla 4 scenariuszy: <em>proces czysty</em>, <em>izolowane piki</em>, <em>fale plateau</em>, <em>ekstremalna kumulacja fal</em>) zestawiający warianty OLS (<code>OLS</code>, <code>OLS + RFD</code>, <code>OLS + VPT1</code>, <code>Robust OLS</code>, hybrydę <code>OLS + VPT1 + Median (L1)</code>, <code>Iteracyjny OLS + Histereza</code>) oraz odporny <code>sin-EWMA</code>. Potwierdza wyraźną przewagę histerezy na falach, słabość RFD oraz pokazuje, że koncepcja hybrydowa <code>OLS + VPT1 + Median (L1)</code> nie sprawdziła się (w scenariuszu fal plateau daje wyższe błędy niż sam <code>Robust OLS</code>).
+    </li>
+    <li><strong>Pełny potok <code>Wavelet LTSC + RSC</code>:</strong> <a href="https://github.com/KacSamulski/engineering_project/blob/main/case_study/RSC_case.ipynb"><code>RSC_case.ipynb</code></a> – case study łączące odporny detrending falkowy z nieparametryczną estymacją sezonowości metodą RSC oraz porównaniem z klasyczną średnią sezonową zarówno na danych rzeczywistych, jak i na teście syntetycznym ze znanym profilem.
+    </li>
+    <li><strong>Dobór parametru <code>span</code> w metodzie <code>sin-EWMA</code>:</strong>
+    <ul>
+    <li><a href="https://github.com/KacSamulski/engineering_project/blob/main/case_study/sin_ewma_span.ipynb"><code>sin_ewma_span.ipynb</code></a> – eksperyment półsyntetyczny na rzeczywistym tle z wstrzykniętą falą pandemiczną, badający kompromis między tłumieniem fal a śledzeniem trwałej zmiany poziomu;
+    </li>
+    <li><a href="https://github.com/KacSamulski/engineering_project/blob/main/case_study/sin_ewma_span_generator.ipynb"><code>sin_ewma_span_generator.ipynb</code></a> – powtórzenie analizy doboru <code>span</code> w schemacie w pełni syntetycznym na trajektoriach z generatora z falami pandemicznymi.
+    </li></ul>
+    </li>
+    <li><strong>Dobór progu \(k\) dla filtru <code>MAD</code>:</strong> <a href="https://github.com/KacSamulski/engineering_project/blob/main/case_study/MAD_dobor_progu.ipynb"><code>MAD_dobor_progu.ipynb</code></a> – analiza wpływu progu \(k\) na linię bazową oraz kompromis między pomijaniem zboczy fal a usuwaniem zwykłego szumu na trajektoriach z generatora.
+    </li>
+    <li><strong>Dobór progów (\(k_{\mathrm{high}}\), \(k_{\mathrm{low}}\)) dla filtru z histerezą:</strong> <a href="https://github.com/KacSamulski/engineering_project/blob/main/case_study/Histereza_dobor_progow.ipynb"><code>Histereza_dobor_progow.ipynb</code></a> – analogiczna kalibracja progów wysokiego (detekcja epizodu) i niskiego (rozszerzanie na zbocza) na tych samych trajektoriach z generatora.
+    </li>
+    <li><strong>Kalibracja generatora danych syntetycznych do danych STMF:</strong> <a href="https://github.com/KacSamulski/engineering_project/blob/main/case_study/generator_calibration/raport.md"><code>generator_calibration/raport.md</code></a> – dokumentacja skryptów i wyników dopasowania domyślnych parametrów generatora (<code>BaselineGenerator</code>, <code>ExcessGenerator</code>) do historycznych danych umieralności dla Polski.
+    </li></ul>
+
     </section>
 
     <section id="porownywanie">
-      <h2><span class="num">8.</span>Sposób porównywania metod</h2>
-      <p class="todo">Sekcja w przygotowaniu.</p>
+
+    <h2><span class="num">8.</span>Sposób porównywania metod</h2>
+
+    <p>Implementacja znajduje się w plikach <code>scr/automated_analysis/baseline_gen.py</code>, <code>excess_gen.py</code> oraz <code>monte_carlo_tester.py</code>, a konfiguracja interfejsu i przekazywanie parametrów — w <code>scr/app/views/pipelines.py</code>.</p>
+
+    <h3 id="s8-oznaczenia">Oznaczenia</h3>
+
+    <p>Niech \(n\) oznacza długość szeregu, a \(t = 0, 1, \dots, n-1\) indeks kolejnej obserwacji (indeksowanie od zera, tak jak w kodzie). Przyjmujemy następujące symbole:</p>
+
+    <ul>
+    <li>\(B_t\) — prawdziwa linia bazowa,
+    </li>
+    <li>\(E_t\) — prawdziwy <em>excess</em> (nadwyżka),
+    </li>
+    <li>\(\varepsilon_t\) — szum losowy,
+    </li>
+    <li>\(Y_t\) — szereg obserwowany, przekazywany jako wejście do pipeline’ów,
+    </li>
+    <li>\(\hat{B}_t\), \(\hat{E}_t\) — estymaty linii bazowej oraz <em>excessu</em> wyznaczone przez dany pipeline.
+    </li></ul>
+
+    <h3 id="s8-1-generator-linii-bazowej"><span class="num">1.</span>Generator linii bazowej</h3>
+
+    <h4 id="s8-siatka-czasu-i-losowanie-trendu">Siatka czasu i losowanie trendu</h4>
+
+    <p>Generator buduje równomierną siatkę na odcinku \([0, 1]\):</p>
+
+    <div class="equation">\[x_i = \frac{i}{n - 1}, \qquad i = 0, 1, \dots, n-1\]</div>
+
+    <p>(odpowiednik <code>np.linspace(0, 1, n)</code>). W każdej symulacji losuje z jednakowym prawdopodobieństwem jedną z dostępnych funkcji trendu, a następnie dobiera jej współczynniki z zadanych rozkładów jednostajnych.</p>
+
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th>Funkcja</th><th>Wzór surowego trendu</th><th>Domyślne przedziały współczynników</th></tr></thead>
+    <tbody>
+    <tr><td>Liniowa (<code>linear</code>)</td><td>\(f(x) = a x\)</td><td>\(a \sim \mathcal{U}(-1, 1)\)</td></tr>
+    <tr><td>Kwadratowa (<code>quadratic</code>)</td><td>\(f(x) = a x^2 + b x\)</td><td>\(a, b \sim \mathcal{U}(-1, 1)\)</td></tr>
+    <tr><td>Sinusoidalna (<code>sine</code>)</td><td>\(f(x) = \sin(2\pi a x + b)\)</td><td>\(a \sim \mathcal{U}(0{,}25,\, 0{,}5)\), \(b \sim \mathcal{U}(0, 2\pi)\)</td></tr>
+    </tbody>
+    </table>
+    </div>
+
+    <p>W aplikacji można zaznaczyć dowolny podzbiór tych funkcji i zmienić granice losowania każdego współczynnika. Wszystkie włączone typy trendu mają równą szansę wylosowania — ustawiane przedziały dotyczą wyłącznie wartości parametrów, nie wag losowania.</p>
+
+    <p>Surowy wektor wartości \(f_i\) jest następnie przeskalowywany do docelowego przedziału \([\text{min\_y},\, \text{max\_y}]\):</p>
+
+    <div class="equation">\[T_i = \text{min\_y} + \frac{f_i - \min(f)}{\max(f) - \min(f)} \cdot (\text{max\_y} - \text{min\_y})\]</div>
+
+    <p>Jeżeli rozpiętość \(\max(f) - \min(f) &lt; 10^{-12}\), generator zwraca stały wektor o wartości \(\frac{\text{min\_y} + \text{max\_y}}{2}\). Skalowanie ma na celu zapewnienie sensowności wyników (tj. współczynnik umieralności \(&lt;1.0\))</p>
+
+    <h4 id="s8-sezonowosc">Sezonowość</h4>
+
+    <p>Jeśli w konfiguracji włączono opcję sezonowości (<code>use_seasonality</code>), generator buduje dodatkowo okresowy składnik \(S_t\), który na końcu zostanie dodany do przeskalowanego trendu \(T_t\).</p>
+
+    <p>Składnik sezonowy powstaje jako suma \(H\) <strong>harmonicznych</strong>, czyli fal sinusoidalnych o częstotliwościach będących kolejnymi wielokrotnościami podstawowego okresu \(P\) (wyrażonego w liczbie obserwacji, np. \(P \approx 52{,}18\) dla cyklu rocznego w danych tygodniowych). Pierwsza harmoniczna (\(h = 1\)) odpowiada za główny cykl (jeden pełny okres co \(P\) kroków), a kolejne (\(h = 2, \dots, H\)) nakładają na niego szybsze, drobniejsze wahania — dzięki temu profil sezonowy może być asymetryczny i bogatszy niż pojedyncza sinusoida.</p>
+
+    <p>Dla każdej harmonicznej \(h = 1, \dots, H\) losowane są niezależnie waga \(u_h \sim \mathcal{U}(0{,}2,\, 1{,}0)\) oraz przesunięcie fazowe \(\varphi_h \sim \mathcal{U}(0, 2\pi)\). Wpływ wyższych harmonicznych jest tłumiony czynnikiem \(1/h\), więc kształt nadal dominuje cykl podstawowy:</p>
+
+    <div class="equation">\[S'_t = \sum_{h=1}^{H} \frac{u_h}{h} \sin\left(\frac{2\pi h t}{P} + \varphi_h\right)\]</div>
+
+    <p>Otrzymany przebieg \(S'_t\) jest następnie normalizowany tak, aby jego maksymalna wartość bezwzględna wynosiła dokładnie \(A\):</p>
+
+    <div class="equation">\[S_t = A \cdot \frac{S'_t}{\max_j |S'_j|}\]</div>
+
+    <p>Gdy \(\max_j |S'_j| &lt; 10^{-12}\) (np. dla \(H = 0\)), składnik sezonowy jest zerowy. Na końcu sezonowość jest dodawana do trendu, a wynik obcinany od dołu do \(10^{-6}\):</p>
+
+    <div class="equation">\[B_t = \max\left(T_t + S_t,\; 10^{-6}\right)\]</div>
+
+    <p>Obcinanie działa wyłącznie przy włączonej sezonowości (chroni przed wartościami niedodatnimi, gdy amplituda sezonowości przekracza lokalny poziom trendu). Przy wyłączonej sezonowości linia bazowa to po prostu przeskalowany trend \(B_t = T_t\), bez obcinania.</p>
+
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th>Parametr</th><th>Znaczenie</th></tr></thead>
+    <tbody>
+    <tr><td><code>n</code></td><td>Długość każdej trajektorii (w aplikacji: „Długość szeregu (n)”).</td></tr>
+    <tr><td><code>min_y</code>, <code>max_y</code></td><td>Dolna i górna granica, do których skalowany jest sam trend przed dodaniem sezonowości.</td></tr>
+    <tr><td><code>trend_functions</code></td><td>Zbiór dopuszczalnych funkcji trendu wraz z przedziałami losowania ich współczynników.</td></tr>
+    <tr><td><code>use_seasonality</code></td><td>Flaga decydująca, czy dodać składnik sezonowy.</td></tr>
+    <tr><td><code>period</code> (\(P\))</td><td>Okres sezonowości w liczbie obserwacji. Wartość domyślna \(365{,}2425 / 7 \approx 52{,}18\) odpowiada rokowi w danych tygodniowych.</td></tr>
+    <tr><td><code>n_harmonics</code> (\(H\))</td><td>Liczba składowych sinusoidalnych. Wartość <code>0</code> wyłącza sezonowość.</td></tr>
+    <tr><td><code>seasonality_amp</code> (\(A\))</td><td>Maksymalna wartość bezwzględna znormalizowanej sezonowości.</td></tr>
+    </tbody>
+    </table>
+    </div>
+
+    <h3 id="s8-2-generator-excessu"><span class="num">2.</span>Generator <em>excessu</em></h3>
+
+    <p>Generator przyjmuje gotową bazę \(B_t\) i tworzy nadwyżkę jako sumę pojedynczych pików, asymetrycznych fal (epidemie sezonowe, np. grypa) oraz opcjonalnego epizodu pandemicznego, którą można następnie ograniczyć wspólnym limitem:</p>
+
+    <div class="equation">\[E_{\text{raw}, t} = E_{\text{spike}, t} + E_{\text{wave}, t} + E_{\text{pand}, t}\]</div>
+
+    <h4 id="s8-piki">Piki</h4>
+
+    <p>Dla każdego punktu \(t\) losowana jest zmienna Bernoulliego \(Z_t \sim \text{Bernoulli}(p_{\text{spike}})\) oraz — niezależnie — względna amplituda \(\Gamma_t \sim \mathcal{U}(\text{min\_gamma\_spike},\, \text{max\_gamma\_spike})\). Wartość piku wynosi:</p>
+
+    <div class="equation">\[E_{\text{spike}, t} = Z_t \cdot \Gamma_t \cdot B_t\]</div>
+
+    <p>Oznacza to, że w każdym kroku pik pojawia się z prawdopodobieństwem \(p_{\text{spike}}\), a jego wysokość jest proporcjonalna do lokalnej wartości linii bazowej. Dla punktów z \(Z_t = 0\) wylosowana wartość \(\Gamma_t\) jest zerowana.</p>
+
+    <h4 id="s8-fale">Fale</h4>
+
+    <p>W każdej trajektorii losowane są parametry kształtu i skali czasu (o ile w API nie podano ich na sztywno):</p>
+
+    <div class="equation">\[k \sim \mathcal{U}(\text{min\_k},\, \text{max\_k}), \qquad \theta \sim \mathcal{U}(\text{min\_theta},\, \text{max\_theta})\]</div>
+
+    <p>Liczba fal pochodzi z rozkładu dwumianowego \(M \sim \text{Binomial}(n, p_{\text{wave}})\), a ich momenty startu \(t_0\) są losowane bez powtórzeń ze zbioru \(\{0, 1, \dots, n-1\}\). Dla każdej fali osobno losowany jest mnożnik amplitudy \(\gamma \sim \mathcal{U}(\text{min\_gamma\_wave},\, \text{max\_gamma\_wave})\), co wyznacza jej szczyt \(A_0 = \gamma B_{t_0}\).</p>
+
+    <p>Pojedyncza fala przyjmuje wartość \(0\) dla \(t \le t_0\). Dla \(t &gt; t_0\), podstawiając \(x = t - t_0\), jej przebieg zadaje wzór (zapisany w kodzie w dziedzinie logarytmicznej dla stabilności numerycznej):</p>
+
+    <div class="equation">\[W_t = A_0 \cdot \exp\left((k - 1)\ln\left(\frac{x}{(k - 1)\theta}\right) + (k - 1) - \frac{x}{\theta}\right)\]</div>
+
+    <p>Konstrukcja wymaga \(k &gt; 1\) oraz \(\theta &gt; 0\). Krzywa osiąga maksimum równe dokładnie \(A_0\) po czasie \(x = (k - 1)\theta\) od startu; parametr \(k\) steruje kształtem (asymetrią), a \(\theta\) rozciągnięciem w czasie. Fale sumują się punkt po punkcie:</p>
+
+    <div class="equation">\[E_{\text{wave}, t} = \sum_{j=1}^{M} W_{j, t}\]</div>
+
+    <p>Dla \(M = 0\) składnik falowy jest równy zeru.</p>
+
+    <h4 id="s8-pandemia">Pandemia</h4>
+
+    <p>Pandemia odróżnia się od epidemii sezonowej nie szerokością pojedynczej fali (w danych POL fale COVID miały szerokość w połowie wysokości 7–9 tygodni, tak jak fale grypy), lecz wysokością szczytów i tym, że przychodzi seriami. Dlatego jest osobnym składnikiem:</p>
+
+    <ol class="plain">
+    <li>Z prawdopodobieństwem <code>p_pandemic</code> (raz na trajektorię) pandemia występuje. Przy <code>p_pandemic = 0</code> nie jest losowana żadna liczba, więc trajektorie dla danego seeda są takie same jak bez tego składnika.
+    </li>
+    <li>Liczba fal \(L \sim \mathcal{U}\{\text{min\_pandemic\_waves}, \dots, \text{max\_pandemic\_waves}\}\), a odstępy między startami kolejnych fal \(\Delta_j \sim \mathcal{U}(\text{min\_pandemic\_gap},\, \text{max\_pandemic\_gap})\) tygodni.
+    </li>
+    <li>Start serii jest losowany tak, aby cała seria zmieściła się w szeregu (jeśli to możliwe).
+    </li>
+    <li>Każda fala ma kształt jak w sekcji <em>Fale</em>, z amplitudą \(\gamma \sim \mathcal{U}(\text{min\_gamma\_pandemic},\, \text{max\_gamma\_pandemic})\). Parametry \(k\) i \(\theta\) są losowane <strong>osobno dla każdej fali</strong> z tych samych zakresów co fale sezonowe.
+    </li></ol>
+
+    <p>Okres pandemii to tygodnie, w których \(E_{\text{pand}, t}\) przekracza 1% swojego maksimum. Wartości domyślne (2–4 fale, \(\gamma\) 0,6–0,9, odstępy 20–36 tygodni) odpowiadają falom COVID w Polsce: trzy fale o szczytach 64–89% bazy, ze szczytami odległymi o 22 i 36 tygodni.</p>
+
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th>Parametr</th><th>Znaczenie</th></tr></thead>
+    <tbody>
+    <tr><td><code>p_pandemic</code></td><td>Prawdopodobieństwo wystąpienia pandemii w trajektorii (domyślnie 0,8).</td></tr>
+    <tr><td><code>min_pandemic_waves</code>, <code>max_pandemic_waves</code></td><td>Zakres liczby fal w serii pandemicznej.</td></tr>
+    <tr><td><code>min_gamma_pandemic</code>, <code>max_gamma_pandemic</code></td><td>Zakres względnej amplitudy fali pandemicznej.</td></tr>
+    <tr><td><code>min_pandemic_gap</code>, <code>max_pandemic_gap</code></td><td>Zakres odstępu (w tygodniach) między startami kolejnych fal.</td></tr>
+    </tbody>
+    </table>
+    </div>
+
+    <h4 id="s8-ograniczenie-maksymalnego-excessu">Ograniczenie maksymalnego <em>excessu</em></h4>
+
+    <p>Jeżeli maksymalna wartość surowego <em>excessu</em> jest mniejsza niż \(10^{-12}\), generator zwraca wektor zer. Gdy parametr <code>max_ratio</code> nie jest ustawiony (<code>None</code>), nadwyżka nie jest skalowana: \(E_t = E_{\text{raw}, t}\).</p>
+
+    <p>Dla dodatniego <code>max_ratio</code> wyznaczany jest wspólny sufit proporcjonalny do maksimum bazy:</p>
+
+    <div class="equation">\[C = \text{max\_ratio} \cdot \max_t B_t\]</div>
+
+    <p>Jeśli \(\max_t E_{\text{raw}, t} &gt; C\), cały wektor <em>excessu</em> jest proporcjonalnie zmniejszany:</p>
+
+    <div class="equation">\[E_t = E_{\text{raw}, t} \cdot \frac{C}{\max_j E_{\text{raw}, j}}\]</div>
+
+    <p>W przeciwnym razie nadwyżka pozostaje bez zmian. Limit dotyczy łącznej sumy pików i fal, nie każdego zdarzenia osobno. W aplikacji wartość <code>max_ratio = 0</code> jest mapowana na <code>None</code> (brak limitu).</p>
+
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th>Parametr</th><th>Znaczenie</th></tr></thead>
+    <tbody>
+    <tr><td><code>p_spike</code></td><td>Prawdopodobieństwo wystąpienia piku w pojedynczym punkcie (\([0, 1]\)).</td></tr>
+    <tr><td><code>min_gamma_spike</code>, <code>max_gamma_spike</code></td><td>Zakres losowania względnej amplitudy piku względem lokalnej bazy.</td></tr>
+    <tr><td><code>p_wave</code></td><td>Parametr rozkładu dwumianowego liczby fal (wartość oczekiwana to \(n \cdot p_{\text{wave}}\)).</td></tr>
+    <tr><td><code>min_gamma_wave</code>, <code>max_gamma_wave</code></td><td>Zakres losowania względnej amplitudy fali względem bazy w punkcie jej startu \(t_0\).</td></tr>
+    <tr><td><code>min_k</code>, <code>max_k</code></td><td>Zakres losowania parametru kształtu \(k\) (wymagane \(k &gt; 1\)).</td></tr>
+    <tr><td><code>min_theta</code>, <code>max_theta</code></td><td>Zakres losowania parametru skali czasu \(\theta\) (wymagane \(\theta &gt; 0\)).</td></tr>
+    <tr><td><code>k</code>, <code>theta</code></td><td>Opcjonalne stałe wartości w API; ich podanie pomija losowanie z przedziałów (aplikacja webowa zawsze losuje je z zakresów).</td></tr>
+    <tr><td><code>max_ratio</code></td><td>Opcjonalny górny limit całego <em>excessu</em> jako wielokrotność \(\max_t B_t\).</td></tr>
+    <tr><td><code>B_true</code></td><td>Prawdziwa linia bazowa, względem której skalowane są piki i fale.</td></tr>
+    </tbody>
+    </table>
+    </div>
+
+    <h3 id="s8-3-szum-i-generowanie-obserwacji"><span class="num">3.</span>Szum i generowanie obserwacji</h3>
+
+    <p>Szum \(\varepsilon_t\) ma rozkład normalny o zerowej średniej i docelowym odchyleniu standardowym \(\sigma\). Sposób jego generowania zależy od parametru autokorelacji \(\phi\) (gdzie \(-1 &lt; \phi &lt; 1\)):</p>
+
+    <ul>
+    <li><strong>Brak autokorelacji (\(\phi = 0\)):</strong> generator tworzy zwykły biały szum — każda kolejna wartość jest losowana niezależnie z rozkładu \(\varepsilon_t \sim \mathcal{N}(0, \sigma^2)\).
+    </li>
+    <li><strong>Szum skorelowany (\(\phi \ne 0\)):</strong> generator tworzy stacjonarny proces \(\text{AR}(1)\), w którym bieżąca wartość zależy częściowo od poprzedniej:
+    </li></ul>
+
+    <div class="equation">\[\varepsilon_0 \sim \mathcal{N}(0, \sigma^2)\]</div>
+
+    <div class="equation">\[\varepsilon_t = \phi \varepsilon_{t-1} + \eta_t, \qquad \eta_t \sim \mathcal{N}\big(0,\; \sigma^2(1 - \phi^2)\big) \quad \text{dla } t \ge 1\]</div>
+
+    <p>W każdym kroku do części „odziedziczonej” z poprzedniego punktu (\(\phi \varepsilon_{t-1}\)) dokładany jest nowy, niezależny składnik losowy \(\eta_t\) (tzw. innowacja). Ponieważ część wariancji przenosi się już z \(\varepsilon_{t-1}\), wariancja samej innowacji \(\eta_t\) jest zmniejszana czynnikiem \((1 - \phi^2)\) — dokładnie tyle potrzeba, aby łączne odchylenie standardowe całego procesu \(\varepsilon_t\) wciąż wynosiło \(\sigma\), a nie rosło wraz ze wzrostem \(|\phi|\). Dodatnie \(\phi\) sprawia, że sąsiednie odchylenia częściej mają ten sam znak (tworzą „serie” powyżej lub poniżej zera), a ujemne powoduje naprzemienne przeskoki znaku z kroku na krok.</p>
+
+    <p>Gotowy szereg obserwowany powstaje przez multiplikatywne nałożenie szumu na sumę bazy i <em>excessu</em>:</p>
+
+    <div class="equation">\[Y_t = (B_t + E_t) \exp(\varepsilon_t)\]</div>
+
+    <p>Szum działa więc addytywnie w skali logarytmicznej, co przy dodatnim \(B_t + E_t\) gwarantuje dodatniość wszystkich obserwacji \(Y_t\).</p>
+
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th>Parametr</th><th>Znaczenie</th></tr></thead>
+    <tbody>
+    <tr><td><code>sigma</code> (\(\sigma\))</td><td>Docelowe odchylenie standardowe szumu \(\varepsilon_t\). Wartość <code>0</code> całkowicie wyłącza szum.</td></tr>
+    <tr><td><code>phi</code> (\(\phi\))</td><td>Współczynnik autokorelacji procesu \(\text{AR}(1)\) z przedziału \(-1 &lt; \phi &lt; 1\). Wartość <code>0</code> daje niezależny biały szum.</td></tr>
+    </tbody>
+    </table>
+    </div>
+
+    <h3 id="s8-4-przebieg-eksperymentu-monte-carlo"><span class="num">4.</span>Przebieg eksperymentu Monte Carlo</h3>
+
+    <ol class="plain">
+    <li><code>MonteCarloTester</code> inicjalizuje główny generator liczb losowych (<code>rng</code>) ziarnem <code>seed</code>, z którego losuje też ziarno dla <code>BaselineGenerator</code>.
+    </li>
+    <li>W każdej z <code>n_simulations</code> iteracji generowana jest nowa linia bazowa \(B_t\).
+    </li>
+    <li>Na podstawie \(B_t\) powstają <em>excess</em> \(E_t\) oraz szum \(\varepsilon_t\), a następnie obserwacje \(Y_t\).
+    </li>
+    <li>Każdy wybrany pipeline otrzymuje w danej iteracji <strong>dokładnie ten sam</strong> szereg \(Y_t\) i wyznacza estymatę bazy \(\hat{B}_t\).
+    </li>
+    <li>Estymowany <em>excess</em> obliczany jest jako reszta: \(\hat{E}_t = Y_t - \hat{B}_t\).
+    </li>
+    <li>Wybrane metryki oceniają jakość odtworzenia bazy (\(\hat{B}_t\) vs \(B_t\)) oraz <em>excessu</em>. Wyniki zapisywane są osobno dla każdej pary <code>(simulation_id, pipeline)</code>.
+    </li></ol>
+
+    <p>Szczegóły metryk, które wymagają kontekstu symulacji (tester przekazuje go jako argumenty nazwane, jeśli metryka je przyjmuje):</p>
+
+    <ul>
+    <li><strong>Metryki <em>excessu</strong></em> porównują \(\hat{E}_t\) z nadwyżką obserwowaną \(Y_t - B_t\), a nie z \(E_t\). Różnica \(\hat{E}_t - (Y_t - B_t) = B_t - \hat{B}_t\) nie zawiera szumu, więc idealna baza daje błąd 0. Okno anomalii to tygodnie, w których prawdziwy <em>excess</em> generatora przekracza 5% bazy: \(E_t &gt; 0{,}05 \cdot B_t\). Szczyt w <code>peak_error</code> to \(\arg\max_t E_t\). Gdy okno jest puste, metryka ma wartość <code>NaN</code>.
+    </li>
+    <li><strong><code>skill_score</code></strong> \(= 1 - \text{MSE}(\hat{B}) / \text{MSE}(\hat{B}^{\text{ref}})\), gdzie \(\hat{B}^{\text{ref}}\) to regresja harmoniczno-splajnowa (OLS) bez filtra na tej samej trajektorii. Wartość 0 oznacza wynik jak metoda nieodporna, 1 – idealną bazę, wartość ujemna – wynik gorszy niż OLS bez filtra.
+    </li></ul>
+
+    <p>Ponieważ wszystkie porównywane pipeline’y pracują w ramach jednej iteracji na identycznych danych wejściowych, różnice między ich wynikami wynikają wyłącznie z właściwości samych metod, a nie z przypadkowego losowania trajektorii.</p>
+
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th>Parametr</th><th>Znaczenie</th></tr></thead>
+    <tbody>
+    <tr><td><code>n_simulations</code></td><td>Liczba niezależnie wygenerowanych trajektorii. Większa próba stabilizuje statystyki kosztem czasu obliczeń.</td></tr>
+    <tr><td><code>n</code></td><td>Długość każdej trajektorii; wpływa też na oczekiwaną liczbę fal (\(n \cdot p_{\text{wave}}\)).</td></tr>
+    <tr><td><code>seed</code></td><td>Ziarno generatora losowego. Przy niezmienionym kodzie, konfiguracji i kolejności wywołań zapewnia powtarzalność eksperymentu.</td></tr>
+    <tr><td>Pipeline’y</td><td>Zestawy metod estymujące bazę z obserwacji \(Y_t\).</td></tr>
+    <tr><td>Metryki bazy</td><td>Funkcje porównujące \(\hat{B}_t\) z prawdziwą bazą \(B_t\) (prefiks <code>baseline_</code>).</td></tr>
+    <tr><td>Metryki <em>excessu</em></td><td>Funkcje porównujące \(\hat{E}_t\) z nadwyżką obserwowaną \(Y_t - B_t\) w oknie \(E_t &gt; 0{,}05 \cdot B_t\) (prefiks <code>excess_</code>).</td></tr>
+    <tr><td>Metryki porównawcze bazy</td><td>Dodatkowy, niezależny zestaw metryk oceniających \(\hat{B}_t\) względem \(B_t\) (prefiks <code>baseline_comp_</code>).</td></tr>
+    </tbody>
+    </table>
+    </div>
+
+    <h3 id="s8-5-roznice-miedzy-aplikacja-webowa-a-api"><span class="num">5.</span>Różnice między aplikacją webową a API</h3>
+
+    <p>Aplikacja w Streamlit udostępnia kontrolki dla wszystkich parametrów opisanych wyżej. Przy bezpośrednim wywołaniu klasy <code>MonteCarloTester</code> w Pythonie konfigurację przekazuje się przez słowniki argumentów:</p>
+
+    <div class="table-wrap">
+    <table>
+    <thead><tr><th>Argument API</th><th>Przeznaczenie</th></tr></thead>
+    <tbody>
+    <tr><td><code>bgen_kwargs</code></td><td>Argumenty konstruktora <code>BaselineGenerator</code> (głównie <code>n</code> i <code>trend_functions</code>).</td></tr>
+    <tr><td><code>egen_kwargs</code></td><td>Dodatkowe argumenty konstruktora <code>ExcessGenerator</code> (bazę i współdzielony <code>rng</code> przekazuje sam tester).</td></tr>
+    <tr><td><code>bgen_gen_kwargs</code></td><td>Argumenty <code>create_baseline</code> (<code>min_y</code>, <code>max_y</code>, sezonowość, okres, liczba harmonicznych, amplituda).</td></tr>
+    <tr><td><code>egen_gen_kwargs</code></td><td>Argumenty <code>get_excess</code> (prawdopodobieństwa, zakresy amplitud, parametry fal, <code>max_ratio</code>).</td></tr>
+    <tr><td><code>eps_kwargs</code></td><td>Argumenty <code>generate_epsilon</code> (<code>sigma</code>, <code>phi</code>).</td></tr>
+    </tbody>
+    </table>
+    </div>
+
+    <p>Wartości domyślne zależą od warstwy wywołania. Aplikacja webowa zawsze jawnie przekazuje wartości ze swoich kontrolek. Przy bezpośrednim użyciu <code>MonteCarloTester.perform_test</code> bez podania słowników generowania:</p>
+
+    <ul>
+    <li>baza korzysta z domyślnych ustawień <code>BaselineGenerator</code> (<code>n=1383</code>, <code>min_y=0.0095</code>, <code>max_y=0.0110</code>, sezonowość włączona z amplitudą <code>0.0008</code>),
+    </li>
+    <li><em>excess</em> przyjmuje domyślne wartości <code>get_excess</code>: <code>p_spike=0.02</code>, <code>min/max_gamma_spike=0.05/0.20</code>, <code>p_wave=0.010</code>, <code>min/max_gamma_wave=0.10/0.28</code>, <code>min/max_k=5/15</code>, <code>min/max_theta=0.6/1.4</code>,
+    </li>
+    <li>pandemia występuje z prawdopodobieństwem <code>p_pandemic=0.8</code> (2–4 fale, <code>gamma</code> 0,6–0,9, odstępy 20–36 tygodni),
+    </li>
+    <li>szum przyjmuje <code>sigma=0.03</code> oraz <code>phi=0.4</code>.
+    </li></ul>
+
+    <p>Te same wartości są domyślne w aplikacji. Zostały skalibrowane na danych STMF dla Polski (<code>rate_Total</code>, obie płcie):</p>
+
+    <ul>
+    <li>długość i poziom bazy odpowiadają danym 2000–2026 (1383 tygodnie, współczynnik ok. 0,01, wzrost trendu ok. 1,16 raza, sezonowość ok. ±8% poziomu),
+    </li>
+    <li>szum to odchylenie (0,029) i autokorelacja (0,44) log-reszt w tygodniach bez nadwyżki,
+    </li>
+    <li>piki i fale odtwarzają rozkład nadwyżki z lat 2000–2019: 99. percentyl ok. 24% bazy, ok. 8% tygodni powyżej 10% nadwyżki, najdłuższy epizod ok. 10–11 tygodni, szerokość fali grypy w połowie wysokości 4–9 tygodni.
+    </li></ul>
+
+    <p>Pandemia (fale COVID o szczycie 64–89% bazy) jest osobnym składnikiem generatora, opisanym w sekcji <em>Pandemia</em>. Aby testować tylko sezonowe epidemie, ustaw <code>p_pandemic=0</code>.</p>
+
+    <h3 id="s8-6-wyniki-i-walidacja-poprawnosci"><span class="num">6.</span>Wyniki i walidacja poprawności</h3>
+
+    <p>Dla każdej symulacji tester zapisuje pełną trajektorię (\(B_t\), \(E_t\), \(\varepsilon_t\), \(Y_t\) oraz estymaty każdego pipeline’u), a także składowe <em>excessu</em> (<code>excess_components</code>: <code>spikes</code>, <code>waves</code>, <code>pandemic</code>, po zastosowaniu <code>max_ratio</code>) i okres pandemii (<code>pandemic_period</code>: <code>(start, koniec)</code> albo <code>None</code>). W trakcie działania sprawdza skończoność (brak <code>NaN</code> i <code>inf</code>) dla wygenerowanej bazy, <em>excessu</em>, szumu, estymat \(\hat{B}_t\) oraz metryk z grup <code>baseline_</code> i <code>excess_</code> — w razie błędu przerywa test z komunikatem <code>ValueError</code>.</p>
+
+    <p>Zwracana tabela (<code>DataFrame</code>) zawiera jeden wiersz na parę <code>(simulation_id, pipeline)</code>, kolumnę <code>pandemic</code> (czy w trajektorii wystąpiła pandemia) oraz kolumny z prefiksami <code>baseline_</code>, <code>excess_</code> i <code>baseline_comp_</code>. W aplikacji wyniki są prezentowane w trzech formach:</p>
+
+    <ul>
+    <li><strong>Wybór grupy trajektorii</strong> — gdy w teście wystąpiła choć jedna pandemia, tabelę i boxplot można ograniczyć do trajektorii z pandemią albo bez niej.
+    </li>
+    <li><strong>Tabela podsumowująca</strong> — grupuje wyniki po nazwie pipeline’u i wylicza średnią, medianę oraz odchylenie standardowe; przy więcej niż jednym pipeline’ie podświetla na zielono najlepszy wynik w każdej kolumnie (dla <code>std</code> zawsze najmniejszy).
+    </li>
+    <li><strong>Wykres pudełkowy (boxplot)</strong> — pokazuje rozkład wybranej metryki pomiędzy symulacjami wraz z poszczególnymi punktami.
+    </li>
+    <li><strong>Inspektor trajektorii</strong> — pozwala wybrać konkretny numer symulacji i porównać na wspólnym wykresie \(Y_t\), \(B_t\), \(E_t\) oraz estymaty wszystkich pipeline’ów wraz z ich metrykami dla tego jednego przebiegu.
+    </li></ul>
+
     </section>
 
     <section id="wyniki">
-      <h2><span class="num">9.</span>Wyniki</h2>
-      <p class="todo">Sekcja w przygotowaniu.</p>
+
+    <h2><span class="num">9.</span>Wyniki, wnioski i dalsze kierunki</h2>
+
+    <h3 id="9-1-wyniki-i-wnioski"><span class="num">9.1.</span>Wyniki i wnioski</h3>
+
+    <p>Wszystkie 28 kombinacji czterech dekompozycji i siedmiu wariantów filtra, wliczając brak filtra, porównaliśmy na tych samych 500 trajektoriach w trzech scenariuszach generatora: domyślnym, bez pandemii oraz z dziesięcioletnią historią. Rysunek 10 przedstawia wyniki dla scenariusza domyślnego, który najlepiej odpowiada danym dla Polski. Pełne rankingi, testy statystyczne i wyniki pozostałych scenariuszy znajdują się w <code>case_study/method_comparison/</code>.</p>
+
+    <figure class="wide">
+    <img src="img/porownanie_metod.png" alt="Porównanie metod w scenariuszu domyślnym" width="2250" height="720" loading="lazy">
+    <figcaption><b>Rysunek 10.</b> Średni błąd linii bazowej na 100 tys. osób oraz błąd łącznej nadwyżki w procentach dla wszystkich kombinacji dekompozycji i filtra w scenariuszu domyślnym.</figcaption>
+    </figure>
+
+    <ol class="plain">
+    <li>O jakości linii bazowej decyduje przede wszystkim filtrowanie obserwacji odstających, a dopiero w drugiej kolejności wybór dekompozycji. Widać to w pierwszej kolumnie rysunku 10: nieodporne dekompozycje bez filtra mają błąd linii bazowej od 39 do 43 na 100 tys. osób, bo tygodnie epidemii podciągają linię bazową w górę. W efekcie łączna nadwyżka jest zaniżona o 22–27%. Dobry filtr zmniejsza błąd linii bazowej o 56–66%, a błąd nadwyżki do kilku procent, niezależnie od tego, z którą nieodporną dekompozycją działa.
+    </li>
+    <li>Najlepiej wypada regresja harmoniczno-splajnowa z filtrem z histerezą. W scenariuszu domyślnym zajmuje pierwsze miejsce zarówno w rankingu łączącym kilka miar, jak i według samego błędu linii bazowej. Tuż za nią są ta sama regresja z jednostronnym filtrem MAD i z filtrem MRS, a test statystyczny nie pozwala odróżnić tych trzech metod. W scenariuszu bez pandemii prowadzi regresja z filtrem MRS, a przy krótkiej, dziesięcioletniej historii dekompozycja falkowa z histerezą, jednak regresja z histerezą w obu przypadkach pozostaje w grupie metod nieodróżnialnych od najlepszej.
+    </li>
+    <li>Filtry jednostronne, usuwające tylko nadwyżki, działają lepiej od dwustronnego filtra MAD. Ten ostatni usuwa również tygodnie z niedoborem zgonów, przez co podnosi linię bazową. Histereza ma przewagę nad pozostałymi filtrami, bo oznacza całą falę razem ze zboczami, a nie tylko tygodnie przekraczające próg. Filtr RFD jako jedyny w każdej konfiguracji pogarsza linię bazową, ponieważ na wielotygodniowych falach wykrywa głównie ich początek. Filtr VPT1 poprawia wynik, ale wyraźnie słabiej niż pozostałe filtry, bo zawsze odcina stały odsetek tygodni niezależnie od tego, czy wystąpiła anomalia.
+    </li>
+    <li>Regresja medianowa jest odporna sama w sobie: bez filtra ma ponad dwukrotnie mniejszy błąd niż pozostałe dekompozycje bez filtra, a dodanie filtra prawie nic nie zmienia, co widać w ostatnim wierszu rysunku 10. Przegrywa jednak z regresją harmoniczno-splajnową połączoną z dobrze dobranym filtrem. Dekompozycja falkowa z RSC sprawdza się najlepiej przy krótkiej historii danych. Dekompozycja sin-EWMA z filtrem najdokładniej odtwarza łączną nadwyżkę, lecz wyraźnie traci na dokładności linii bazowej na początku i końcu szeregu.
+    </li>
+    <li>Trzy iteracje pipeline'u wystarczają. Przy jednej iteracji błąd linii bazowej najlepszej metody jest o około jedną trzecią większy, bo filtr działa wtedy na resztach z dekompozycji zniekształconej jeszcze przez epidemie. Kolejne iteracje ponad trzy poprawiają wynik już tylko nieznacznie.
+    </li>
+    <li>W praktyce rekomendujemy regresję harmoniczno-splajnową z filtrem z histerezą o progach \(k_{\mathrm{high}} = 2{,}25\) i \(k_{\mathrm{low}} = 0{,}25\) oraz trzema iteracjami. Te progi są ustawione w aplikacji jako domyślne. Prostszą alternatywą o niemal takiej samej jakości jest jednostronny filtr MAD z progiem \(k = 1{,}5\). Filtr MRS daje podobne wyniki, ale liczy się kilkakrotnie dłużej. Na danych dla Polski wybór metody ma istotne skutki: łączna nadwyżka współczynnika zgonów w latach 2020–2022 wynosi 5,5% linii bazowej według regresji bez filtra i 15,9% według regresji z filtrem z histerezą. Wszystkie powyższe wnioski opierają się na danych syntetycznych, a ich ograniczenia omawia punkt 9.2.
+    </li></ol>
+
+    <h3 id="9-2-ograniczenia-i-dalsze-kierunki"><span class="num">9.2.</span>Ograniczenia i dalsze kierunki</h3>
+
+    <p>Najważniejszym ograniczeniem jest to, że wszystkie porównania opierają się na jednym generatorze danych syntetycznych, a jego budowa sprzyja regresji harmoniczno-splajnowej. Linia bazowa z generatora jest sumą gładkiego trendu i sezonowości złożonej z trzech harmonicznych o okresie rocznym, której kształt powtarza się co roku. Regresja harmoniczno-splajnowa zakłada niemal dokładnie taki model: gładki trend opisany splajnem i dwie pary harmonicznych o tym samym okresie, przy czym trzecia harmoniczna generatora ma najwyżej jedną trzecią wagi pierwszej.</p>
+
+    <p>Model jest więc prawie poprawnie wyspecyfikowany i po usunięciu epidemii odtwarza linię bazową bardzo dokładnie. Metody nieparametryczne, takie jak sin-EWMA czy dekompozycja falkowa, nie korzystają z tej wiedzy o postaci linii bazowej. Część przewagi regresji harmoniczno-splajnowej wynika zatem z budowy generatora i na danych o innej strukturze może być mniejsza.</p>
+
+    <p>Podobne uproszczenia dotyczą nadwyżki i szumu. W generatorze nadwyżka jest wyłącznie dodatnia, a szum ma stałą wariancję, co sprzyja filtrom jednostronnym z jednym progiem dla całego szeregu. Progi filtrów MAD i histerezy dobraliśmy na tym samym generatorze, choć na innych trajektoriach niż w porównaniu, więc ich optymalność również dotyczy danych o tej strukturze.</p>
+
+    <p>W danych rzeczywistych amplituda sezonowości zmienia się z roku na rok, a zmienność szumu zależy od pory roku i grupy wieku. Prawdziwa linia bazowa danych rzeczywistych pozostaje nieznana, dlatego wyniki dla Polski jedynie ilustrują działanie metod. Porównanie objęło ponadto tylko jeden kraj i współczynnik zgonów dla całej populacji.</p>
+
+    <p>Najważniejszym kierunkiem dalszych prac jest sprawdzenie wyników na generatorach o innej strukturze linii bazowej. Naturalnym kandydatem jest tygodniowy model Lee-Cartera z <code>notebooks/symulacja_wLC.ipynb</code>, skalibrowany na danych STMF dla Polski. Jego linia bazowa ma swobodny profil tygodniowy, zmienną z roku na rok amplitudę sezonowości i trend opisany losowym lokalnym trendem liniowym, więc nie należy do rodziny modeli regresji harmoniczno-splajnowej. Jeśli ranking metod utrzyma się także na takich danych, wnioski z porównania będą znacznie mocniejsze.</p>
+
+    <p>Uzupełnieniem może być schemat półsyntetyczny, w którym tłem jest rzeczywisty szereg z lat bez pandemii, a nadwyżka jest do niego dodawana, jak w <code>case_study/sin_ewma_span.ipynb</code>.</p>
+
+    <p>Warto też porównać metody na danych innych krajów dostępnych w STMF oraz w poszczególnych grupach wieku, a od strony samych metod rozważyć progi filtrów dostosowane do zmiennej w czasie zmienności szumu oraz przedziały niepewności dla linii bazowej i nadwyżki, potrzebne w zastosowaniach ubezpieczeniowych.</p>
+
     </section>
 
-    <section id="wnioski">
-      <h2><span class="num">10.</span>Wnioski</h2>
-      <p class="todo">Sekcja w przygotowaniu.</p>
-    </section>
-
-    <section id="ograniczenia">
-      <h2><span class="num">11.</span>Ograniczenia i dalsze kierunki</h2>
-      <p class="todo">Sekcja w przygotowaniu.</p>
-    </section>
-
-    <!-- 12 -->
     <section id="bibliografia">
-      <h2><span class="num">12.</span>Bibliografia</h2>
-      <ol class="refs">
-        <li>Janczura, J., Trück, S., Weron, R., Wolff, R. C. (2013). Identifying spikes and seasonal components in electricity spot price data: A guide to robust modeling. <em>Energy Economics</em>, 38, 96–110.</li>
-      </ol>
+
+    <h2><span class="num">10.</span>Bibliografia</h2>
+
+    <ul>
+    <li>Janczura, J., Trück, S., Weron, R., Wolff, R. C. (2013). Identifying spikes and seasonal components in electricity spot price data: A guide to robust modeling. <em>Energy Economics</em>, 38, 96–110.
+    </li></ul>
+
     </section>
 
   </main>
