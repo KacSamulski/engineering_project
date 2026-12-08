@@ -2,14 +2,22 @@
 
 Czyta outputs/<scenariusz>.csv.gz i zapisuje:
   outputs/summary.md           - wszystkie tabele (do przeglądania i do pracy),
-  outputs/ranking_<grupa>.csv  - pełna tabela rankingu dla każdej grupy trajektorii,
+  outputs/ranking_<grupa>.csv  - pełna tabela rankingu wg RMSE dla każdej grupy trajektorii,
+  outputs/ranking_multi_<grupa>.csv - ranking wielokryterialny,
   outputs/heatmap_<scen.>.png  - mapy 4 × 7: RMSE bazy i błąd skumulowanej nadwyżki.
 
 Grupy trajektorii: każdy scenariusz osobno, a S0 dodatkowo w podziale na trajektorie
 z pandemią i bez niej.
 
+Kryterium wyboru najlepszej metody jest wielokryterialne (MULTI_CRITERIA): w każdej
+symulacji metody są szeregowane osobno według czterech metryk - RMSE bazy, |błąd
+skumulowanej nadwyżki| w oknie anomalii, RMSE w spokojnych tygodniach i RMSE na brzegach
+szeregu - a wynikiem symulacji jest średnia z tych czterech rang. Najlepsza metoda ma
+najmniejszą średnią tej wielkości po symulacjach. Rankingi według samego RMSE zostają
+jako szczegółowe tabele.
+
 Porównanie jest sparowane (każda metoda dostaje te same trajektorie), więc:
-  - ranga: miejsce metody w każdej symulacji wg metryki głównej, uśrednione,
+  - ranga: miejsce metody w każdej symulacji, uśrednione,
   - test Friedmana: czy metody w ogóle się różnią,
   - różnica krytyczna Nemenyiego (Demšar 2006): metody, których średnia ranga różni się
     od najlepszej o mniej niż CD, są od niej statystycznie nierozróżnialne,
@@ -29,7 +37,7 @@ import pandas as pd  # noqa: E402
 from scipy import stats  # noqa: E402
 
 OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
-SCENARIOS = ["S0_domyslny", "S1_bez_pandemii", "S2_krotka_historia", "S3_LC", "S4_LC_bez_pandemii"]
+SCENARIOS = ["S0_domyslny", "S1_bez_pandemii", "S2_krotka_historia"]
 REFERENCE = "OLS | Brak"
 PRIMARY = "baseline_rmse"   # metryka główna rankingu
 ALPHA = 0.05
@@ -45,6 +53,15 @@ METRICS = {
     "baseline_comp_rmse_pandemic": ("RMSE pandemia /100k", PER_100K, "min"),
     "baseline_comp_rmse_quiet": ("RMSE spokojne /100k", PER_100K, "min"),
     "baseline_comp_rmse_edges": ("RMSE brzegi /100k", PER_100K, "min"),
+}
+
+
+# Ranking wielokryterialny: kolumna -> (etykieta, czy brać wartość bezwzględną)
+MULTI_CRITERIA = {
+    "baseline_rmse": ("RMSE bazy", False),                                   # ogólna dokładność bazy
+    "excess_cum_excess_rel_error": ("|błąd skum. nadwyżki|", True),          # nadwyżka w oknie anomalii
+    "baseline_comp_rmse_quiet": ("RMSE spokojne", False),                    # koszt filtra bez anomalii
+    "baseline_comp_rmse_edges": ("RMSE brzegi", False),                      # ostatni rok - użycie praktyczne
 }
 
 
@@ -127,6 +144,41 @@ def ranking(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     return out, info
 
 
+def multi_ranking(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Ranking wielokryterialny: średnia z rang w czterech metrykach (MULTI_CRITERIA).
+
+    W każdej symulacji metody dostają rangę w każdej metryce (1 = najlepsza), a wynikiem
+    symulacji jest średnia tych rang. Test Friedmana i różnica krytyczna Nemenyiego
+    liczone są na rangach tego wyniku w symulacjach.
+    """
+    order = list(dict.fromkeys(df["pipeline"]))
+    per_metric = {}
+    for col, (label, absolute) in MULTI_CRITERIA.items():
+        w = df.pivot(index="simulation_id", columns="pipeline", values=col)[order]
+        if absolute:
+            w = w.abs()
+        per_metric[label] = w.rank(axis=1, method="average")
+    composite = sum(per_metric.values()) / len(per_metric)        # symulacja × metoda
+    composite = composite.dropna(how="any")                          # symulacje z kompletem metryk
+    n, k = composite.shape
+    comp_rank = composite.rank(axis=1, method="average")
+    mean_rank = comp_rank.mean()
+    best = mean_rank.idxmin()
+    friedman = stats.friedmanchisquare(*[composite[c] for c in composite.columns])
+    cd = stats.studentized_range.ppf(1 - ALPHA, k, np.inf) / np.sqrt(2) * np.sqrt(k * (k + 1) / (6 * n))
+
+    out = pd.DataFrame(index=order)
+    out["średnia rang (kryterium)"] = composite.mean()
+    out["ranga wyniku"] = mean_rank
+    out["≈ najlepsza (Nemenyi)"] = np.where(mean_rank - mean_rank[best] < cd, "tak", "")
+    for label, r in per_metric.items():
+        out[f"ranga: {label}"] = r.loc[composite.index].mean()
+    out["miejsce wg RMSE"] = out["ranga: RMSE bazy"].rank(method="min").astype(int)
+    out = out.sort_values("ranga wyniku")
+    out.insert(0, "miejsce", np.arange(1, len(out) + 1))
+    return out, dict(n=n, k=k, best=best, cd=cd, friedman_stat=friedman.statistic, friedman_p=friedman.pvalue)
+
+
 def filter_effect(df: pd.DataFrame) -> pd.DataFrame:
     """Zmiana średniego RMSE (%) względem tej samej dekompozycji bez filtra: filtr × dekompozycja."""
     m = df.groupby(["decomposition", "filter"])[PRIMARY].mean().unstack("decomposition")
@@ -181,7 +233,10 @@ def main():
     lines = ["# Porównanie metod – wyniki Monte Carlo", ""]
     first = next(iter(data.values()))
     lines += [
-        f"Ziarno: {int(first['seed'].iloc[0])}. Metryka główna rankingu: RMSE linii bazowej. "
+        f"Ziarno: {int(first['seed'].iloc[0])}. Kryterium wyboru najlepszej metody: ranking wielokryterialny "
+        "(średnia z rang w czterech metrykach: RMSE bazy, |błąd skumulowanej nadwyżki| w oknie anomalii, "
+        "RMSE w spokojnych tygodniach, RMSE na brzegach). Tabele w sekcjach scenariuszy szeregują metody "
+        "według samego RMSE bazy. "
         f"Metod: {first['pipeline'].nunique()} (pipeline iteracyjny, 3 iteracje). "
         "Wartości bezwzględne na 100 tys. osób (roczny współczynnik zgonów). "
         "Kolumny |…| to średnia wartości bezwzględnej metryk ze znakiem. "
@@ -190,6 +245,32 @@ def main():
         "",
     ]
 
+    multi_tables = {}
+    winners = {}
+    lines += ["## Ranking wielokryterialny", "",
+              "W każdej symulacji metody są szeregowane osobno według każdej z czterech metryk, a wynikiem "
+              "symulacji jest średnia tych rang. „średnia rang (kryterium)” to średnia tego wyniku po "
+              "symulacjach, „ranga wyniku” – średnie miejsce metody według niego (na tej wielkości liczone są "
+              "test Friedmana i różnica krytyczna Nemenyiego). Kolumny „ranga: …” pokazują średnie miejsce "
+              "w poszczególnych metrykach (1 = najlepsza z 28).", ""]
+    for g, df in groups.items():
+        mt, minfo = multi_ranking(df)
+        multi_tables[g] = mt
+        mt.to_csv(OUTPUT_DIR / f"ranking_multi_{g.replace(' / ', '_').replace(' ', '_')}.csv")
+        winners[g] = {"najlepsza (wielokryterialnie)": minfo["best"],
+                      "≈ najlepsza (Nemenyi)": ", ".join(i for i in mt.index[mt["≈ najlepsza (Nemenyi)"] == "tak"]
+                                                         if i != minfo["best"]) or "—",
+                      "najlepsza wg RMSE": mt["ranga: RMSE bazy"].idxmin()}
+        lines += [f"### {g}", "",
+                  f"Trajektorii z kompletem metryk: {minfo['n']}. Test Friedmana: χ² = {minfo['friedman_stat']:.0f}, "
+                  f"p = {minfo['friedman_p']:.1e}. Różnica krytyczna Nemenyiego: {minfo['cd']:.2f}. "
+                  f"Najlepsza metoda: **{minfo['best']}**.", "",
+                  md_table(mt.head(10).rename_axis("metoda"), digits=2), ""]
+    lines[lines.index("## Ranking wielokryterialny") + 1:lines.index("## Ranking wielokryterialny") + 1] = [
+        "", "Najlepsze metody w każdej grupie trajektorii:", "",
+        md_table(pd.DataFrame(winners).T.rename_axis("grupa")), ""]
+
+    lines += ["## Rankingi według RMSE bazy", ""]
     rank_tables = {}
     summary_cols = ["średnia ranga", "% wygranych", "≈ najlepsza (Nemenyi)", "p Holm vs najlepsza",
                     "RMSE bazy /100k", "Δ RMSE vs najlepsza /100k", "Δ 95% CI ±", "bias /100k",
@@ -200,7 +281,7 @@ def main():
         rank_tables[g] = table
         table.to_csv(OUTPUT_DIR / f"ranking_{g.replace(' / ', '_').replace(' ', '_')}.csv")
         lines += [
-            f"## {g}",
+            f"### {g} (RMSE)",
             "",
             f"Trajektorii: {info['n']}. Test Friedmana: χ² = {info['friedman_stat']:.0f}, p = {info['friedman_p']:.1e}. "
             f"Różnica krytyczna Nemenyiego: {info['cd']:.2f}. Najlepsza metoda: **{info['best']}**.",
@@ -234,10 +315,20 @@ def main():
                 ra, rb = rank_tables[a]["średnia ranga"], rank_tables[b]["średnia ranga"].reindex(rank_tables[a].index)
                 tau.loc[a, b] = stats.kendalltau(ra, rb).statistic
         top = pd.DataFrame({s: list(rank_tables[s].index[:5]) for s in names}, index=range(1, 6))
+        tau_m = pd.DataFrame(index=names, columns=names, dtype=float)
+        for a in names:
+            for b in names:
+                ra = multi_tables[a]["ranga wyniku"]
+                tau_m.loc[a, b] = stats.kendalltau(ra, multi_tables[b]["ranga wyniku"].reindex(ra.index)).statistic
+        top_m = pd.DataFrame({s: list(multi_tables[s].index[:5]) for s in names}, index=range(1, 6))
         lines += ["## Stabilność rankingu między scenariuszami", "",
-                  "Tau Kendalla między średnimi rangami metod (1 = ten sam porządek).", "",
-                  md_table(tau.rename_axis("scenariusz"), digits=2), "",
+                  "### Ranking wielokryterialny", "",
+                  "Tau Kendalla między rankingami metod (1 = ten sam porządek).", "",
+                  md_table(tau_m.rename_axis("scenariusz"), digits=2), "",
                   "Pięć najlepszych metod w każdym scenariuszu:", "",
+                  md_table(top_m.rename_axis("miejsce")), "",
+                  "### Ranking według RMSE bazy", "",
+                  md_table(tau.rename_axis("scenariusz"), digits=2), "",
                   md_table(top.rename_axis("miejsce")), ""]
 
     (OUTPUT_DIR / "summary.md").write_text("\n".join(lines), encoding="utf-8")

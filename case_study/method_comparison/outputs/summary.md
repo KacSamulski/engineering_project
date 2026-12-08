@@ -1,8 +1,110 @@
 # Porównanie metod – wyniki Monte Carlo
 
-Ziarno: 2027. Metryka główna rankingu: RMSE linii bazowej. Metod: 28 (pipeline iteracyjny, 3 iteracje). Wartości bezwzględne na 100 tys. osób (roczny współczynnik zgonów). Kolumny |…| to średnia wartości bezwzględnej metryk ze znakiem. „≈ najlepsza”: średnia ranga różni się od najlepszej o mniej niż różnica krytyczna Nemenyiego (α = 0,05). Czas na trajektorię zmierzony przy obliczeniach równoległych – orientacyjny.
+Ziarno: 2027. Kryterium wyboru najlepszej metody: ranking wielokryterialny (średnia z rang w czterech metrykach: RMSE bazy, |błąd skumulowanej nadwyżki| w oknie anomalii, RMSE w spokojnych tygodniach, RMSE na brzegach). Tabele w sekcjach scenariuszy szeregują metody według samego RMSE bazy. Metod: 28 (pipeline iteracyjny, 3 iteracje). Wartości bezwzględne na 100 tys. osób (roczny współczynnik zgonów). Kolumny |…| to średnia wartości bezwzględnej metryk ze znakiem. „≈ najlepsza”: średnia ranga różni się od najlepszej o mniej niż różnica krytyczna Nemenyiego (α = 0,05). Czas na trajektorię zmierzony przy obliczeniach równoległych – orientacyjny.
 
-## S0_domyslny
+## Ranking wielokryterialny
+
+Najlepsze metody w każdej grupie trajektorii:
+
+| grupa | najlepsza (wielokryterialnie) | ≈ najlepsza (Nemenyi) | najlepsza wg RMSE |
+|---|---|---|---|
+| S0_domyslny | OLS \| Histereza | OLS \| MAD jednostronny, OLS \| MRS | OLS \| Histereza |
+| S0_domyslny / z pandemią | OLS \| Histereza | OLS \| MAD jednostronny, OLS \| MRS | OLS \| Histereza |
+| S0_domyslny / bez pandemii | OLS \| MRS | OLS \| MAD jednostronny, OLS \| Histereza, OLS \| MAD | OLS \| MRS |
+| S1_bez_pandemii | OLS \| MRS | OLS \| MAD jednostronny, OLS \| Histereza | OLS \| MRS |
+| S2_krotka_historia | Wavelet 6 + RSC \| Histereza | OLS \| Histereza, OLS \| MAD jednostronny, Wavelet 6 + RSC \| MRS | Wavelet 6 + RSC \| Histereza |
+
+
+W każdej symulacji metody są szeregowane osobno według każdej z czterech metryk, a wynikiem symulacji jest średnia tych rang. „średnia rang (kryterium)” to średnia tego wyniku po symulacjach, „ranga wyniku” – średnie miejsce metody według niego (na tej wielkości liczone są test Friedmana i różnica krytyczna Nemenyiego). Kolumny „ranga: …” pokazują średnie miejsce w poszczególnych metrykach (1 = najlepsza z 28).
+
+### S0_domyslny
+
+Trajektorii z kompletem metryk: 500. Test Friedmana: χ² = 10308, p = 0.0e+00. Różnica krytyczna Nemenyiego: 1.93. Najlepsza metoda: **OLS | Histereza**.
+
+| metoda | miejsce | średnia rang (kryterium) | ranga wyniku | ≈ najlepsza (Nemenyi) | ranga: RMSE bazy | ranga: \|błąd skum. nadwyżki\| | ranga: RMSE spokojne | ranga: RMSE brzegi | miejsce wg RMSE |
+|---|---|---|---|---|---|---|---|---|---|
+| OLS \| Histereza | 1 | 3.57 | 2.61 | tak | 3.16 | 3.17 | 3.51 | 4.44 | 1 |
+| OLS \| MAD jednostronny | 2 | 4.12 | 3.16 | tak | 3.75 | 4.19 | 4.04 | 4.49 | 2 |
+| OLS \| MRS | 3 | 4.47 | 3.43 | tak | 4.13 | 5.30 | 4.34 | 4.13 | 3 |
+| OLS \| MAD | 4 | 7.20 | 6.12 |  | 6.99 | 8.25 | 7.14 | 6.42 | 4 |
+| sin-EWMA \| MAD jednostronny | 5 | 9.92 | 9.63 |  | 9.89 | 4.75 | 10.53 | 14.52 | 7 |
+| sin-EWMA \| Histereza | 6 | 9.91 | 9.68 |  | 9.82 | 4.37 | 10.61 | 14.82 | 6 |
+| sin-EWMA \| MRS | 7 | 9.99 | 9.69 |  | 9.95 | 5.65 | 10.37 | 13.99 | 8 |
+| Wavelet 6 + RSC \| Histereza | 8 | 10.66 | 9.71 |  | 8.81 | 8.55 | 8.62 | 16.63 | 5 |
+| Robust OLS \| Histereza | 9 | 11.07 | 10.45 |  | 11.18 | 12.56 | 11.36 | 9.18 | 11 |
+| Robust OLS \| MRS | 10 | 11.28 | 10.75 |  | 11.39 | 12.90 | 11.61 | 9.23 | 12 |
+
+### S0_domyslny / z pandemią
+
+Trajektorii z kompletem metryk: 395. Test Friedmana: χ² = 8498, p = 0.0e+00. Różnica krytyczna Nemenyiego: 2.17. Najlepsza metoda: **OLS | Histereza**.
+
+| metoda | miejsce | średnia rang (kryterium) | ranga wyniku | ≈ najlepsza (Nemenyi) | ranga: RMSE bazy | ranga: \|błąd skum. nadwyżki\| | ranga: RMSE spokojne | ranga: RMSE brzegi | miejsce wg RMSE |
+|---|---|---|---|---|---|---|---|---|---|
+| OLS \| Histereza | 1 | 3.13 | 2.19 | tak | 2.80 | 2.57 | 3.16 | 3.97 | 1 |
+| OLS \| MAD jednostronny | 2 | 3.84 | 2.88 | tak | 3.49 | 3.80 | 3.80 | 4.26 | 2 |
+| OLS \| MRS | 3 | 4.44 | 3.44 | tak | 4.14 | 5.25 | 4.37 | 4.00 | 3 |
+| OLS \| MAD | 4 | 7.30 | 6.29 |  | 7.12 | 8.28 | 7.28 | 6.51 | 4 |
+| sin-EWMA \| Histereza | 5 | 9.18 | 8.79 |  | 8.99 | 3.55 | 9.83 | 14.33 | 6 |
+| sin-EWMA \| MAD jednostronny | 6 | 9.46 | 9.03 |  | 9.35 | 4.44 | 9.93 | 14.14 | 7 |
+| sin-EWMA \| MRS | 7 | 9.65 | 9.27 |  | 9.47 | 5.68 | 9.86 | 13.59 | 8 |
+| Wavelet 6 + RSC \| Histereza | 8 | 10.36 | 9.43 |  | 8.56 | 8.45 | 8.31 | 16.13 | 5 |
+| Robust OLS \| Histereza | 9 | 11.03 | 10.47 |  | 11.12 | 12.50 | 11.33 | 9.18 | 11 |
+| Robust OLS \| MRS | 10 | 11.26 | 10.78 |  | 11.36 | 12.80 | 11.62 | 9.27 | 12 |
+
+### S0_domyslny / bez pandemii
+
+Trajektorii z kompletem metryk: 105. Test Friedmana: χ² = 1892, p = 0.0e+00. Różnica krytyczna Nemenyiego: 4.22. Najlepsza metoda: **OLS | MRS**.
+
+| metoda | miejsce | średnia rang (kryterium) | ranga wyniku | ≈ najlepsza (Nemenyi) | ranga: RMSE bazy | ranga: \|błąd skum. nadwyżki\| | ranga: RMSE spokojne | ranga: RMSE brzegi | miejsce wg RMSE |
+|---|---|---|---|---|---|---|---|---|---|
+| OLS \| MRS | 1 | 4.60 | 3.40 | tak | 4.10 | 5.48 | 4.19 | 4.61 | 1 |
+| OLS \| MAD jednostronny | 2 | 5.17 | 4.21 | tak | 4.72 | 5.65 | 4.94 | 5.38 | 3 |
+| OLS \| Histereza | 3 | 5.25 | 4.22 | tak | 4.53 | 5.43 | 4.83 | 6.19 | 2 |
+| OLS \| MAD | 4 | 6.82 | 5.48 | tak | 6.47 | 8.11 | 6.62 | 6.09 | 4 |
+| Robust OLS \| MAD jednostronny | 5 | 11.15 | 10.35 |  | 11.30 | 12.97 | 11.33 | 8.99 | 7 |
+| Robust OLS \| Histereza | 6 | 11.21 | 10.39 |  | 11.40 | 12.80 | 11.49 | 9.15 | 8 |
+| Robust OLS \| MRS | 7 | 11.35 | 10.63 |  | 11.50 | 13.28 | 11.56 | 9.06 | 10 |
+| Wavelet 6 + RSC \| Histereza | 8 | 11.76 | 10.75 |  | 9.77 | 8.95 | 9.82 | 18.50 | 5 |
+| sin-EWMA \| MRS | 9 | 11.27 | 11.24 |  | 11.76 | 5.54 | 12.29 | 15.50 | 11 |
+| Robust OLS \| VPT1 | 10 | 12.02 | 11.70 |  | 12.29 | 13.89 | 12.38 | 9.53 | 13 |
+
+### S1_bez_pandemii
+
+Trajektorii z kompletem metryk: 500. Test Friedmana: χ² = 9316, p = 0.0e+00. Różnica krytyczna Nemenyiego: 1.93. Najlepsza metoda: **OLS | MRS**.
+
+| metoda | miejsce | średnia rang (kryterium) | ranga wyniku | ≈ najlepsza (Nemenyi) | ranga: RMSE bazy | ranga: \|błąd skum. nadwyżki\| | ranga: RMSE spokojne | ranga: RMSE brzegi | miejsce wg RMSE |
+|---|---|---|---|---|---|---|---|---|---|
+| OLS \| MRS | 1 | 4.56 | 3.30 | tak | 4.21 | 5.21 | 4.46 | 4.33 | 1 |
+| OLS \| MAD jednostronny | 2 | 4.71 | 3.52 | tak | 4.46 | 4.87 | 4.72 | 4.80 | 3 |
+| OLS \| Histereza | 3 | 4.66 | 3.58 | tak | 4.40 | 4.64 | 4.79 | 4.82 | 2 |
+| OLS \| MAD | 4 | 6.81 | 5.55 |  | 6.65 | 7.95 | 6.82 | 5.81 | 4 |
+| Robust OLS \| Histereza | 5 | 11.16 | 10.55 |  | 11.18 | 12.93 | 11.36 | 9.15 | 7 |
+| Wavelet 6 + RSC \| Histereza | 6 | 11.57 | 10.66 |  | 9.74 | 8.72 | 9.96 | 17.88 | 5 |
+| Robust OLS \| MRS | 7 | 11.37 | 10.90 |  | 11.46 | 13.21 | 11.63 | 9.19 | 9 |
+| sin-EWMA \| MRS | 8 | 11.21 | 10.92 |  | 11.78 | 6.11 | 12.10 | 14.83 | 11 |
+| Robust OLS \| MAD jednostronny | 9 | 11.52 | 11.08 |  | 11.61 | 13.28 | 11.82 | 9.37 | 10 |
+| sin-EWMA \| MAD jednostronny | 10 | 11.41 | 11.35 |  | 12.08 | 5.87 | 12.57 | 15.14 | 12 |
+
+### S2_krotka_historia
+
+Trajektorii z kompletem metryk: 500. Test Friedmana: χ² = 10435, p = 0.0e+00. Różnica krytyczna Nemenyiego: 1.93. Najlepsza metoda: **Wavelet 6 + RSC | Histereza**.
+
+| metoda | miejsce | średnia rang (kryterium) | ranga wyniku | ≈ najlepsza (Nemenyi) | ranga: RMSE bazy | ranga: \|błąd skum. nadwyżki\| | ranga: RMSE spokojne | ranga: RMSE brzegi | miejsce wg RMSE |
+|---|---|---|---|---|---|---|---|---|---|
+| Wavelet 6 + RSC \| Histereza | 1 | 5.80 | 4.64 | tak | 4.57 | 5.00 | 4.82 | 8.82 | 1 |
+| OLS \| Histereza | 2 | 5.95 | 5.13 | tak | 5.79 | 5.43 | 5.67 | 6.92 | 2 |
+| OLS \| MAD jednostronny | 3 | 6.72 | 5.90 | tak | 6.64 | 7.60 | 6.04 | 6.60 | 5 |
+| Wavelet 6 + RSC \| MRS | 4 | 7.08 | 6.17 | tak | 5.95 | 7.61 | 5.69 | 9.09 | 3 |
+| OLS \| MRS | 5 | 7.67 | 7.02 |  | 7.61 | 8.86 | 7.02 | 7.17 | 9 |
+| Wavelet 6 + RSC \| MAD jednostronny | 6 | 7.76 | 7.22 |  | 6.74 | 7.11 | 6.89 | 10.29 | 6 |
+| sin-EWMA \| Histereza | 7 | 7.75 | 7.26 |  | 6.55 | 2.91 | 8.14 | 13.41 | 4 |
+| sin-EWMA \| MAD jednostronny | 8 | 8.07 | 7.61 |  | 6.85 | 3.63 | 8.37 | 13.44 | 7 |
+| sin-EWMA \| MRS | 9 | 8.39 | 8.04 |  | 7.23 | 4.41 | 8.60 | 13.32 | 8 |
+| sin-EWMA \| MAD | 10 | 10.68 | 10.78 |  | 9.70 | 6.60 | 11.34 | 15.09 | 10 |
+
+## Rankingi według RMSE bazy
+
+### S0_domyslny (RMSE)
 
 Trajektorii: 500. Test Friedmana: χ² = 9933, p = 0.0e+00. Różnica krytyczna Nemenyiego: 1.93. Najlepsza metoda: **OLS | Histereza**.
 
@@ -37,7 +139,7 @@ Trajektorii: 500. Test Friedmana: χ² = 9933, p = 0.0e+00. Różnica krytyczna 
 | Wavelet 6 + RSC \| RFD | 25.93 | 0.00 |  | 0.00 | 57.84 | 44.04 | 2.31 | 26.31 | 5.67 | -31.66 | -1.34 | 180.67 | 47.35 | 39.75 | 9.89 |
 | sin-EWMA \| RFD | 27.62 | 0.00 |  | 0.00 | 78.26 | 64.46 | 2.90 | 40.91 | 7.65 | -33.15 | -3.37 | 148.42 | 72.03 | 46.39 | 9.14 |
 
-## S0_domyslny / z pandemią
+### S0_domyslny / z pandemią (RMSE)
 
 Trajektorii: 395. Test Friedmana: χ² = 8221, p = 0.0e+00. Różnica krytyczna Nemenyiego: 2.17. Najlepsza metoda: **OLS | Histereza**.
 
@@ -72,7 +174,7 @@ Trajektorii: 395. Test Friedmana: χ² = 8221, p = 0.0e+00. Różnica krytyczna 
 | Wavelet 6 + RSC \| RFD | 26.26 | 0.00 |  | 0.00 | 64.20 | 50.36 | 2.47 | 29.10 | 6.29 | -34.28 | -1.37 | 180.67 | 51.66 | 41.30 | 12.52 |
 | sin-EWMA \| RFD | 27.63 | 0.00 |  | 0.00 | 85.31 | 71.47 | 3.13 | 44.39 | 8.34 | -34.71 | -3.19 | 148.42 | 77.89 | 47.79 | 11.57 |
 
-## S0_domyslny / bez pandemii
+### S0_domyslny / bez pandemii (RMSE)
 
 Trajektorii: 105. Test Friedmana: χ² = 1804, p = 0.0e+00. Różnica krytyczna Nemenyiego: 4.22. Najlepsza metoda: **OLS | MRS**.
 
@@ -107,7 +209,7 @@ Trajektorii: 105. Test Friedmana: χ² = 1804, p = 0.0e+00. Różnica krytyczna 
 | OLS \| RFD | 25.64 | 0.00 |  | 0.00 | 33.84 | 20.08 | 2.51 | 22.85 | 3.34 | -20.85 | -1.02 | — | 32.73 | 37.58 | 74.98 |
 | sin-EWMA \| RFD | 27.61 | 0.00 |  | 0.00 | 51.76 | 38.01 | 4.43 | 27.82 | 5.08 | -27.25 | -4.08 | — | 50.02 | 41.11 | 43.52 |
 
-## S1_bez_pandemii
+### S1_bez_pandemii (RMSE)
 
 Trajektorii: 500. Test Friedmana: χ² = 8677, p = 0.0e+00. Różnica krytyczna Nemenyiego: 1.93. Najlepsza metoda: **OLS | MRS**.
 
@@ -142,7 +244,7 @@ Trajektorii: 500. Test Friedmana: χ² = 8677, p = 0.0e+00. Różnica krytyczna 
 | OLS \| RFD | 25.57 | 0.00 |  | 0.00 | 35.30 | 21.60 | 1.15 | 23.98 | 3.47 | -22.00 | -1.30 | — | 34.09 | 36.22 | 14.09 |
 | sin-EWMA \| RFD | 27.70 | 0.00 |  | 0.00 | 55.61 | 41.90 | 1.90 | 29.79 | 5.43 | -27.96 | -5.07 | — | 54.02 | 38.60 | 8.58 |
 
-## S2_krotka_historia
+### S2_krotka_historia (RMSE)
 
 Trajektorii: 500. Test Friedmana: χ² = 10613, p = 0.0e+00. Różnica krytyczna Nemenyiego: 1.93. Najlepsza metoda: **Wavelet 6 + RSC | Histereza**.
 
@@ -176,76 +278,6 @@ Trajektorii: 500. Test Friedmana: χ² = 10613, p = 0.0e+00. Różnica krytyczna
 | OLS \| Brak | 25.67 | 0.00 |  | 0.00 | 86.42 | 66.00 | 1.65 | 50.71 | 8.46 | -41.89 | 0.00 | 165.67 | 66.27 | 56.92 | 4.41 |
 | OLS \| RFD | 25.92 | 0.00 |  | 0.00 | 109.04 | 88.61 | 4.87 | 64.40 | 10.69 | -47.87 | -1.07 | 194.37 | 89.70 | 75.68 | 12.24 |
 | sin-EWMA \| RFD | 26.69 | 0.00 |  | 0.00 | 121.15 | 100.72 | 4.87 | 71.72 | 11.85 | -40.07 | -1.49 | 154.70 | 109.41 | 83.13 | 7.37 |
-
-## S3_LC
-
-Trajektorii: 500. Test Friedmana: χ² = 9286, p = 0.0e+00. Różnica krytyczna Nemenyiego: 1.93. Najlepsza metoda: **OLS | MAD jednostronny**.
-
-| metoda | średnia ranga | % wygranych | ≈ najlepsza (Nemenyi) | p Holm vs najlepsza | RMSE bazy /100k | Δ RMSE vs najlepsza /100k | Δ 95% CI ± | bias /100k | wzgl. RMSE % | błąd skum. nadwyżki % | skill vs OLS | RMSE pandemia /100k | RMSE spokojne /100k | RMSE brzegi /100k | ms / trajektorię |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| OLS \| MAD jednostronny | 2.59 | 26.60 | tak | — | 21.39 | 0.00 | 0.00 | 2.62 | 2.09 | -5.66 | 0.69 | 22.70 | 20.96 | 22.64 | 22.84 |
-| OLS \| Histereza | 2.62 | 42.40 | tak | 0.00 | 21.27 | -0.13 | 0.06 | 2.48 | 2.08 | -4.86 | 0.69 | 22.08 | 20.95 | 22.79 | 22.42 |
-| sin-EWMA \| MAD jednostronny | 7.54 | 9.80 |  | 0.00 | 23.15 | 1.76 | 0.34 | 2.80 | 2.26 | -6.18 | 0.62 | 24.71 | 22.33 | 31.80 | 10.27 |
-| sin-EWMA \| Histereza | 8.21 | 14.00 |  | 0.00 | 23.24 | 1.85 | 0.35 | 2.60 | 2.27 | -5.14 | 0.61 | 23.96 | 22.53 | 32.12 | 11.57 |
-| OLS \| VPT1 | 8.43 | 1.00 |  | 0.00 | 23.26 | 1.87 | 0.11 | 8.10 | 2.26 | -9.24 | 0.64 | 25.50 | 22.30 | 24.14 | 21.35 |
-| OLS \| MAD | 8.70 | 0.40 |  | 0.00 | 23.38 | 1.99 | 0.17 | 8.26 | 2.28 | -9.64 | 0.63 | 26.88 | 22.36 | 25.24 | 21.98 |
-| OLS \| MRS | 9.08 | 1.60 |  | 0.00 | 23.28 | 1.89 | 0.21 | 8.16 | 2.27 | -9.35 | 0.62 | 25.04 | 22.38 | 24.53 | 69.86 |
-| Wavelet 6 + RSC \| Histereza | 11.00 | 0.60 |  | 0.00 | 23.73 | 2.34 | 0.13 | 5.30 | 2.30 | -9.20 | 0.62 | 29.42 | 21.97 | 30.52 | 10.72 |
-| Robust OLS \| Histereza | 11.47 | 0.00 |  | 0.00 | 23.96 | 2.57 | 0.12 | 8.89 | 2.33 | -10.57 | 0.62 | 29.07 | 22.83 | 25.08 | 105.76 |
-| Wavelet 6 + RSC \| MAD jednostronny | 11.95 | 0.40 |  | 0.00 | 23.91 | 2.52 | 0.13 | 5.73 | 2.32 | -9.96 | 0.62 | 31.57 | 22.05 | 30.43 | 9.79 |
-| Robust OLS \| MAD jednostronny | 12.15 | 0.00 |  | 0.00 | 24.01 | 2.62 | 0.12 | 8.91 | 2.34 | -10.63 | 0.62 | 29.21 | 22.87 | 25.11 | 97.92 |
-| Robust OLS \| MRS | 12.46 | 0.00 |  | 0.00 | 24.02 | 2.63 | 0.12 | 9.15 | 2.34 | -10.68 | 0.62 | 29.02 | 22.89 | 25.09 | 131.52 |
-| sin-EWMA \| VPT1 | 12.48 | 1.00 |  | 0.00 | 24.49 | 3.09 | 0.33 | 8.08 | 2.38 | -10.14 | 0.59 | 28.11 | 23.03 | 32.36 | 12.00 |
-| sin-EWMA \| MRS | 12.58 | 1.00 |  | 0.00 | 24.87 | 3.48 | 0.51 | 8.41 | 2.42 | -10.68 | 0.55 | 29.05 | 23.36 | 32.62 | 58.48 |
-| Robust OLS \| VPT1 | 12.72 | 0.20 |  | 0.00 | 24.04 | 2.65 | 0.12 | 9.10 | 2.34 | -10.68 | 0.62 | 29.13 | 22.89 | 25.12 | 75.29 |
-| sin-EWMA \| MAD | 13.66 | 0.20 |  | 0.00 | 25.55 | 4.16 | 0.69 | 8.76 | 2.50 | -10.49 | 0.52 | 28.00 | 24.25 | 34.68 | 10.22 |
-| Robust OLS \| MAD | 13.79 | 0.00 |  | 0.00 | 24.12 | 2.73 | 0.12 | 9.21 | 2.35 | -10.79 | 0.61 | 29.32 | 22.96 | 25.20 | 86.01 |
-| Wavelet 6 + RSC \| MRS | 14.40 | 0.20 |  | 0.00 | 26.33 | 4.94 | 0.73 | 8.95 | 2.56 | -12.87 | 0.54 | 43.44 | 23.40 | 32.60 | 55.38 |
-| Wavelet 6 + RSC \| VPT1 | 14.51 | 0.40 |  | 0.00 | 24.35 | 2.96 | 0.15 | 8.25 | 2.36 | -11.26 | 0.60 | 32.97 | 22.34 | 30.95 | 10.20 |
-| Robust OLS \| Brak | 16.26 | 0.00 |  | 0.00 | 24.30 | 2.91 | 0.12 | 9.53 | 2.37 | -11.06 | 0.61 | 29.73 | 23.10 | 25.33 | 27.90 |
-| Wavelet 6 + RSC \| MAD | 18.65 | 0.00 |  | 0.00 | 26.55 | 5.16 | 0.36 | 9.61 | 2.59 | -13.55 | 0.55 | 46.51 | 23.72 | 34.07 | 9.63 |
-| Robust OLS \| RFD | 20.22 | 0.20 |  | 0.00 | 31.09 | 9.69 | 0.90 | 14.90 | 3.02 | -15.99 | 0.40 | 52.34 | 28.91 | 35.06 | 88.26 |
-| Wavelet 6 + RSC \| Brak | 23.20 | 0.00 |  | 0.00 | 41.59 | 20.19 | 1.05 | 15.19 | 4.05 | -27.72 | 0.03 | 142.56 | 32.41 | 35.88 | 8.98 |
-| OLS \| Brak | 24.07 | 0.00 |  | 0.00 | 42.00 | 20.61 | 0.91 | 23.05 | 4.07 | -25.78 | 0.00 | 83.81 | 37.64 | 41.21 | 11.93 |
-| sin-EWMA \| Brak | 24.80 | 0.00 |  | 0.00 | 43.62 | 22.22 | 0.97 | 20.67 | 4.20 | -30.45 | -0.09 | 128.38 | 34.49 | 39.15 | 9.47 |
-| OLS \| RFD | 25.31 | 0.00 |  | 0.00 | 51.09 | 29.70 | 1.78 | 29.20 | 4.94 | -29.78 | -0.57 | 102.70 | 46.47 | 50.94 | 24.13 |
-| Wavelet 6 + RSC \| RFD | 25.68 | 0.00 |  | 0.00 | 57.67 | 36.27 | 2.28 | 23.92 | 5.61 | -34.97 | -1.05 | 180.51 | 47.25 | 44.50 | 12.86 |
-| sin-EWMA \| RFD | 27.46 | 0.00 |  | 0.00 | 75.57 | 54.18 | 2.98 | 35.29 | 7.26 | -35.10 | -2.62 | 139.80 | 68.44 | 52.37 | 15.06 |
-
-## S4_LC_bez_pandemii
-
-Trajektorii: 500. Test Friedmana: χ² = 7959, p = 0.0e+00. Różnica krytyczna Nemenyiego: 1.93. Najlepsza metoda: **OLS | MAD jednostronny**.
-
-| metoda | średnia ranga | % wygranych | ≈ najlepsza (Nemenyi) | p Holm vs najlepsza | RMSE bazy /100k | Δ RMSE vs najlepsza /100k | Δ 95% CI ± | bias /100k | wzgl. RMSE % | błąd skum. nadwyżki % | skill vs OLS | RMSE pandemia /100k | RMSE spokojne /100k | RMSE brzegi /100k | ms / trajektorię |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| OLS \| MAD jednostronny | 3.19 | 25.80 | tak | — | 21.05 | 0.00 | 0.00 | 1.15 | 2.05 | -8.02 | 0.41 | — | 20.77 | 22.27 | 25.36 |
-| OLS \| Histereza | 3.63 | 37.00 | tak | 0.12 | 21.02 | -0.03 | 0.06 | 1.24 | 2.05 | -6.89 | 0.41 | — | 20.82 | 22.43 | 24.69 |
-| OLS \| VPT1 | 5.95 | 1.60 |  | 0.00 | 21.84 | 0.79 | 0.05 | 5.18 | 2.12 | -12.03 | 0.37 | — | 21.26 | 22.92 | 22.14 |
-| sin-EWMA \| MAD jednostronny | 8.69 | 8.40 |  | 0.00 | 22.78 | 1.74 | 0.35 | 1.41 | 2.22 | -9.12 | 0.28 | — | 22.16 | 31.44 | 12.75 |
-| OLS \| MAD | 10.11 | 0.40 |  | 0.00 | 22.48 | 1.43 | 0.07 | 6.94 | 2.19 | -14.03 | 0.33 | — | 21.76 | 23.58 | 23.46 |
-| sin-EWMA \| VPT1 | 10.19 | 3.20 |  | 0.00 | 23.14 | 2.10 | 0.35 | 5.28 | 2.25 | -13.28 | 0.27 | — | 22.20 | 31.57 | 12.78 |
-| sin-EWMA \| Histereza | 10.41 | 8.80 |  | 0.00 | 23.02 | 1.97 | 0.35 | 1.36 | 2.25 | -7.73 | 0.27 | — | 22.46 | 31.76 | 14.63 |
-| Robust OLS \| Histereza | 10.54 | 0.20 |  | 0.00 | 22.70 | 1.66 | 0.08 | 6.85 | 2.21 | -14.46 | 0.32 | — | 21.92 | 24.08 | 85.39 |
-| Robust OLS \| MAD jednostronny | 10.82 | 0.20 |  | 0.00 | 22.73 | 1.69 | 0.08 | 6.86 | 2.21 | -14.55 | 0.31 | — | 21.94 | 24.09 | 84.83 |
-| Robust OLS \| VPT1 | 11.71 | 0.00 |  | 0.00 | 22.77 | 1.72 | 0.08 | 7.01 | 2.21 | -14.65 | 0.31 | — | 21.97 | 24.13 | 82.69 |
-| Robust OLS \| MRS | 12.32 | 0.20 |  | 0.00 | 22.80 | 1.75 | 0.08 | 7.09 | 2.22 | -14.76 | 0.31 | — | 22.00 | 24.15 | 97.18 |
-| Wavelet 6 + RSC \| MAD jednostronny | 12.51 | 1.80 |  | 0.00 | 23.03 | 1.99 | 0.13 | 4.73 | 2.23 | -13.63 | 0.29 | — | 21.58 | 29.96 | 11.66 |
-| Robust OLS \| MAD | 12.88 | 0.00 |  | 0.00 | 22.84 | 1.80 | 0.09 | 7.20 | 2.22 | -14.82 | 0.31 | — | 22.03 | 24.19 | 84.47 |
-| Wavelet 6 + RSC \| Histereza | 13.26 | 1.60 |  | 0.00 | 23.09 | 2.04 | 0.12 | 4.40 | 2.24 | -12.92 | 0.29 | — | 21.64 | 30.08 | 12.81 |
-| Wavelet 6 + RSC \| VPT1 | 13.63 | 0.60 |  | 0.00 | 23.16 | 2.12 | 0.13 | 6.06 | 2.25 | -14.68 | 0.29 | — | 21.68 | 30.10 | 12.13 |
-| sin-EWMA \| MAD | 14.01 | 1.00 |  | 0.00 | 24.63 | 3.58 | 0.74 | 7.36 | 2.41 | -15.67 | 0.10 | — | 23.60 | 34.14 | 13.01 |
-| OLS \| MRS | 14.19 | 7.60 |  | 0.00 | 23.56 | 2.51 | 0.23 | 5.96 | 2.29 | -14.67 | 0.24 | — | 22.72 | 24.86 | 99.60 |
-| Robust OLS \| Brak | 15.14 | 0.00 |  | 0.00 | 22.98 | 1.94 | 0.09 | 7.47 | 2.23 | -15.20 | 0.30 | — | 22.14 | 24.30 | 31.98 |
-| Wavelet 6 + RSC \| MRS | 15.17 | 0.20 |  | 0.00 | 23.44 | 2.39 | 0.14 | 6.04 | 2.27 | -15.52 | 0.27 | — | 21.91 | 30.48 | 79.00 |
-| Wavelet 6 + RSC \| MAD | 16.88 | 0.00 |  | 0.00 | 23.66 | 2.62 | 0.14 | 6.78 | 2.30 | -15.56 | 0.26 | — | 22.12 | 31.41 | 11.93 |
-| sin-EWMA \| MRS | 17.30 | 1.20 |  | 0.00 | 24.98 | 3.93 | 0.40 | 6.43 | 2.42 | -16.94 | 0.13 | — | 23.66 | 32.66 | 84.79 |
-| Robust OLS \| RFD | 18.52 | 0.00 |  | 0.00 | 24.59 | 3.55 | 0.23 | 9.57 | 2.40 | -17.03 | 0.20 | — | 23.67 | 26.79 | 88.54 |
-| Wavelet 6 + RSC \| Brak | 19.98 | 0.00 |  | 0.00 | 24.82 | 3.78 | 0.19 | 8.12 | 2.40 | -19.57 | 0.19 | — | 23.07 | 32.10 | 11.02 |
-| sin-EWMA \| Brak | 23.94 | 0.00 |  | 0.00 | 28.10 | 7.06 | 0.40 | 12.14 | 2.70 | -26.55 | -0.04 | — | 25.58 | 34.47 | 11.55 |
-| Wavelet 6 + RSC \| RFD | 23.99 | 0.20 |  | 0.00 | 32.73 | 11.68 | 0.95 | 12.84 | 3.19 | -24.07 | -0.50 | — | 30.92 | 36.48 | 14.96 |
-| OLS \| Brak | 24.46 | 0.00 |  | 0.00 | 27.83 | 6.78 | 0.29 | 12.96 | 2.68 | -24.63 | 0.00 | — | 25.78 | 29.16 | 11.72 |
-| OLS \| RFD | 25.49 | 0.00 |  | 0.00 | 31.50 | 10.45 | 0.63 | 16.17 | 3.06 | -26.77 | -0.32 | — | 29.58 | 33.33 | 21.55 |
-| sin-EWMA \| RFD | 27.09 | 0.00 |  | 0.00 | 42.70 | 21.66 | 1.43 | 19.62 | 4.12 | -31.11 | -1.64 | — | 40.13 | 38.02 | 15.58 |
 
 ## Wpływ filtra: zmiana średniego RMSE względem tej samej dekompozycji bez filtra [%]
 
@@ -287,30 +319,6 @@ Wartości ujemne: filtr poprawia bazę, dodatnie: pogarsza. S1 pokazuje koszt od
 | Histereza | -74.0 | -69.4 | -68.1 | -3.3 |
 | MRS | -70.8 | -68.7 | -66.3 | -3.5 |
 
-### S3_LC
-
-| filtr | OLS | sin-EWMA | Wavelet 6 + RSC | Robust OLS |
-|---|---|---|---|---|
-| Brak | 0.0 | 0.0 | 0.0 | 0.0 |
-| RFD | 21.6 | 73.3 | 38.7 | 27.9 |
-| VPT1 | -44.6 | -43.9 | -41.4 | -1.1 |
-| MAD | -44.3 | -41.4 | -36.2 | -0.8 |
-| MAD jednostronny | -49.1 | -46.9 | -42.5 | -1.2 |
-| Histereza | -49.4 | -46.7 | -42.9 | -1.4 |
-| MRS | -44.6 | -43.0 | -36.7 | -1.2 |
-
-### S4_LC_bez_pandemii
-
-| filtr | OLS | sin-EWMA | Wavelet 6 + RSC | Robust OLS |
-|---|---|---|---|---|
-| Brak | 0.0 | 0.0 | 0.0 | 0.0 |
-| RFD | 13.2 | 52.0 | 31.9 | 7.0 |
-| VPT1 | -21.5 | -17.6 | -6.7 | -0.9 |
-| MAD | -19.2 | -12.4 | -4.7 | -0.6 |
-| MAD jednostronny | -24.4 | -18.9 | -7.2 | -1.1 |
-| Histereza | -24.5 | -18.1 | -7.0 | -1.2 |
-| MRS | -15.4 | -11.1 | -5.6 | -0.8 |
-
 ## Średnie RMSE bazy [na 100 tys.]: dekompozycja × filtr
 
 ### S0_domyslny
@@ -343,44 +351,40 @@ Wartości ujemne: filtr poprawia bazę, dodatnie: pogarsza. S1 pokazuje koszt od
 | Robust OLS | 31.4 | 88.3 | 30.6 | 30.7 | 30.5 | 30.3 | 30.3 | 38.9 |
 | średnio | 63.4 | 103.2 | 34.0 | 28.5 | 24.5 | 23.8 | 24.9 | 43.2 |
 
-### S3_LC
-
-| dekompozycja | Brak | RFD | VPT1 | MAD | MAD jednostronny | Histereza | MRS | średnio |
-|---|---|---|---|---|---|---|---|---|
-| OLS | 42.0 | 51.1 | 23.3 | 23.4 | 21.4 | 21.3 | 23.3 | 29.4 |
-| sin-EWMA | 43.6 | 75.6 | 24.5 | 25.6 | 23.2 | 23.2 | 24.9 | 34.4 |
-| Wavelet 6 + RSC | 41.6 | 57.7 | 24.4 | 26.5 | 23.9 | 23.7 | 26.3 | 32.0 |
-| Robust OLS | 24.3 | 31.1 | 24.0 | 24.1 | 24.0 | 24.0 | 24.0 | 25.1 |
-| średnio | 37.9 | 53.9 | 24.0 | 24.9 | 23.1 | 23.0 | 24.6 | 30.2 |
-
-### S4_LC_bez_pandemii
-
-| dekompozycja | Brak | RFD | VPT1 | MAD | MAD jednostronny | Histereza | MRS | średnio |
-|---|---|---|---|---|---|---|---|---|
-| OLS | 27.8 | 31.5 | 21.8 | 22.5 | 21.0 | 21.0 | 23.6 | 24.2 |
-| sin-EWMA | 28.1 | 42.7 | 23.1 | 24.6 | 22.8 | 23.0 | 25.0 | 27.1 |
-| Wavelet 6 + RSC | 24.8 | 32.7 | 23.2 | 23.7 | 23.0 | 23.1 | 23.4 | 24.8 |
-| Robust OLS | 23.0 | 24.6 | 22.8 | 22.8 | 22.7 | 22.7 | 22.8 | 23.1 |
-| średnio | 25.9 | 32.9 | 22.7 | 23.4 | 22.4 | 22.5 | 23.7 | 24.8 |
-
 ## Stabilność rankingu między scenariuszami
 
-Tau Kendalla między średnimi rangami metod (1 = ten sam porządek).
+### Ranking wielokryterialny
 
-| scenariusz | S0_domyslny | S1_bez_pandemii | S2_krotka_historia | S3_LC | S4_LC_bez_pandemii |
-|---|---|---|---|---|---|
-| S0_domyslny | 1.00 | 0.84 | 0.76 | 0.76 | 0.55 |
-| S1_bez_pandemii | 0.84 | 1.00 | 0.70 | 0.70 | 0.52 |
-| S2_krotka_historia | 0.76 | 0.70 | 1.00 | 0.59 | 0.43 |
-| S3_LC | 0.76 | 0.70 | 0.59 | 1.00 | 0.77 |
-| S4_LC_bez_pandemii | 0.55 | 0.52 | 0.43 | 0.77 | 1.00 |
+Tau Kendalla między rankingami metod (1 = ten sam porządek).
+
+| scenariusz | S0_domyslny | S1_bez_pandemii | S2_krotka_historia |
+|---|---|---|---|
+| S0_domyslny | 1.00 | 0.87 | 0.74 |
+| S1_bez_pandemii | 0.87 | 1.00 | 0.66 |
+| S2_krotka_historia | 0.74 | 0.66 | 1.00 |
 
 Pięć najlepszych metod w każdym scenariuszu:
 
-| miejsce | S0_domyslny | S1_bez_pandemii | S2_krotka_historia | S3_LC | S4_LC_bez_pandemii |
-|---|---|---|---|---|---|
-| 1 | OLS \| Histereza | OLS \| MRS | Wavelet 6 + RSC \| Histereza | OLS \| MAD jednostronny | OLS \| MAD jednostronny |
-| 2 | OLS \| MAD jednostronny | OLS \| Histereza | OLS \| Histereza | OLS \| Histereza | OLS \| Histereza |
-| 3 | OLS \| MRS | OLS \| MAD jednostronny | Wavelet 6 + RSC \| MRS | sin-EWMA \| MAD jednostronny | OLS \| VPT1 |
-| 4 | OLS \| MAD | OLS \| MAD | sin-EWMA \| Histereza | sin-EWMA \| Histereza | sin-EWMA \| MAD jednostronny |
-| 5 | Wavelet 6 + RSC \| Histereza | Wavelet 6 + RSC \| Histereza | OLS \| MAD jednostronny | OLS \| VPT1 | OLS \| MAD |
+| miejsce | S0_domyslny | S1_bez_pandemii | S2_krotka_historia |
+|---|---|---|---|
+| 1 | OLS \| Histereza | OLS \| MRS | Wavelet 6 + RSC \| Histereza |
+| 2 | OLS \| MAD jednostronny | OLS \| MAD jednostronny | OLS \| Histereza |
+| 3 | OLS \| MRS | OLS \| Histereza | OLS \| MAD jednostronny |
+| 4 | OLS \| MAD | OLS \| MAD | Wavelet 6 + RSC \| MRS |
+| 5 | sin-EWMA \| MAD jednostronny | Robust OLS \| Histereza | OLS \| MRS |
+
+### Ranking według RMSE bazy
+
+| scenariusz | S0_domyslny | S1_bez_pandemii | S2_krotka_historia |
+|---|---|---|---|
+| S0_domyslny | 1.00 | 0.84 | 0.76 |
+| S1_bez_pandemii | 0.84 | 1.00 | 0.70 |
+| S2_krotka_historia | 0.76 | 0.70 | 1.00 |
+
+| miejsce | S0_domyslny | S1_bez_pandemii | S2_krotka_historia |
+|---|---|---|---|
+| 1 | OLS \| Histereza | OLS \| MRS | Wavelet 6 + RSC \| Histereza |
+| 2 | OLS \| MAD jednostronny | OLS \| Histereza | OLS \| Histereza |
+| 3 | OLS \| MRS | OLS \| MAD jednostronny | Wavelet 6 + RSC \| MRS |
+| 4 | OLS \| MAD | OLS \| MAD | sin-EWMA \| Histereza |
+| 5 | Wavelet 6 + RSC \| Histereza | Wavelet 6 + RSC \| Histereza | OLS \| MAD jednostronny |

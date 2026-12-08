@@ -33,7 +33,7 @@ class MonteCarloTester:
     def generate_trajectory(self, bgen_gen_kwargs, egen_gen_kwargs, eps_kwargs):
         """Jedna trajektoria: prawdziwa baza, excess, szum (w skali log) i obserwacje.
 
-        Podklasy mogą podmienić generator (np. LCMonteCarloTester), zachowując
+        Podklasy mogą podmienić generator, zachowując
         całą resztę testu: pipeline'y, metryki i format wyników.
         """
         b_t = self.bgen.create_baseline(**bgen_gen_kwargs)

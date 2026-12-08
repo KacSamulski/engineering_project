@@ -9,17 +9,6 @@ scenariuszach generatora.
 | `S0_domyslny` | brak (pandemia w ok. 80% trajektorii) | która metoda jest najlepsza na danych podobnych do POL; wyniki także osobno z pandemią i bez |
 | `S1_bez_pandemii` | `p_pandemic = 0` | ile kosztuje odporność, gdy dużych anomalii nie ma |
 | `S2_krotka_historia` | `n = 520` (10 lat), `p_pandemic = 1` | co się dzieje, gdy anomalie zajmują większą część szeregu |
-| `S3_LC` | generator LC, pandemia jak w S0 (`p_pandemic = 0.8`) | czy ranking utrzymuje się, gdy baza nie należy do rodziny modeli OLS |
-| `S4_LC_bez_pandemii` | generator LC, `p_pandemic = 0` | jak wyżej, bez pandemii |
-
-**Generator LC** (`scr/automated_analysis/lc_generator.py`) to jednowymiarowa wersja tygodniowego
-Lee-Cartera z `notebooks/symulacja_wLC.ipynb`, skalibrowana na STMF POL 2000–2019 (Total, obie płcie).
-Linia bazowa ma swobodny profil tygodniowy (53 wartości, a nie harmoniczne) i trend z losowego
-lokalnego trendu liniowego, interpolowany między latami. Szoki to epidemie zimowe w każdym sezonie
-(termin z danych), skoki upałów latem, tło AR(2) z wariancją zależną od pory roku i pandemia jak
-w obecnym generatorze. Oś czasu to prawdziwe tygodnie ISO. Prawdziwa baza nie zawiera epidemii
-zimowych, ale typowy poziom zimy jest w profilu tygodniowym, bo odporne dopasowanie LC go tam umieszcza.
-Szczegóły i różnice względem notebooka opisuje docstring modułu.
 
 Ziarno: 2027, inne niż ziarno 2026, na którym w case study dobrano progi MAD i histerezy
 oraz `span` sin-EWMA. W każdym scenariuszu wszystkie metody dostają te same trajektorie.
@@ -68,7 +57,14 @@ Metryka główna rankingu to RMSE linii bazowej. Pozostałe:
 
 ## Analiza statystyczna
 
-Porównanie jest sparowane, więc w każdej symulacji metody są szeregowane według RMSE.
+**Kryterium wyboru najlepszej metody jest wielokryterialne.** W każdej symulacji metody są
+szeregowane osobno według czterech metryk: RMSE bazy, |błąd skumulowanej nadwyżki| w oknie
+anomalii, RMSE w spokojnych tygodniach i RMSE na brzegach szeregu. Wynikiem symulacji jest
+średnia tych rang, a najlepsza metoda ma najmniejszy średni wynik. Sekcja „Ranking
+wielokryterialny” w `summary.md` podaje też miejsca w poszczególnych metrykach, więc widać,
+gdzie metoda zyskuje, a gdzie traci. Rankingi według samego RMSE zostają jako tabele szczegółowe.
+
+Porównanie jest sparowane, więc w każdej symulacji metody są szeregowane według wybranej wielkości.
 Raport podaje średnią rangę i odsetek wygranych. Test Friedmana sprawdza, czy metody się różnią.
 Różnica krytyczna Nemenyiego (Demšar, 2006) wskazuje metody nierozróżnialne od najlepszej.
 Dodatkowo każda metoda jest porównana z najlepszą testem Wilcoxona z poprawką Holma.
