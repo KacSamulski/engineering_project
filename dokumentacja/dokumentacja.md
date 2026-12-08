@@ -159,9 +159,58 @@ Tabela wyników podaje średnią, medianę i odchylenie standardowe każdej metr
 
 ## 5. Wykorzystane metody
 
+Dokumentacja metod wykorzystanych w projekcie została podzielona na dwie uzupełniające się warstwy dla każdej metody z osobna (oddzielnie dla dekompozytorów trendu i sezonowości oraz oddzielnie dla filtrów obserwacji odstających):
+
+- **Opis merytoryczny w katalogu `notes/` (`.md`)** – formalna specyfikacja matematyczna metody, definicje parametrów, miejsce w schemacie przetwarzania, zalety oraz ograniczenia.
+- **Implementacja i przykład użycia w katalogu `notebooks/` (`.ipynb`)** – wyizolowany kod samej metody (bez pełnego potoku) podzielony na bloki z krótkim opisem w Markdownie:
+  - dla metod estymacji **trendu i sezonowości** – z prezentacją oryginalnej trajektorii dla danych przed i po zastosowaniu metody,
+  - dla **filtrów obserwacji odstających** – z pokazaniem działania przed i po filtracji na danych syntetycznych o znanej strukturze.
+
+Każda z metod ma własną wersję implementacyjną wykorzystywaną bezpośrednio w aplikacji i porównywarce, działającą dokładnie według tych samych założeń i reguł, co przedstawione w notatnikach przykłady.
+
+### 5.1. Metody estymacji trendu i sezonowości
+
+| Metoda | Krótka charakterystyka | Opis (`notes/`) | Implementacja (`notebooks/`) |
+|---|---|---|---|
+| **Regresja harmoniczno-splajnowa (OLS)** | Nieodporny model łączący naturalny splajn kubiczny trendu z dwiema parami harmonicznych Fouriera, estymowany metodą najmniejszych kwadratów. | [ols.md](../notes/ols.md) | [OLS.ipynb](../notebooks/OLS.ipynb) |
+| **OLS medianowy / Robust OLS ($L_1$)** | Autorska modyfikacja powyższego modelu: identyczna macierz planu, lecz minimalizacja sumy wartości bezwzględnych reszt ($L_1$), co daje odporność w jednym kroku. | [ols_medianowy.md](../notes/ols_medianowy.md) | [OLS_medianowy.ipynb](../notebooks/OLS_medianowy.ipynb) |
+| **sin-EWMA LTSC (podstawowy)** | Nieodporny model multiplikatywny ($\log \mathrm{LTSC}_t = S_t + T_t$): model Serflinga (trend liniowy + dwie harmoniczne) estymowany MNK oraz jednostronne wygładzanie wykładnicze EWMA reszt. | [sin_ewma_ltsc.md](../notes/sin_ewma_ltsc.md) | [sin_ewma_podstawowy.ipynb](../notebooks/sin_ewma_podstawowy.ipynb) |
+| **sin-EWMA LTSC (odporny)** | Rozszerzenie wersji podstawowej: dopasowanie $S_t$ metodą IRLS z wagami Tukeya, przycinanie reszt w jednostkach MAD oraz dwustronne wygładzanie EWMA bez opóźnienia. | [sin_ewma_ltsc.md](../notes/sin_ewma_ltsc.md) *(sekcja 4)* | [sin-ewma.ipynb](../notebooks/sin-ewma.ipynb) |
+| **Wavelet LTSC** | Nieparametryczna estymacja długoterminowego trendu algorytmem falkowym z filtrem $B_3$-spline, w wariancie nieodpornym oraz odpornym z iteracyjną winsoryzacją outlierów na podstawie MAD. | [wavelet_ltsc.md](../notes/wavelet_ltsc.md) | [Wavelet_LTSC.ipynb](../notebooks/Wavelet_LTSC.ipynb) |
+| **RSC (*Robust Seasonal Component*)** | Nieparametryczna metoda estymacji krótkoterminowego profilu sezonowego za pomocą mediany kolumnowej na szeregu uprzednio pozbawionym trendu (np. przez Wavelet LTSC). | [RSC.md](../notes/RSC.md) | [RSC_implementation.ipynb](../notebooks/RSC_implementation.ipynb) |
+
+### 5.2. Filtry obserwacji odstających
+
+Filtry działają w kroku 2 potoku iteracyjnego na względnych resztach, po wstępnym usunięciu trendu i sezonowości.
+
+| Filtr | Krótka charakterystyka | Opis (`notes/`) | Implementacja (`notebooks/`) |
+|---|---|---|---|
+| **VPT1 (jednostronny)** | Adaptacja kwantylowego filtru z rynków energii: wyznacza 95. percentyl reszt i zeruje obserwacje powyżej progu. | [vpt1.md](../notes/vpt1.md) | [VPT1_filtr.ipynb](../notebooks/VPT1_filtr.ipynb) |
+| **RFD (*Recursive Filter on Differences*)** | Iteracyjny filtr na pierwszych różnicach $\Delta r_t = r_t - r_{t-1}$ z progiem $3\sigma_{\Delta}$; wykryte skoki zastępuje wartością z tygodnia poprzedniego. | [rfd.md](../notes/rfd.md) | [RFD_filtr.ipynb](../notebooks/RFD_filtr.ipynb) |
+| **MAD (dwustronny i jednostronny)** | Filtr progowy oparty na odpornym z-score: zeruje obserwacje z $\lvert z_t \rvert > k$ (dwustronny) lub wyłącznie nadwyżki $z_t > k$ (jednostronny). | [mad.md](../notes/mad.md) | [MAD_filtr.ipynb](../notebooks/MAD_filtr.ipynb) |
+| **Histereza** | Jednostronny filtr z dwoma progami ($k_{\mathrm{high}}$ i $k_{\mathrm{low}}$): oznacza całe ciągłe epizody z $z_t > k_{\mathrm{low}}$, w których co najmniej jeden tydzień przekracza $z_t > k_{\mathrm{high}}$, wyłapując również zbocza fal. | [histereza.md](../notes/histereza.md) | [Histereza_filtr.ipynb](../notebooks/Histereza_filtr.ipynb) |
+| **MRS (*Markov Regime-Switching*)** | Dwustanowy model przełączania reżimów Markowa estymowany algorytmem EM; zeruje reszty o prawdopodobieństwie epidemii $\pi_t > 0{,}5$ (przy spełnieniu kryteriów stanu epidemicznego). | [mrs.md](../notes/mrs.md) | [MRS_filtr.ipynb](../notebooks/MRS_filtr.ipynb) |
+
+
 ## 6. Pipeline
 
 ## 7. Case study
+
+Sekcja *Case study* zbiera analizy, eksperymenty doboru parametrów oraz prototypy pełnych potoków obliczeniowych w katalogu `case_study/`, które ilustrują kolejne etapy dochodzenia zespołu do ostatecznej architektury aplikacji. W przeciwieństwie do sekcji 5 (poświęconej pojedynczym metodom w izolacji), materiały w tej części pokazują cały przepływ przetwarzania danych krok po kroku – od wczytania szeregu, przez wstępną dekompozycję i filtrację anomalii, aż po ponowną estymację bazy, rozkład na składowe oraz analizę jakościową i ilościową efektów. Powtórzenie opisu wybranych metod w kontekście całego potoku jest tu celowe: pozwala prześledzić uzasadnienie kolejności kroków, kalibrację parametrów oraz pierwsze wnioski badawcze (zarówno obiecujące rozwiązania, jak i warianty odrzucone po testach).
+
+- **Porównanie klasycznego OLS ($L_2$) z autorskim odpornym OLS ($L_1$):** [`OLS_vs_Robust_OLS.ipynb`](../case_study/OLS_vs_Robust_OLS.ipynb) – bezpośrednie zestawienie obu wariantów regresji harmoniczno-splajnowej na danych rzeczywistych, pokazujące, jak zmiana funkcji straty na normę $L_1$ ogranicza podciąganie końcówki trendu przez fale COVID-19 i usuwa ujemny dryf reszt po 2022 roku.
+- **Prototyp potoku `OLS + VPT1`:** [`VPT.ipynb`](../case_study/VPT.ipynb) – kompletny, referencyjny potok `OLS → VPT1 → rekonstrukcja → OLS` na danych rzeczywistych wraz z krótkim uzasadnieniem kolejności etapów (dlaczego filtracja musi następować dopiero po wstępnym zdjęciu trendu i sezonowości) oraz diagnostyką trendu, rocznego profilu sezonowości i rozkładu reszt.
+- **Prototyp potoku `OLS + RFD` i analiza ograniczeń filtru różnicowego:** [`RFD.ipynb`](../case_study/RFD.ipynb) – analogiczny pełny potok wykorzystujący rekurencyjny filtr na pierwszych różnicach (RFD), pokazujący na danych rzeczywistych efekt maskowania na wielotygodniowych falach epidemicznych oraz jego wpływ na zawyżenie końcowej linii bazowej.
+- **Koncepcja hybrydowa `OLS + VPT1 + OLS medianowy (L1)`:** [`VPT_medianowe_opis.ipynb`](../case_study/VPT_medianowe_opis.ipynb) – opis autorskiego wariantu dwuetapowego łączącego wstępny OLS i filtrację VPT1 z końcową estymacją w normie $L_1$; sama weryfikacja ilościowa tego pomysłu została bezpośrednio wpięta do kolejnego notatnika ze scenariuszami syntetycznymi.
+- **Analiza porównawcza na kontrolowanych trajektoriach syntetycznych:** [`syntetyczne_dane.ipynb`](../case_study/syntetyczne_dane.ipynb) – symulacje Monte Carlo (100 symulacji dla 4 scenariuszy: *proces czysty*, *izolowane piki*, *fale plateau*, *ekstremalna kumulacja fal*) zestawiający warianty OLS (`OLS`, `OLS + RFD`, `OLS + VPT1`, `Robust OLS`, hybrydę `OLS + VPT1 + Median (L1)`, `Iteracyjny OLS + Histereza`) oraz odporny `sin-EWMA`. Potwierdza wyraźną przewagę histerezy na falach, słabość RFD oraz pokazuje, że koncepcja hybrydowa `OLS + VPT1 + Median (L1)` nie sprawdziła się (w scenariuszu fal plateau daje wyższe błędy niż sam `Robust OLS`).
+- **Pełny potok `Wavelet LTSC + RSC`:** [`RSC_case.ipynb`](../case_study/RSC_case.ipynb) – case study łączące odporny detrending falkowy z nieparametryczną estymacją sezonowości metodą RSC oraz porównaniem z klasyczną średnią sezonową zarówno na danych rzeczywistych, jak i na teście syntetycznym ze znanym profilem.
+- **Dobór parametru `span` w metodzie `sin-EWMA`:**
+  - [`sin_ewma_span.ipynb`](../case_study/sin_ewma_span.ipynb) – eksperyment półsyntetyczny na rzeczywistym tle z wstrzykniętą falą pandemiczną, badający kompromis między tłumieniem fal a śledzeniem trwałej zmiany poziomu;
+  - [`sin_ewma_span_generator.ipynb`](../case_study/sin_ewma_span_generator.ipynb) – powtórzenie analizy doboru `span` w schemacie w pełni syntetycznym na trajektoriach z generatora z falami pandemicznymi.
+- **Dobór progu $k$ dla filtru `MAD`:** [`MAD_dobor_progu.ipynb`](../case_study/MAD_dobor_progu.ipynb) – analiza wpływu progu $k$ na linię bazową oraz kompromis między pomijaniem zboczy fal a usuwaniem zwykłego szumu na trajektoriach z generatora.
+- **Dobór progów ($k_{\mathrm{high}}$, $k_{\mathrm{low}}$) dla filtru z histerezą:** [`Histereza_dobor_progow.ipynb`](../case_study/Histereza_dobor_progow.ipynb) – analogiczna kalibracja progów wysokiego (detekcja epizodu) i niskiego (rozszerzanie na zbocza) na tych samych trajektoriach z generatora.
+- **Kalibracja generatora danych syntetycznych do danych STMF:** [`generator_calibration/raport.md`](../case_study/generator_calibration/raport.md) – dokumentacja skryptów i wyników dopasowania domyślnych parametrów generatora (`BaselineGenerator`, `ExcessGenerator`) do historycznych danych umieralności dla Polski.
+
 
 ## 8. Sposób porównywania metod
 
