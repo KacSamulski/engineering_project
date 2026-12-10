@@ -214,7 +214,7 @@ class Analyzer:
                         name=f"outliery: {group}",
                         legendgroup=group,
                         showlegend=False,
-                        marker=dict(size=5, color=color),
+                        marker=dict(size=2.5, color=color),
                         customdata=np.column_stack([weeks[mask], P[mask]]),
                         hovertemplate=('%{customdata[0]}, tydz. %{customdata[1]}: %{customdata[2]:.5f}'
                                        '<br>outlier<extra>' + group + '</extra>'),
