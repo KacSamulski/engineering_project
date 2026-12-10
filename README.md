@@ -1,60 +1,41 @@
-# Projekt inzynierski najlepszych stosujacych byków
+# Odporne metody estymacji trendu i sezonowości dla danych o śmiertelności tygodniowej
 
-## About
-No generalnie robimy projekt co tu dużo mówić
+Projekt inżynierski poświęcony wyznaczaniu bazowej śmiertelności (trendu długoterminowego i sezonowości rocznej) oraz nadwyżki zgonów w obecności anomalii epidemicznych na tygodniowych danych STMF dla Polski (`data/POLstmfout.csv`). W ramach projektu powstała również aplikacja Streamlit do analizy danych rzeczywistych oraz porównywania metod w symulacji Monte Carlo.
 
-### Zasady (szkic i sugestie tylko nie zamierzam się rządzić)
- - Nie pracujemy na tych samych jupyter notebookach. Merge'owanie tego syfu praktycznie nigdy się nie kończy dobrze,
- - Dpbrze się bawimy
+Pełna dokumentacja projektu znajduje się w pliku [`dokumentacja/dokumentacja.md`](dokumentacja/dokumentacja.md).
 
-## Project structure
+## Struktura projektu
+
 ```text
-├── README.md
-├── data
-│   ├── POLstmfout.csv
-│   ├── STMFNote.pdf
-│   └── STMFmetadata.pdf
-├── notebooks
-│   └── EDA.ipynb
-├── notes
-│   └── metody_odpornej_estymacji_w_danych_energetycznych.md
-        #wgenerowane żebyśmy mogli sobie podpatrzyć co jest w baseline'owych sposobach
-├── requirements.txt
-└── scr
-    ├── EDA.ipynb   
-    ├── app
-    │   ├── config.py
-    │   └── main.py
-    ├── automated_analysis
-    │   └── analyzer.py
-    ├── estim_methods
-    │   ├── baselines.py
-    │   └── custom.py
-    └── preprocessing
-        └── unify_timeaxis.py
+├── dokumentacja/   # pełna dokumentacja projektu i ilustracje
+├── notes/          # formalne opisy teoretyczne metod i filtrów
+├── notebooks/      # implementacje pojedynczych metod z przykładami
+├── case_study/     # pełne potoki, dobór parametrów i eksperymenty porównawcze
+├── data/           # dane STMF dla Polski oraz metadane
+├── scr/            # kod metod, generatora, porównywarki i aplikacji Streamlit
+├── pyproject.toml
+└── requirements.txt
 ```
-## Installation
 
-Tworzenie wirtualnego środowiska
+## Instalacja i uruchomienie
 
-`python -m venv .venv`
+Wymagany **Python >= 3.12**. Z głównego katalogu repozytorium:
 
-Aktywacja wirtualnego środowiska
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+pip install -e .
+```
 
-`source .venv/bin/activate`
+Uruchomienie aplikacji Streamlit (`http://localhost:8501`):
 
-lub na windows:
+```bash
+PYTHONPATH=./scr streamlit run scr/app/main.py
+```
 
-`.venv/bin/activate.bat`
+W PowerShellu na Windowsie:
 
-Instalacja pakietów
-
-`pip install -r requirements.txt`
-
-Instalacja projektu w trybie edytowalnym (dzięki temu `import scr...` działa z każdego katalogu, także w notebookach)
-
-`pip install -e .`
-
-Uruchomienie aplikacji
-
-`PYTHONPATH=./scr streamlit run scr/app/main.py`
+```powershell
+$env:PYTHONPATH = "./scr"; streamlit run scr/app/main.py
+```
