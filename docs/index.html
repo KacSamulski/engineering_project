@@ -860,11 +860,11 @@ PYTHONPATH=./scr streamlit run scr/app/main.py</code></pre>
 
     <h3 id="9-1-wyniki-i-wnioski"><span class="num">9.1.</span>Wyniki i wnioski</h3>
 
-    <p>Wszystkie 28 kombinacji czterech dekompozycji i siedmiu wariantów filtra, wliczając brak filtra, porównaliśmy na tych samych 500 trajektoriach w trzech scenariuszach generatora: domyślnym, bez pandemii oraz z dziesięcioletnią historią. Rysunek 10 przedstawia wyniki dla scenariusza domyślnego, który najlepiej odpowiada danym dla Polski. Pełne rankingi, testy statystyczne i wyniki pozostałych scenariuszy znajdują się w <code>case_study/method_comparison/</code>.</p>
+    <p>Wszystkie 28 kombinacji czterech dekompozycji i siedmiu wariantów filtra, wliczając brak filtra, porównaliśmy na tych samych 500 trajektoriach w trzech scenariuszach generatora: domyślnym, bez pandemii oraz z dziesięcioletnią historią. Każdy pipeline działał z limitem 3 iteracji, czyli z wartością domyślną aplikacji (punkt 6.2). Rysunek 10 przedstawia wyniki dla scenariusza domyślnego, który najlepiej odpowiada danym dla Polski. Pełne rankingi, testy statystyczne i wyniki pozostałych scenariuszy znajdują się w <code>case_study/method_comparison/</code>.</p>
 
     <figure class="wide">
     <img src="img/porownanie_metod.png" alt="Porównanie metod w scenariuszu domyślnym" width="2250" height="720" loading="lazy">
-    <figcaption><b>Rysunek 10.</b> Średni błąd linii bazowej na 100 tys. osób oraz błąd łącznej nadwyżki w procentach dla wszystkich kombinacji dekompozycji i filtra w scenariuszu domyślnym.</figcaption>
+    <figcaption><b>Rysunek 10.</b> Średni błąd linii bazowej na 100 tys. osób oraz błąd łącznej nadwyżki w procentach dla wszystkich kombinacji dekompozycji i filtra w scenariuszu domyślnym, przy limicie 3 iteracji pipeline'u.</figcaption>
     </figure>
 
     <ol class="plain">
@@ -876,7 +876,7 @@ PYTHONPATH=./scr streamlit run scr/app/main.py</code></pre>
     </li>
     <li>Regresja medianowa jest odporna sama w sobie: bez filtra ma ponad dwukrotnie mniejszy błąd niż pozostałe dekompozycje bez filtra, a dodanie filtra prawie nic nie zmienia, co widać w ostatnim wierszu rysunku 10. Przegrywa jednak z regresją harmoniczno-splajnową połączoną z dobrze dobranym filtrem. Dekompozycja falkowa z RSC sprawdza się najlepiej przy krótkiej historii danych. Dekompozycja sin-EWMA z filtrem najdokładniej odtwarza łączną nadwyżkę, lecz wyraźnie traci na dokładności linii bazowej na początku i końcu szeregu.
     </li>
-    <li>Trzy iteracje pipeline'u wystarczają. Przy jednej iteracji błąd linii bazowej najlepszej metody jest o około jedną trzecią większy, bo filtr działa wtedy na resztach z dekompozycji zniekształconej jeszcze przez epidemie. Kolejne iteracje ponad trzy poprawiają wynik już tylko nieznacznie.
+    <li>Trzy iteracje pipeline'u wystarczają. Sprawdziliśmy to, powtarzając porównanie z limitem 1, 3, 6 i 10 iteracji na tych samych 500 trajektoriach. Przy jednej iteracji błąd linii bazowej najlepszej metody jest o około jedną trzecią większy, bo filtr działa wtedy na resztach z dekompozycji zniekształconej jeszcze przez epidemie. Kolejne iteracje ponad trzy poprawiają wynik już tylko nieznacznie: dla regresji harmoniczno-splajnowej z histerezą błąd linii bazowej spada z 13,8 do 13,6 na 100 tys. osób. Szczegółowe wyniki znajdują się w <code>case_study/method_comparison/outputs/iterations_summary.md</code>.
     </li>
     <li>W praktyce rekomendujemy regresję harmoniczno-splajnową z filtrem z histerezą o progach \(k_{\mathrm{high}} = 2{,}25\) i \(k_{\mathrm{low}} = 0{,}25\) oraz trzema iteracjami. Te progi są ustawione w aplikacji jako domyślne. Prostszą alternatywą o niemal takiej samej jakości jest jednostronny filtr MAD z progiem \(k = 1{,}5\). Filtr MRS daje podobne wyniki, ale liczy się kilkakrotnie dłużej. Na danych dla Polski wybór metody ma istotne skutki: łączna nadwyżka współczynnika zgonów w latach 2020–2022 wynosi 5,5% linii bazowej według regresji bez filtra i 15,9% według regresji z filtrem z histerezą. Wszystkie powyższe wnioski opierają się na danych syntetycznych, a ich ograniczenia omawia punkt 9.2.
     </li></ol>

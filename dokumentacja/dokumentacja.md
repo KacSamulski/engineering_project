@@ -524,11 +524,11 @@ Zwracana tabela (`DataFrame`) zawiera jeden wiersz na parę `(simulation_id, pip
 
 ### 9.1. Wyniki i wnioski
 
-Wszystkie 28 kombinacji czterech dekompozycji i siedmiu wariantów filtra, wliczając brak filtra, porównaliśmy na tych samych 500 trajektoriach w trzech scenariuszach generatora: domyślnym, bez pandemii oraz z dziesięcioletnią historią. Rysunek 10 przedstawia wyniki dla scenariusza domyślnego, który najlepiej odpowiada danym dla Polski. Pełne rankingi, testy statystyczne i wyniki pozostałych scenariuszy znajdują się w `case_study/method_comparison/`.
+Wszystkie 28 kombinacji czterech dekompozycji i siedmiu wariantów filtra, wliczając brak filtra, porównaliśmy na tych samych 500 trajektoriach w trzech scenariuszach generatora: domyślnym, bez pandemii oraz z dziesięcioletnią historią. Każdy pipeline działał z limitem 3 iteracji, czyli z wartością domyślną aplikacji (punkt 6.2). Rysunek 10 przedstawia wyniki dla scenariusza domyślnego, który najlepiej odpowiada danym dla Polski. Pełne rankingi, testy statystyczne i wyniki pozostałych scenariuszy znajdują się w `case_study/method_comparison/`.
 
 ![Porównanie metod w scenariuszu domyślnym](img/porownanie_metod.png)
 
-*Rysunek 10. Średni błąd linii bazowej na 100 tys. osób oraz błąd łącznej nadwyżki w procentach dla wszystkich kombinacji dekompozycji i filtra w scenariuszu domyślnym.*
+*Rysunek 10. Średni błąd linii bazowej na 100 tys. osób oraz błąd łącznej nadwyżki w procentach dla wszystkich kombinacji dekompozycji i filtra w scenariuszu domyślnym, przy limicie 3 iteracji pipeline'u.*
 
 1. O jakości linii bazowej decyduje przede wszystkim filtrowanie obserwacji odstających, a dopiero w drugiej kolejności wybór dekompozycji. Widać to w pierwszej kolumnie rysunku 10: nieodporne dekompozycje bez filtra mają błąd linii bazowej od 39 do 43 na 100 tys. osób, bo tygodnie epidemii podciągają linię bazową w górę. W efekcie łączna nadwyżka jest zaniżona o 22–27%. Dobry filtr zmniejsza błąd linii bazowej o 56–66%, a błąd nadwyżki do kilku procent, niezależnie od tego, z którą nieodporną dekompozycją działa.
 
@@ -538,7 +538,7 @@ Wszystkie 28 kombinacji czterech dekompozycji i siedmiu wariantów filtra, wlicz
 
 4. Regresja medianowa jest odporna sama w sobie: bez filtra ma ponad dwukrotnie mniejszy błąd niż pozostałe dekompozycje bez filtra, a dodanie filtra prawie nic nie zmienia, co widać w ostatnim wierszu rysunku 10. Przegrywa jednak z regresją harmoniczno-splajnową połączoną z dobrze dobranym filtrem. Dekompozycja falkowa z RSC sprawdza się najlepiej przy krótkiej historii danych. Dekompozycja sin-EWMA z filtrem najdokładniej odtwarza łączną nadwyżkę, lecz wyraźnie traci na dokładności linii bazowej na początku i końcu szeregu.
 
-5. Trzy iteracje pipeline'u wystarczają. Przy jednej iteracji błąd linii bazowej najlepszej metody jest o około jedną trzecią większy, bo filtr działa wtedy na resztach z dekompozycji zniekształconej jeszcze przez epidemie. Kolejne iteracje ponad trzy poprawiają wynik już tylko nieznacznie.
+5. Trzy iteracje pipeline'u wystarczają. Sprawdziliśmy to, powtarzając porównanie z limitem 1, 3, 6 i 10 iteracji na tych samych 500 trajektoriach. Przy jednej iteracji błąd linii bazowej najlepszej metody jest o około jedną trzecią większy, bo filtr działa wtedy na resztach z dekompozycji zniekształconej jeszcze przez epidemie. Kolejne iteracje ponad trzy poprawiają wynik już tylko nieznacznie: dla regresji harmoniczno-splajnowej z histerezą błąd linii bazowej spada z 13,8 do 13,6 na 100 tys. osób. Szczegółowe wyniki znajdują się w `case_study/method_comparison/outputs/iterations_summary.md`.
 
 6. W praktyce rekomendujemy regresję harmoniczno-splajnową z filtrem z histerezą o progach $k_{\mathrm{high}} = 2{,}25$ i $k_{\mathrm{low}} = 0{,}25$ oraz trzema iteracjami. Te progi są ustawione w aplikacji jako domyślne. Prostszą alternatywą o niemal takiej samej jakości jest jednostronny filtr MAD z progiem $k = 1{,}5$. Filtr MRS daje podobne wyniki, ale liczy się kilkakrotnie dłużej. Na danych dla Polski wybór metody ma istotne skutki: łączna nadwyżka współczynnika zgonów w latach 2020–2022 wynosi 5,5% linii bazowej według regresji bez filtra i 15,9% według regresji z filtrem z histerezą. Wszystkie powyższe wnioski opierają się na danych syntetycznych, a ich ograniczenia omawia punkt 9.2.
 
