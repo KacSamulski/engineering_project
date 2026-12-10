@@ -555,3 +555,4 @@ Warto też porównać metody na danych innych krajów dostępnych w STMF oraz w 
 ## 10. Bibliografia
 
 - Janczura, J., Trück, S., Weron, R., Wolff, R. C. (2013). Identifying spikes and seasonal components in electricity spot price data: A guide to robust modeling. *Energy Economics*, 38, 96–110.
+- Hastie, Tibshirani, Friedman (2009). The Elements of Statistical Learning
