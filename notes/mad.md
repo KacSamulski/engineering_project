@@ -143,3 +143,10 @@ Notatnik `notebooks/MAD_filtr.ipynb` ilustruje podstawy działania obu wariantó
 * lokalna skala i lokalna mediana (kroczący MAD) zamiast globalnych,
 * uwzględnienie sąsiedztwa punktu, np. drugi, niższy próg dla punktów sąsiadujących z oznaczonymi,
 * osobne progi dla strony górnej i dolnej.
+
+---
+
+## 10. Literatura
+
+* Hampel, F. R. (1974). The Influence Curve and Its Role in Robust Estimation. *Journal of the American Statistical Association*, 69(346), 383–393. – MAD jako odporny estymator skali; punkt załamania mediany i MAD równy 50%.
+* Iglewicz, B., & Hoaglin, D. C. (1993). *How to Detect and Handle Outliers*. ASQC Quality Press. – odporny (zmodyfikowany) z-score oparty na medianie i MAD oraz reguła progowa do wskazywania obserwacji odstających.
