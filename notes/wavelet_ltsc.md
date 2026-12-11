@@ -173,5 +173,5 @@ Końcową linię bazową $LTSC_t$ oraz nadwyżkę umieralności wyznacza się ja
 ---
 
 ## 7. Literatura
-* Huber, P. J., & Ronchetti, E. M. (2009). *Robust Statistics* (wyd. 2). Wiley.
 * Weron, R. (2006). *Modeling and Forecasting Electricity Loads and Prices: A Statistical Approach*. Wiley.
+* J. Janczura, S. Trück, R. Weron, R. C. Wolff (2013). Identifying spikes and seasonal components in electricity spot price data: A guide to robust modeling. Energy Economics, 38, 96–110.
