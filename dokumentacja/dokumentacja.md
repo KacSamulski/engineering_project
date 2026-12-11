@@ -1,5 +1,7 @@
 # Odporne metody estymacji trendu i sezonowości dla danych o śmiertelności tygodniowej
 
+**Autorzy:** Filip Dorsz, Albert Janik, Szymon Klim, Maksymilian Osiński, Kacper Samulski
+
 ## Spis treści
 
 1. [Wprowadzenie do problemu](#1-wprowadzenie-do-problemu)
