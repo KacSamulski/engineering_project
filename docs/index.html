@@ -154,9 +154,17 @@
       h2 { font-size: 1.4rem; }
     }
     @media print {
-      body { background: #fff; font-size: 11pt; }
+      body { background: #fff; font-size: 10.5pt; }
+      .page { max-width: 100%; padding: 0; }
       nav.toc { display: none; }
-      figure { break-inside: avoid; }
+      h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+      figure, pre, .equation, tr { break-inside: avoid; page-break-inside: avoid; }
+      .table-wrap { overflow: visible; }
+      .table-wrap.wide { width: 100%; margin-left: 0; transform: none; }
+      table { font-size: .82rem; }
+      th, td { padding: .45rem .6rem; overflow-wrap: anywhere; }
+      td:first-child { min-width: 0; }
+      footer { margin-top: 1.5rem; padding-top: 1rem; break-inside: avoid; }
     }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
