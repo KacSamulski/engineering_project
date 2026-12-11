@@ -173,6 +173,5 @@ Końcową linię bazową $LTSC_t$ oraz nadwyżkę umieralności wyznacza się ja
 ---
 
 ## 7. Literatura
-* Holschneider, M., Kronland-Martinet, R., Morlet, J., & Tchamitchian, P. (1989). A real-time algorithm for signal analysis with the help of the wavelet transform. W: *Wavelets: Time-Frequency Methods and Phase Space* (s. 286–297). Springer.
 * Huber, P. J., & Ronchetti, E. M. (2009). *Robust Statistics* (wyd. 2). Wiley.
 * Weron, R. (2006). *Modeling and Forecasting Electricity Loads and Prices: A Statistical Approach*. Wiley.
