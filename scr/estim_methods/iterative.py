@@ -13,7 +13,7 @@ outlierem, wraca do swojej prawdziwej wartości.
 Aplikacja tworzy instancje IterativePipeline w kreatorze (scr/app/pipeline_creator.py).
 Instancja ma get_B_pred, więc działa w MonteCarloTester. Dodatkowo 15 gotowych
 kombinacji (dekompozycja × filtr) jest w CUSTOM_ESTIMATION_METHODS - do notebooków.
-Opis: notes/pipeline_iteracyjny.md
+Opis: dokumentacja/dokumentacja.md (sekcja 6)
 """
 from collections.abc import Callable
 from dataclasses import dataclass

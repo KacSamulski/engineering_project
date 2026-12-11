@@ -12,6 +12,8 @@
 8. [Sposób porównywania metod](#8-sposób-porównywania-metod)
 9. [Wyniki, wnioski i dalsze kierunki](#9-wyniki-wnioski-i-dalsze-kierunki)
 10. [Bibliografia](#10-bibliografia)
+11. [Oświadczenie o korzystaniu ze sztucznej inteligencji](#11-oświadczenie-o-korzystaniu-ze-sztucznej-inteligencji)
+12. [Oświadczenie o podziale pracy](#12-oświadczenie-o-podziale-pracy)
 
 ## 1. Wprowadzenie do problemu
 
@@ -270,7 +272,7 @@ Sekcja *Case study* zbiera analizy, eksperymenty doboru parametrów oraz prototy
 - **Prototyp potoku `OLS + VPT1`:** [`VPT.ipynb`](../case_study/VPT.ipynb) – kompletny, referencyjny potok `OLS → VPT1 → rekonstrukcja → OLS` na danych rzeczywistych wraz z krótkim uzasadnieniem kolejności etapów (dlaczego filtracja musi następować dopiero po wstępnym zdjęciu trendu i sezonowości) oraz diagnostyką trendu, rocznego profilu sezonowości i rozkładu reszt.
 - **Prototyp potoku `OLS + RFD` i analiza ograniczeń filtru różnicowego:** [`RFD.ipynb`](../case_study/RFD.ipynb) – analogiczny pełny potok wykorzystujący rekurencyjny filtr na pierwszych różnicach (RFD), pokazujący na danych rzeczywistych efekt maskowania na wielotygodniowych falach epidemicznych oraz jego wpływ na zawyżenie końcowej linii bazowej.
 - **Koncepcja hybrydowa `OLS + VPT1 + OLS medianowy (L1)`:** [`VPT_medianowe_opis.ipynb`](../case_study/VPT_medianowe_opis.ipynb) – opis autorskiego wariantu dwuetapowego łączącego wstępny OLS i filtrację VPT1 z końcową estymacją w normie $L_1$; sama weryfikacja ilościowa tego pomysłu została bezpośrednio wpięta do kolejnego notatnika ze scenariuszami syntetycznymi.
-- **Analiza porównawcza na kontrolowanych trajektoriach syntetycznych:** [`syntetyczne_dane.ipynb`](../case_study/syntetyczne_dane.ipynb) – symulacje Monte Carlo (100 symulacji dla 4 scenariuszy: *proces czysty*, *izolowane piki*, *fale plateau*, *ekstremalna kumulacja fal*) zestawiający warianty OLS (`OLS`, `OLS + RFD`, `OLS + VPT1`, `Robust OLS`, hybrydę `OLS + VPT1 + Median (L1)`, `Iteracyjny OLS + Histereza`) oraz odporny `sin-EWMA`. Potwierdza wyraźną przewagę histerezy na falach, słabość RFD oraz pokazuje, że koncepcja hybrydowa `OLS + VPT1 + Median (L1)` nie sprawdziła się (w scenariuszu fal plateau daje wyższe błędy niż sam `Robust OLS`).
+- **Analiza porównawcza na kontrolowanych trajektoriach syntetycznych:** [`syntetyczne_dane.ipynb`](../case_study/syntetyczne_dane.ipynb) – symulacje Monte Carlo (100 symulacji dla 4 scenariuszy: *proces czysty*, *izolowane piki*, *fale plateau*, *ekstremalna kumulacja fal*) zestawiające warianty OLS (`OLS`, `OLS + RFD`, `OLS + VPT1`, `Robust OLS`, hybrydę `OLS + VPT1 + Median (L1)`, `Iteracyjny OLS + Histereza`) oraz odporny `sin-EWMA`. Potwierdza wyraźną przewagę histerezy na falach, słabość RFD oraz pokazuje, że koncepcja hybrydowa `OLS + VPT1 + Median (L1)` nie sprawdziła się (w scenariuszu fal plateau daje wyższe błędy niż sam `Robust OLS`).
 - **Pełny potok `Wavelet LTSC + RSC`:** [`RSC_case.ipynb`](../case_study/RSC_case.ipynb) – case study łączące odporny detrending falkowy z nieparametryczną estymacją sezonowości metodą RSC oraz porównaniem z klasyczną średnią sezonową zarówno na danych rzeczywistych, jak i na teście syntetycznym ze znanym profilem.
 - **Dobór parametru `span` w metodzie `sin-EWMA`:**
   - [`sin_ewma_span.ipynb`](../case_study/sin_ewma_span.ipynb) – eksperyment półsyntetyczny na rzeczywistym tle z wstrzykniętą falą pandemiczną, badający kompromis między tłumieniem fal a śledzeniem trwałej zmiany poziomu;
@@ -318,7 +320,7 @@ Surowy wektor wartości $f_i$ jest następnie przeskalowywany do docelowego prze
 
 $$T_i = \text{min\_y} + \frac{f_i - \min(f)}{\max(f) - \min(f)} \cdot (\text{max\_y} - \text{min\_y})$$
 
-Jeżeli rozpiętość $\max(f) - \min(f) < 10^{-12}$, generator zwraca stały wektor o wartości $\frac{\text{min\_y} + \text{max\_y}}{2}$. Skalowanie ma na celu zapewnienie sensowności wyników (tj. współczynnik umieralności $<1.0$)
+Jeżeli rozpiętość $\max(f) - \min(f) < 10^{-12}$, generator zwraca stały wektor o wartości $\frac{\text{min\_y} + \text{max\_y}}{2}$. Skalowanie ma na celu zapewnienie sensowności wyników (tj. współczynnik umieralności $<1.0$).
 
 ##### Sezonowość
 
@@ -514,7 +516,7 @@ Pandemia (fale COVID o szczycie 64–89% bazy) jest osobnym składnikiem generat
 
 Dla każdej symulacji tester zapisuje pełną trajektorię ($B_t$, $E_t$, $\varepsilon_t$, $Y_t$ oraz estymaty każdego pipeline’u), a także składowe *excessu* (`excess_components`: `spikes`, `waves`, `pandemic`, po zastosowaniu `max_ratio`) i okres pandemii (`pandemic_period`: `(start, koniec)` albo `None`). W trakcie działania sprawdza skończoność (brak `NaN` i `inf`) dla wygenerowanej bazy, *excessu*, szumu, estymat $\hat{B}_t$ oraz metryk z grup `baseline_` i `excess_` — w razie błędu przerywa test z komunikatem `ValueError`.
 
-Zwracana tabela (`DataFrame`) zawiera jeden wiersz na parę `(simulation_id, pipeline)`, kolumnę `pandemic` (czy w trajektorii wystąpiła pandemia) oraz kolumny z prefiksami `baseline_`, `excess_` i `baseline_comp_`. W aplikacji wyniki są prezentowane w trzech formach:
+Zwracana tabela (`DataFrame`) zawiera jeden wiersz na parę `(simulation_id, pipeline)`, kolumnę `pandemic` (czy w trajektorii wystąpiła pandemia) oraz kolumny z prefiksami `baseline_`, `excess_` i `baseline_comp_`. W aplikacji wyniki są prezentowane w następujących formach:
 * **Wybór grupy trajektorii** — gdy w teście wystąpiła choć jedna pandemia, tabelę i boxplot można ograniczyć do trajektorii z pandemią albo bez niej.
 * **Tabela podsumowująca** — grupuje wyniki po nazwie pipeline’u i wylicza średnią, medianę oraz odchylenie standardowe; przy więcej niż jednym pipeline’ie podświetla na zielono najlepszy wynik w każdej kolumnie (dla `std` zawsze najmniejszy).
 * **Wykres pudełkowy (boxplot)** — pokazuje rozkład wybranej metryki pomiędzy symulacjami wraz z poszczególnymi punktami.
@@ -556,8 +558,65 @@ Warto też porównać metody na danych innych krajów dostępnych w STMF oraz w 
 
 - Canny, J. (1986). A Computational Approach to Edge Detection. *IEEE Transactions on Pattern Analysis and Machine Intelligence*, PAMI-8(6), 679–698.
 - Hampel, F. R. (1974). The Influence Curve and Its Role in Robust Estimation. *Journal of the American Statistical Association*, 69(346), 383–393.
+- Hastie, T., Tibshirani, R., Friedman, J. (2009). *The Elements of Statistical Learning*. Springer.
+- Huber, P. J., Ronchetti, E. M. (2009). *Robust Statistics* (wyd. 2). Wiley.
 - Iglewicz, B., Hoaglin, D. C. (1993). *How to Detect and Handle Outliers*. ASQC Quality Press.
 - Janczura, J., Trück, S., Weron, R., Wolff, R. C. (2013). Identifying spikes and seasonal components in electricity spot price data: A guide to robust modeling. *Energy Economics*, 38, 96–110.
-- Hastie, Tibshirani, Friedman (2009). The Elements of Statistical Learning
+- Janczura, J., Weron, R. (2010). An empirical comparison of alternate regime-switching models for electricity spot prices. *Energy Economics*, 32(5), 1059–1073.
 - Serfling, R. E. (1963). Methods for current statistical analysis of excess pneumonia-influenza deaths. *Public Health Reports*, 78(6), 494–506.
 - Weron, R. (2006). *Modeling and Forecasting Electricity Loads and Prices: A Statistical Approach*. Wiley.
+
+## 11. Oświadczenie o korzystaniu ze sztucznej inteligencji
+
+W pracy korzystaliśmy z narzędzi AI (Google Gemini oraz Anthropic Claude) w następującym istotnym zakresie:
+
+- wsparcie w obsłudze kontroli wersji Git, w tym rozwiązywanie konfliktów przy scalaniu zmian,
+- konsultowanie koncepcji kalibracji generatora danych syntetycznych oraz struktury wybranych analiz,
+- pomoc w koncepcyjnym zrozumieniu metod,
+- wsparcie programistyczne przy wdrażaniu większych zmian technicznych w aplikacji,
+- pomoc redakcyjna przy porządkowaniu tekstu na podstawie opracowanych przez zespół materiałów.
+
+Zweryfikowaliśmy uzyskane wyniki w następujący sposób: każda modyfikacja była poprzedzona samodzielnym sformułowaniem problemu, założeń i planu zmian przez zespół; wszystkie propozycje kodu i tekstu były na bieżąco przeglądane, uruchamiane oraz sprawdzane pod kątem poprawności obliczeniowej, metodologicznej i zgodności z literaturą. Bierzemy pełną odpowiedzialność za treść pracy.
+
+## 12. Oświadczenie o podziale pracy
+
+Wkład poszczególnych członków zespołu w realizację projektu obejmował następujący zakres prac:
+
+**1. Filip Dorsz**
+
+- implementacja i dokumentacja metod OLS, Robust OLS, VPT1, RFD
+- przygotowanie case study dot. porównania OLS vs Robust OLS, potoku RFD, potoku VPT1 oraz koncepcji OLS+VPT1+Robust OLS
+- przygotowanie case study dot. porównania wybranych metod na danych syntetycznych (`syntetyczne_dane`), wyciągnięcie pierwszych wniosków
+- udział w procesie kształtowania pipeline'u
+- przygotowanie części dokumentacji głównej
+
+**2. Albert Janik**
+
+- implementacja i dokumentacja metod LASSO-DFM (usunięta z powodu niekompatybilności z aplikacją) oraz MRS
+- przygotowanie case study dot. doboru progów MAD i histerezy
+- wizualne usprawnienia aplikacji
+- przygotowanie znacznej części dokumentacji głównej
+
+**3. Szymon Klim**
+
+- implementacja i dokumentacja metody Wavelet LTSC z uwzględnieniem parametru `levels`
+- implementacja metryk porównujących z linią bazową
+- dokumentacja zastosowanych metryk
+- przygotowanie części dokumentacji głównej
+
+**4. Maksymilian Osiński**
+
+- implementacja i dokumentacja metod sin-EWMA, histerezy oraz MAD
+- projektowanie pipeline'u, rozszerzenie o iteracje
+- rozwijanie aplikacji webowej
+- rozbudowa generatora i kalibracja modelu do danych rzeczywistych
+- wygenerowanie danych do porównywania metod
+- przygotowanie case study dot. doboru parametru `span` dla sin-EWMA na danych półsyntetycznych i syntetycznych
+- przeniesienie dokumentacji na stronę internetową za pośrednictwem GitHub Pages
+
+**5. Kacper Samulski**
+
+- implementacja i dokumentacja metody RSC
+- stworzenie szkieletu aplikacji webowej
+- stworzenie pierwszej wersji generatora trajektorii
+- implementacja metody Monte Carlo oraz dokumentacja generatora i metody Monte Carlo

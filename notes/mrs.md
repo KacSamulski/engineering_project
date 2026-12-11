@@ -1,8 +1,7 @@
 # MRS – filtr outlierów oparty na modelu przełączania reżimów Markowa
 
 Implementacja: `scr/estim_methods/outlier_filters.py` (`mrs_fit`, `mrs_has_epidemic_state`, `filter_mrs`).
-W aplikacji: filtr **MRS** w kreatorze pipeline'ów (krok 2 pipeline'u iteracyjnego, [pipeline_iteracyjny.md](pipeline_iteracyjny.md)).
-Przykład na danych syntetycznych: `notebooks/MRS.ipynb` (numeracja sekcji zgodna z niniejszą notatką).
+Przykład na danych syntetycznych: `notebooks/MRS_filtr.ipynb` (numeracja sekcji zgodna z niniejszą notatką).
 
 ---
 
@@ -194,7 +193,7 @@ Pozostałe wielkości ($\mu_k$, $\sigma_k$, $p_{ij}$) **nie są parametrami do u
 
 ## 8. Przykład na danych syntetycznych
 
-Notatnik `notebooks/MRS.ipynb` przedstawia działanie filtra na szeregu, w którym reszty są sumą dwóch szumów gaussowskich: szumu stanu spokoju oraz – w tygodniach fal o długości 4–12 tygodni – szumu o dodatniej średniej i większej wariancji. Znajomość prawdziwych stanów pozwala ocenić zarówno oszacowania parametrów, jak i klasyfikację tygodni. Notatnik zawiera również porównanie z filtrem MAD jednostronnym, który przy progu trzech odchyleń pomija zbocza fal, oraz kontrolę na szeregu bez epidemii, na którym zabezpieczenie z sekcji 5 zapobiega usuwaniu tygodni.
+Notatnik `notebooks/MRS_filtr.ipynb` przedstawia działanie filtra na szeregu, w którym reszty są sumą dwóch szumów gaussowskich: szumu stanu spokoju oraz – w tygodniach fal o długości 4–12 tygodni – szumu o dodatniej średniej i większej wariancji. Znajomość prawdziwych stanów pozwala ocenić zarówno oszacowania parametrów, jak i klasyfikację tygodni. Notatnik zawiera również porównanie z filtrem MAD jednostronnym, który przy progu trzech odchyleń pomija zbocza fal, oraz kontrolę na szeregu bez epidemii, na którym zabezpieczenie z sekcji 5 zapobiega usuwaniu tygodni.
 
 ---
 
@@ -232,7 +231,4 @@ Notatnik `notebooks/MRS.ipynb` przedstawia działanie filtra na szeregu, w któr
 
 ## 12. Literatura
 
-* Hamilton, J. D. (1989). A New Approach to the Economic Analysis of Nonstationary Time Series and the Business Cycle. *Econometrica*, 57(2), 357–384.
 * Janczura, J., Weron, R. (2010). An empirical comparison of alternate regime-switching models for electricity spot prices. *Energy Economics*, 32(5), 1059–1073.
-* Robben, J., Barigou, K., Kleinow, T. (2026). Granular mortality modeling with temperature and epidemic shocks: A three-state regime-switching approach. *Insurance: Mathematics and Economics*.
-* Dempster, A. P., Laird, N. M., Rubin, D. B. (1977). Maximum Likelihood from Incomplete Data via the EM Algorithm. *Journal of the Royal Statistical Society B*, 39(1), 1–38.

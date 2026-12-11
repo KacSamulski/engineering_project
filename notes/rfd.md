@@ -1,5 +1,5 @@
 # RFD – rekurencyjny filtr na różnicach (*Recursive Filter on Differences*)
-  Przykład użycia na danych syntetycznych: `notebooks/RFD_filtr.ipynb`.
+Przykład użycia na danych syntetycznych: `notebooks/RFD_filtr.ipynb`.
 
 ---
 
@@ -38,7 +38,6 @@ Niech $r^{(0)} = (r_1, \dots, r_N)$ oznacza wektor reszt wejściowych po wstępn
    $$
    a następnie przechodzi się do kolejnej iteracji (maksymalnie `max_iter = 50` razy).
 
----
 ---
 
 ## 3. Parametry i ich dobór
