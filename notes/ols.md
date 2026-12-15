@@ -127,4 +127,4 @@ Po wyestymowaniu $\hat{\boldsymbol{\beta}}$ otrzymujemy:
 
 ## 6. Literatura
 
-*  Hastie, Tibshirani, Friedman (2009). The Elements of Statistical Learning
+* Hastie, T., Tibshirani, R., Friedman, J. (2009). *The Elements of Statistical Learning* (wyd. 2). Springer.

@@ -250,8 +250,3 @@ METRIC_GOALS = {
     'error_std': 'min', 'error_iqr': 'min', 'abs_error': 'min',
     'rolling_error_stability': 'min', 'error_stability': 'min', 'roughness_ratio': 'min',
 }
-
-#region ========= other =========
-#TODO: dodać better than baseline,
-# rozrzut i stabilność, 
-# czas obliczeń moze???

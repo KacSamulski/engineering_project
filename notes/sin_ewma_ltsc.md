@@ -108,7 +108,7 @@ $$
 LTSC_t = \exp\big(\hat S_t + T_t\big), \qquad \text{Excess}_t = \frac{P_t}{LTSC_t} - 1, \qquad D^{\text{exc}}_t = D_t\left(1 - \frac{LTSC_t}{P_t}\right),
 $$
 
-gdzie $D_t$ oznacza liczbę zgonów, a $D^{\text{exc}}_t$ – nadwyżkową liczbę zgonów. Iloraz $D_t / P_t$ jest ekspozycją populacji w tygodniu $t$, zatem $D_t \cdot LTSC_t / P_t$ jest oczekiwaną liczbą zgonów przy umieralności bazowej (sekcja 7.1).
+gdzie $D_t$ oznacza liczbę zgonów, a $D^{\text{exc}}_t$ – nadwyżkową liczbę zgonów. Iloraz $D_t / P_t$ jest ekspozycją populacji w tygodniu $t$, zatem $D_t \cdot LTSC_t / P_t$ jest oczekiwaną liczbą zgonów przy umieralności bazowej.
 
 ### 3.4. Ograniczenia wariantu podstawowego
 
@@ -216,7 +216,7 @@ Linię bazową i nadwyżkę wyznacza się jak w sekcji 3.3, podstawiając $\hat 
 * **Stały profil sezonowy.** Amplituda i faza harmonicznych są wspólne dla całego okresu. $T_t$ koryguje poziom, lecz nie kształt sezonu.
 * **Trend liniowy.** Krzywizna trendu długookresowego nie jest modelowana w $S_t$ i przechodzi do $T_t$.
 * **Efekty brzegowe.** W wariancie podstawowym dotyczą początku szeregu (warunek początkowy). W wariancie dwustronnym na obu krańcach jeden z przebiegów EWMA opiera się na niewielkiej liczbie obserwacji, przez co $T_t$ jest tam bardziej zmienne.
-* **Zależność od `span`.** Szacowana łączna nadwyżka istotnie zależy od `span`; wybór tego parametru wymaga uzasadnienia (sekcja 7.4).
+* **Zależność od `span`.** Szacowana łączna nadwyżka istotnie zależy od `span`; wybór tego parametru wymaga uzasadnienia.
 
 ---
 
@@ -224,3 +224,4 @@ Linię bazową i nadwyżkę wyznacza się jak w sekcji 3.3, podstawiając $\hat 
 
 * Serfling, R. E. (1963). Methods for current statistical analysis of excess pneumonia-influenza deaths. *Public Health Reports*, 78(6), 494–506.
 * Weron, R. (2006). *Modeling and Forecasting Electricity Loads and Prices: A Statistical Approach*. Wiley.
+* Huber, P. J., Ronchetti, E. M. (2009). *Robust Statistics* (wyd. 2). Wiley.

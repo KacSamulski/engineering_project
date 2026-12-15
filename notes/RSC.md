@@ -94,6 +94,3 @@ Aby metoda działała poprawnie w docelowym notatniku i pipeline'ie projektu, sz
 ## 7. Literatura
 
 * J. Janczura, S. Trück, R. Weron, R. C. Wolff (2013). *Identifying spikes and seasonal components in electricity spot price data: A guide to robust modeling.* Energy Economics, 38, 96–110.
-* R. Weron (2006). *Modeling and Forecasting Electricity Loads and Prices.* Wiley – podział na składowe LTSC i STSC.
-* P. J. Huber, E. M. Ronchetti (2009). *Robust Statistics.* Wiley – teoria estymatorów odpornych i punktu załamania mediany.
-* Human Mortality Database – *STMF: Methods Protocol* (`data/STMFNote.pdf`, `data/STMFmetadata.pdf`).

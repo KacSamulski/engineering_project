@@ -1,5 +1,5 @@
 # Regresja harmoniczno-splajnowa w normie $L_1$ (OLS medianowy / Robust OLS)
-  Przykład użycia: `notebooks/OLS_medianowy.ipynb`.
+Przykład użycia: `notebooks/OLS_medianowy.ipynb`.
 
 ---
 
@@ -47,7 +47,7 @@ $$
 
 ---
 
-## 3. Algorytm optymalizacji numerycznej
+## 4. Algorytm optymalizacji numerycznej
 
 W przeciwieństwie do klasycznego OLS, minimalizacja normy $L_1$ nie ma gotowego rozwiązania w postaci wzoru macierzowego, dlatego optymalne parametry wyznaczamy numerycznie:
 
@@ -57,9 +57,7 @@ W przeciwieństwie do klasycznego OLS, minimalizacja normy $L_1$ nie ma gotowego
 
 ---
 
----
-
-## 4. Parametry i ich dobór
+## 5. Parametry i ich dobór
 
 | Parametr | Wartość domyślna | Znaczenie |
 |---|---|---|
@@ -70,7 +68,7 @@ W przeciwieństwie do klasycznego OLS, minimalizacja normy $L_1$ nie ma gotowego
 
 ---
 
-## 7. Zalety i ograniczenia
+## 6. Zalety i ograniczenia
 
 * **Odporność jednoetapowa:** tłumi wpływ ekstremalnych pików i fal epidemicznych bez wprowadzania arbitralnych progów odcięcia.
 * **Spójność parametryczna z OLS:** wykorzystuje dokładnie tę samą macierz planu $\mathbf{M}$, więc różnice względem OLS wynikają wyłącznie z przejścia z normy $L_2$ na $L_1$.

@@ -16,7 +16,6 @@ from scr.automated_analysis.baseline_gen import (
     WEEKLY_YEAR_PERIOD,
     trend_functions,
 )
-# Dopasuj nazwę pliku, jeśli nazywa się inaczej niż metrics.py
 from scr.automated_analysis.metrics import (
     METRIC_GOALS,
     baseline_estim_metrics,
