@@ -23,9 +23,14 @@ Porównanie jest sparowane (każda metoda dostaje te same trajektorie), więc:
     od najlepszej o mniej niż CD, są od niej statystycznie nierozróżnialne,
   - test Wilcoxona (par) każdej metody z najlepszą, z poprawką Holma.
 
+Model generatora (--model, jak w run.py): model_domyslny czyta i zapisuje w outputs/,
+model_domyslny_2 i _3 w outputs/model_domyslny_N/.
+
 Uruchomienie (z katalogu głównego repozytorium):
     .venv/bin/python case_study/method_comparison/analyze.py
+    .venv/bin/python case_study/method_comparison/analyze.py --model model_domyslny_2
 """
+import argparse
 from pathlib import Path
 
 import matplotlib
@@ -219,6 +224,12 @@ def heatmaps(df: pd.DataFrame, title: str, path: Path):
 
 
 def main():
+    global OUTPUT_DIR
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--model", default="model_domyslny", choices=["model_domyslny", "model_domyslny_2", "model_domyslny_3"])
+    model = parser.parse_args().model
+    if model != "model_domyslny":
+        OUTPUT_DIR = OUTPUT_DIR / model
     data = {s: pd.read_csv(OUTPUT_DIR / f"{s}.csv.gz") for s in SCENARIOS if (OUTPUT_DIR / f"{s}.csv.gz").exists()}
     if not data:
         raise SystemExit("Brak wyników - najpierw uruchom run.py")
@@ -230,7 +241,7 @@ def main():
             groups["S0_domyslny / z pandemią"] = df[df["pandemic"]]
             groups["S0_domyslny / bez pandemii"] = df[~df["pandemic"]]
 
-    lines = ["# Porównanie metod – wyniki Monte Carlo", ""]
+    lines = ["# Porównanie metod – wyniki Monte Carlo", "", f"Model generatora: `{model}`.", ""]
     first = next(iter(data.values()))
     lines += [
         f"Ziarno: {int(first['seed'].iloc[0])}. Kryterium wyboru najlepszej metody: ranking wielokryterialny "

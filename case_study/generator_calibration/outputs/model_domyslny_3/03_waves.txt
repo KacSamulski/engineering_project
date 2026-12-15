@@ -1,0 +1,35 @@
+[model_domyślny_3]
+=== Dopasowanie kształtu fali generatora do epizodów ===
+                       szczyt  gamma      k  theta  tyg. do szczytu  FWHM    R2
+epizod                                                                         
+grypa 2000         2000-01-31   0.30  60.00   0.23            13.66   4.1  0.96
+grypa 2003         2003-03-03   0.17  60.00   0.19            10.98   3.3  0.93
+grypa 2009         2009-01-19   0.21  60.00   0.29            16.88   5.1  0.93
+grypa 2013         2012-12-31   0.14  12.42   0.53             6.05   4.2  0.58
+grypa 2015         2015-02-23   0.17   1.88   4.37             3.86  10.0  0.95
+grypa 2017         2017-01-09   0.27   5.88   1.26             6.16   6.5  0.92
+grypa 2018         2018-03-05   0.22  60.00   0.45            26.84   8.1  0.91
+grypa 2019         2019-02-11   0.10  60.00   0.32            18.80   5.7  0.76
+grypa 2023         2022-12-26   0.30  60.00   0.18            10.50   3.1  0.96
+grypa 2024         2023-12-18   0.16  22.81   1.76            38.46  19.3  0.81
+grypa 2025         2024-12-30   0.13   1.39   7.30             2.88  11.8  0.81
+grypa 2026         2026-02-02   0.18   2.58   3.54             5.60  10.6  0.72
+COVID jesień 2020  2020-11-02   0.84   2.38   2.64             3.63   7.4  0.96
+COVID wiosna 2021  2021-04-05   0.58  60.00   0.35            20.38   6.1  0.95
+COVID jesień 2021  2021-12-06   0.56   6.33   1.87             9.98  10.1  0.94
+(k = 60 to górna granica dopasowania: fala prawie symetryczna; k i theta osobno są słabo
+ identyfikowalne, stabilne są FWHM i amplituda)
+
+Grypa: gamma 0.10-0.30 (mediana 0.18), FWHM 3.1-19.3 (mediana 6.1) tyg.
+COVID: gamma 0.56-0.84, FWHM 6.1-10.1 tyg.
+
+Wyraźne fale 2000-2019 (>= 3 tyg. powyżej 10%): 6 w 20.0 lat = 0.30/rok -> p_wave ~ 0.0057 na tydzień
+
+Szczyty fal COVID: 2020-11-02, 2021-04-05, 2021-12-06
+Odstępy między szczytami (tyg.): 22, 35
+
+=== Przyjęte k ~ U(5, 15), theta ~ U(0.6, 1.4): szerokości fal (3000 losowań) ===
+                     count  mean  std  min   5%   50%   95%   max
+tyg. do szczytu     3000.0   9.0  3.6  2.5  3.9   8.5  15.9  19.4
+FWHM                3000.0   6.8  2.0  2.8  3.8   6.5  10.2  12.0
+czas > 10% szczytu  3000.0  12.7  3.7  5.2  7.0  12.2  19.2  22.2

@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import curve_fit
 
-from common import episodes, load_reference_series, relative_excess, wave_shape, wave_widths
+from common import MODEL_LABEL, episodes, load_reference_series, relative_excess, wave_shape, wave_widths
 
 warnings.filterwarnings("ignore")
 
@@ -53,6 +53,7 @@ def fit_window(seg: pd.Series):
     return p, r2
 
 
+print(f"[{MODEL_LABEL}]")
 rel = relative_excess(load_reference_series())
 
 rows = []

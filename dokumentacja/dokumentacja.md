@@ -561,3 +561,5 @@ Warto też porównać metody na danych innych krajów dostępnych w STMF oraz w 
 - Hastie, Tibshirani, Friedman (2009). The Elements of Statistical Learning
 - Serfling, R. E. (1963). Methods for current statistical analysis of excess pneumonia-influenza deaths. *Public Health Reports*, 78(6), 494–506.
 - Weron, R. (2006). *Modeling and Forecasting Electricity Loads and Prices: A Statistical Approach*. Wiley.
+
+## 11. Oświadczenie o wykorzystaniu sztucznej inteligencji

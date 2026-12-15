@@ -13,8 +13,13 @@ obserwowanego. Wynik nie zależy od liczby procesów.
 Ziarno domyślne 2027 jest inne niż ziarno 2026, na którym w case study dobrano progi
 MAD i histerezy oraz span sin-EWMA.
 
+Generator: --model model_domyslny (domyślny; wartości domyślne generatora w kodzie, wyniki w outputs/)
+albo model_domyslny_2 (kalibracja względem sin-EWMA z histerezą, scr/automated_analysis/presets.py,
+wyniki w outputs/model_domyslny_2/). Scenariusze nakładają swoje zmiany na parametry wybranego modelu.
+
 Uruchomienie (z katalogu głównego repozytorium):
     .venv/bin/python case_study/method_comparison/run.py
+    .venv/bin/python case_study/method_comparison/run.py --model model_domyslny_2
     .venv/bin/python case_study/method_comparison/run.py --n-sim 50 --scenarios S1_bez_pandemii
 """
 import argparse
@@ -37,16 +42,18 @@ from scr.automated_analysis.metrics import (  # noqa: E402
     excess_estim_metrics,
 )
 from scr.automated_analysis.monte_carlo_tester import MonteCarloTester  # noqa: E402
+from scr.automated_analysis.presets import PRESETS_ASCII  # noqa: E402
 from scr.estim_methods.iterative import DECOMPOSITIONS, IterativePipeline  # noqa: E402
 from scr.estim_methods.outlier_filters import OUTLIER_FILTERS  # noqa: E402
 
 OUTPUT_DIR = Path(__file__).resolve().parent / "outputs"
+DEFAULT_MODEL = "model_domyslny"
 DEFAULT_SEED = 2027
 DEFAULT_N_SIM = 500
 N_ITER = 3
 NO_FILTER = "Brak"
 
-# Scenariusze: zmiany względem domyślnych ustawień generatora (aplikacja = wartości domyślne)
+# Scenariusze: zmiany względem parametrów wybranego modelu generatora (model_domyslny = wartości domyślne w kodzie)
 SCENARIOS = {
     # Domyślny generator skalibrowany na STMF POL: pandemia w ok. 80% trajektorii
     "S0_domyslny": dict(n=1383, egen={}),
@@ -57,6 +64,11 @@ SCENARIOS = {
 }
 
 METHODS = [(d, f) for d in DECOMPOSITIONS for f in [NO_FILTER, *OUTLIER_FILTERS]]
+
+
+def output_dir(model: str) -> Path:
+    """model_domyslny zapisuje bezpośrednio w outputs/, pozostałe modele w podkatalogu."""
+    return OUTPUT_DIR if model == DEFAULT_MODEL else OUTPUT_DIR / model
 
 
 #region ===== metryki dodatkowe (okna) =====
@@ -110,9 +122,10 @@ def make_tester(scenario: str, seed: int):
     return MonteCarloTester(bgen_kwargs={"n": SCENARIOS[scenario]["n"]}, seed=seed)
 
 
-def run_task(scenario: str, decomp: str, filt: str, n_sim: int, seed: int) -> pd.DataFrame:
+def run_task(scenario: str, decomp: str, filt: str, n_sim: int, seed: int, model: str = DEFAULT_MODEL) -> pd.DataFrame:
     """Jedna metoda w jednym scenariuszu na n_sim trajektoriach."""
     cfg = SCENARIOS[scenario]
+    preset = PRESETS_ASCII[model]
     pipeline = IterativePipeline(
         DECOMPOSITIONS[decomp],
         None if filt == NO_FILTER else OUTLIER_FILTERS[filt],
@@ -127,7 +140,9 @@ def run_task(scenario: str, decomp: str, filt: str, n_sim: int, seed: int) -> pd
         baseline_estim_metrics=baseline_estim_metrics,
         excess_estim_metrics=excess_estim_metrics,
         base_comp_metrics=base_comp_metrics + WINDOW_METRICS,
-        egen_gen_kwargs=cfg["egen"],
+        bgen_gen_kwargs=preset["bgen_gen_kwargs"],
+        egen_gen_kwargs={**preset["egen_gen_kwargs"], **cfg["egen"]},
+        eps_kwargs=preset["eps_kwargs"],
     )
     elapsed = time.perf_counter() - t0
     df.insert(0, "scenario", scenario)
@@ -142,19 +157,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--n-sim", type=int, default=DEFAULT_N_SIM, help="liczba trajektorii na scenariusz")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    parser.add_argument("--model", default=DEFAULT_MODEL, choices=list(PRESETS_ASCII), help="parametry generatora")
+    parser.add_argument("--out-dir", type=Path, default=None, help="katalog wyników (domyślnie zależny od --model)")
     parser.add_argument("--scenarios", nargs="+", default=list(SCENARIOS), choices=list(SCENARIOS))
     parser.add_argument("--workers", type=int, default=os.cpu_count())
     args = parser.parse_args()
 
-    OUTPUT_DIR.mkdir(exist_ok=True)
+    out_dir = args.out_dir or output_dir(args.model)
+    out_dir.mkdir(parents=True, exist_ok=True)
     tasks = [(s, d, f) for s in args.scenarios for d, f in METHODS]
     print(f"{len(tasks)} zadań: {len(args.scenarios)} scenariusze × {len(METHODS)} metod, "
-          f"{args.n_sim} trajektorii, ziarno {args.seed}, procesy: {args.workers}", flush=True)
+          f"{args.n_sim} trajektorii, ziarno {args.seed}, model {args.model}, procesy: {args.workers}", flush=True)
 
     results = {s: [] for s in args.scenarios}
     t_start = time.perf_counter()
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        futures = {pool.submit(run_task, s, d, f, args.n_sim, args.seed): (s, d, f) for s, d, f in tasks}
+        futures = {pool.submit(run_task, s, d, f, args.n_sim, args.seed, args.model): (s, d, f) for s, d, f in tasks}
         for i, fut in enumerate(as_completed(futures), start=1):
             s, d, f = futures[fut]
             df = fut.result()
@@ -171,9 +189,9 @@ def main():
         df["seed"] = args.seed
         order = {method_name(d, f): i for i, (d, f) in enumerate(METHODS)}
         df = df.sort_values(["simulation_id", "pipeline"], key=lambda c: c.map(order) if c.name == "pipeline" else c)
-        path = OUTPUT_DIR / f"{s}.csv.gz"
+        path = out_dir / f"{s}.csv.gz"
         df.to_csv(path, index=False)
-        print(f"Zapisano {path.relative_to(REPO_ROOT)} ({len(df)} wierszy)")
+        print(f"Zapisano {path} ({len(df)} wierszy)")
 
     print(f"Czas całkowity: {time.perf_counter() - t_start:.0f} s")
 

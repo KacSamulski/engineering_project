@@ -1,0 +1,89 @@
+[model_domyślny_3]
+=== Długość szeregu ===
+n = 1383 tygodni (2000-2019: 1044)
+
+=== Linia bazowa ===
+średni poziom bazy: 0.01004
+trend: 0.00946 -> 0.01049  (zmiana x1.110 na cały szereg)
+zakres trendu: min 0.00921 (2001-12-24), maks. 0.01130 (2021-08-02), maks./min. x1.227
+sezonowość (log): min -0.085, maks. 0.092, maks. |.| 0.092
+  harmoniczna 1: amplituda 0.0831 (1.00 pierwszej)
+  harmoniczna 2: amplituda 0.0049 (0.06 pierwszej)
+  harmoniczna 3: amplituda 0.0060 (0.07 pierwszej)
+amplituda sezonowości w jednostkach bazy: ok. 0.00092
+
+średnie roczne względem 2000:
+date
+2000    1.000
+2001    0.974
+2002    0.970
+2003    0.983
+2004    0.978
+2005    0.997
+2006    1.001
+2007    1.019
+2008    1.022
+2009    1.039
+2010    1.022
+2011    1.015
+2012    1.039
+2013    1.041
+2014    1.019
+2015    1.069
+2016    1.052
+2017    1.095
+2018    1.121
+2019    1.110
+2020    1.303
+2021    1.423
+2022    1.232
+2023    1.128
+2024    1.124
+2025    1.123
+2026    1.173
+
+średnie roczne bazy względem 2000:
+date
+2000    1.000
+2001    0.992
+2002    0.993
+2003    1.001
+2004    1.010
+2005    1.018
+2006    1.025
+2007    1.044
+2008    1.051
+2009    1.044
+2010    1.042
+2011    1.047
+2012    1.052
+2013    1.048
+2014    1.053
+2015    1.068
+2016    1.081
+2017    1.096
+2018    1.114
+2019    1.136
+2020    1.181
+2021    1.213
+2022    1.199
+2023    1.168
+2024    1.154
+2025    1.146
+2026    1.150
+
+tygodnie oznaczone przez histerezę: 20.9% wszystkich, 17.9% w latach 2000-2019; pipeline: {'iterations': 3, 'converged': False}
+
+=== Szum (log-reszty w spokojnych tygodniach 2000-2019) ===
+sigma = 0.0320
+phi (AR(1)) = 0.464
+sigma z MAD na wszystkich tygodniach 2000-2019 (z małymi falami) = 0.0340
+
+=== Wrażliwość na n_iter pipeline'u (model_domyślny_3) ===
+n_iter =  3 (zbiega: False): trend 0.00921 - 0.01130 (x1.227), sezonowość 0.00092, sigma 0.0320, phi 0.464
+n_iter =  6 (zbiega: False): trend 0.00921 - 0.01108 (x1.203), sezonowość 0.00092, sigma 0.0318, phi 0.450
+n_iter = 10 (zbiega: True): trend 0.00921 - 0.01106 (x1.200), sezonowość 0.00092, sigma 0.0317, phi 0.450
+
+=== Przyjęte wartości domyślne ===
+wyznaczone z danych: min_y = 0.0092, max_y = 0.0113 (zakres trendu bazy zaokrąglony na zewnątrz do 4 miejsc), seasonality_amp = 0.00092, 3. harmoniczna = 0.072 pierwszej, sigma = 0.0320, phi = 0.464
+presets (model_domyślny_3): n = 1383; min_y = 0.0092, max_y = 0.0113; seasonality_amp = 0.0009; n_harmonics = 3; sigma = 0.032; phi = 0.46

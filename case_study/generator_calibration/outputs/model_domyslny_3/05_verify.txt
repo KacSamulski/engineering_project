@@ -1,0 +1,30 @@
+[dane liczone względem bazy: model_domyślny_3]
+=== Porównanie 1: bez pandemii, n = 1044 tygodni, 300 trajektorii ===
+                                     dane 2000-2019  model_domyślny (p_pandemic=0)  model_domyślny_3 (p_pandemic=0)
+mediana                                       0.002                          0.006                            0.006
+90. percentyl                                 0.075                          0.069                            0.073
+99. percentyl                                 0.193                          0.233                            0.206
+maksimum                                      0.283                          0.342                            0.315
+tyg. > 10%                                    0.065                          0.070                            0.070
+tyg. > 20%                                    0.010                          0.019                            0.012
+autokorelacja lag 1                           0.651                          0.677                            0.598
+epizody >10% / 1000 tyg.                     31.609                         23.946                           31.609
+epizody >10% (>=3 tyg.) / 1000 tyg.           5.747                          7.663                            6.705
+najdłuższy epizod >10%                        8.000                         10.000                            9.000
+najdłuższy epizod >20%                        4.000                          5.000                            3.500
+baza maks./min.                               1.478                          1.324                            1.426
+
+=== Porównanie 2: z pandemią, n = 1383 tygodni, 300 trajektorii ===
+                                     dane 2000-2026  model_domyślny (p_pandemic=0.8)  model_domyślny_3 (p_pandemic=0.8)
+mediana                                       0.004                            0.007                              0.008
+90. percentyl                                 0.095                            0.093                              0.093
+99. percentyl                                 0.501                            0.508                              0.472
+maksimum                                      0.991                            0.849                              0.799
+tyg. > 10%                                    0.093                            0.095                              0.094
+tyg. > 20%                                    0.035                            0.040                              0.032
+autokorelacja lag 1                           0.855                            0.837                              0.801
+epizody >10% / 1000 tyg.                     30.369                           25.307                             31.815
+epizody >10% (>=3 tyg.) / 1000 tyg.           7.954                            9.400                              9.400
+najdłuższy epizod >10%                       18.000                           16.000                             15.500
+najdłuższy epizod >20%                       15.000                           12.000                             12.000
+baza maks./min.                               1.478                            1.324                              1.428

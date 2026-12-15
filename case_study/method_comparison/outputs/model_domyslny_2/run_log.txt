@@ -1,0 +1,89 @@
+84 zadań: 3 scenariusze × 28 metod, 500 trajektorii, ziarno 2027, model model_domyslny_2, procesy: 8
+[  1/84] S0_domyslny          sin-EWMA | Brak                   2.8 s
+[  2/84] S0_domyslny          OLS | Brak                        3.6 s
+[  3/84] S0_domyslny          OLS | VPT1                        6.6 s
+[  4/84] S0_domyslny          sin-EWMA | VPT1                   3.1 s
+[  5/84] S0_domyslny          OLS | MAD jednostronny            6.6 s
+[  6/84] S0_domyslny          OLS | MAD                         6.9 s
+[  7/84] S0_domyslny          OLS | Histereza                   6.9 s
+[  8/84] S0_domyslny          sin-EWMA | RFD                    4.6 s
+[  9/84] S0_domyslny          OLS | RFD                         8.4 s
+[ 10/84] S0_domyslny          Wavelet 6 + RSC | Brak            2.5 s
+[ 11/84] S0_domyslny          sin-EWMA | MAD jednostronny       3.3 s
+[ 12/84] S0_domyslny          sin-EWMA | MAD                    3.5 s
+[ 13/84] S0_domyslny          sin-EWMA | Histereza              3.9 s
+[ 14/84] S0_domyslny          Wavelet 6 + RSC | VPT1            3.7 s
+[ 15/84] S0_domyslny          Wavelet 6 + RSC | RFD             5.2 s
+[ 16/84] S0_domyslny          Wavelet 6 + RSC | MAD             3.5 s
+[ 17/84] S0_domyslny          Wavelet 6 + RSC | MAD jednostronny    3.3 s
+[ 18/84] S0_domyslny          Wavelet 6 + RSC | Histereza       4.4 s
+[ 19/84] S0_domyslny          Robust OLS | Brak                13.1 s
+[ 20/84] S0_domyslny          OLS | MRS                        28.6 s
+[ 21/84] S0_domyslny          sin-EWMA | MRS                   25.1 s
+[ 22/84] S1_bez_pandemii      OLS | Brak                        3.8 s
+[ 23/84] S0_domyslny          Wavelet 6 + RSC | MRS            27.0 s
+[ 24/84] S1_bez_pandemii      OLS | RFD                         7.9 s
+[ 25/84] S1_bez_pandemii      OLS | VPT1                        6.5 s
+[ 26/84] S0_domyslny          Robust OLS | VPT1                36.6 s
+[ 27/84] S1_bez_pandemii      OLS | MAD                         6.6 s
+[ 28/84] S1_bez_pandemii      OLS | MAD jednostronny            6.6 s
+[ 29/84] S1_bez_pandemii      sin-EWMA | Brak                   2.4 s
+[ 30/84] S0_domyslny          Robust OLS | RFD                 42.8 s
+[ 31/84] S1_bez_pandemii      OLS | Histereza                   7.3 s
+[ 32/84] S0_domyslny          Robust OLS | MAD                 44.0 s
+[ 33/84] S1_bez_pandemii      sin-EWMA | RFD                    4.4 s
+[ 34/84] S1_bez_pandemii      sin-EWMA | VPT1                   3.1 s
+[ 35/84] S1_bez_pandemii      sin-EWMA | MAD                    3.4 s
+[ 36/84] S1_bez_pandemii      sin-EWMA | MAD jednostronny       3.5 s
+[ 37/84] S0_domyslny          Robust OLS | MAD jednostronny    46.6 s
+[ 38/84] S1_bez_pandemii      sin-EWMA | Histereza              4.4 s
+[ 39/84] S1_bez_pandemii      Wavelet 6 + RSC | Brak            4.3 s
+[ 40/84] S1_bez_pandemii      Wavelet 6 + RSC | VPT1            5.8 s
+[ 41/84] S1_bez_pandemii      Wavelet 6 + RSC | MAD             5.6 s
+[ 42/84] S1_bez_pandemii      Wavelet 6 + RSC | RFD             7.7 s
+[ 43/84] S1_bez_pandemii      Wavelet 6 + RSC | MAD jednostronny    5.2 s
+[ 44/84] S1_bez_pandemii      Wavelet 6 + RSC | Histereza       6.0 s
+[ 45/84] S0_domyslny          Robust OLS | Histereza           52.5 s
+[ 46/84] S1_bez_pandemii      Robust OLS | Brak                15.6 s
+[ 47/84] S1_bez_pandemii      OLS | MRS                        41.2 s
+[ 48/84] S0_domyslny          Robust OLS | MRS                 67.5 s
+[ 49/84] S1_bez_pandemii      sin-EWMA | MRS                   39.4 s
+[ 50/84] S2_krotka_historia   OLS | Brak                        3.1 s
+[ 51/84] S1_bez_pandemii      Wavelet 6 + RSC | MRS            37.8 s
+[ 52/84] S2_krotka_historia   OLS | RFD                         7.5 s
+[ 53/84] S2_krotka_historia   OLS | VPT1                        5.6 s
+[ 54/84] S2_krotka_historia   OLS | MAD                         5.5 s
+[ 55/84] S1_bez_pandemii      Robust OLS | VPT1                41.7 s
+[ 56/84] S2_krotka_historia   OLS | MAD jednostronny            5.5 s
+[ 57/84] S1_bez_pandemii      Robust OLS | RFD                 47.5 s
+[ 58/84] S2_krotka_historia   sin-EWMA | Brak                   1.8 s
+[ 59/84] S2_krotka_historia   OLS | Histereza                   5.9 s
+[ 60/84] S2_krotka_historia   sin-EWMA | VPT1                   2.5 s
+[ 61/84] S2_krotka_historia   sin-EWMA | RFD                    4.2 s
+[ 62/84] S2_krotka_historia   sin-EWMA | MAD                    2.6 s
+[ 63/84] S2_krotka_historia   sin-EWMA | MAD jednostronny       2.6 s
+[ 64/84] S2_krotka_historia   sin-EWMA | Histereza              2.7 s
+[ 65/84] S1_bez_pandemii      Robust OLS | MAD                 47.1 s
+[ 66/84] S2_krotka_historia   Wavelet 6 + RSC | Brak            2.0 s
+[ 67/84] S2_krotka_historia   Wavelet 6 + RSC | VPT1            2.6 s
+[ 68/84] S2_krotka_historia   Wavelet 6 + RSC | MAD             2.5 s
+[ 69/84] S2_krotka_historia   Wavelet 6 + RSC | RFD             4.4 s
+[ 70/84] S2_krotka_historia   Wavelet 6 + RSC | MAD jednostronny    2.6 s
+[ 71/84] S2_krotka_historia   Wavelet 6 + RSC | Histereza       2.8 s
+[ 72/84] S2_krotka_historia   OLS | MRS                        16.1 s
+[ 73/84] S2_krotka_historia   sin-EWMA | MRS                   11.6 s
+[ 74/84] S1_bez_pandemii      Robust OLS | MAD jednostronny    50.9 s
+[ 75/84] S2_krotka_historia   Wavelet 6 + RSC | MRS            11.4 s
+[ 76/84] S1_bez_pandemii      Robust OLS | Histereza           51.1 s
+[ 77/84] S2_krotka_historia   Robust OLS | Brak                14.2 s
+[ 78/84] S1_bez_pandemii      Robust OLS | MRS                 70.1 s
+[ 79/84] S2_krotka_historia   Robust OLS | VPT1                36.1 s
+[ 80/84] S2_krotka_historia   Robust OLS | MAD                 42.3 s
+[ 81/84] S2_krotka_historia   Robust OLS | RFD                 46.9 s
+[ 82/84] S2_krotka_historia   Robust OLS | MAD jednostronny    43.9 s
+[ 83/84] S2_krotka_historia   Robust OLS | Histereza           42.2 s
+[ 84/84] S2_krotka_historia   Robust OLS | MRS                 42.1 s
+Zapisano /Users/mako/Desktop/pr_iż_15/engineering_project/case_study/method_comparison/outputs/model_domyslny_2/S0_domyslny.csv.gz (14000 wierszy)
+Zapisano /Users/mako/Desktop/pr_iż_15/engineering_project/case_study/method_comparison/outputs/model_domyslny_2/S1_bez_pandemii.csv.gz (14000 wierszy)
+Zapisano /Users/mako/Desktop/pr_iż_15/engineering_project/case_study/method_comparison/outputs/model_domyslny_2/S2_krotka_historia.csv.gz (14000 wierszy)
+Czas całkowity: 188 s

@@ -1,0 +1,29 @@
+[model_domyślny_2] sigma szumu = 0.0352, próg piku = 3 sigma = 0.11
+Epizody log-nadwyżki > 0.11: 30, w tym krótkich (1-2 tyg.): 20
+  2003-03-03  2 tyg.  szczyt 18%  miesiąc 3
+  2005-03-14  1 tyg.  szczyt 12%  miesiąc 3
+  2006-06-12  1 tyg.  szczyt 14%  miesiąc 6
+  2006-07-10  1 tyg.  szczyt 14%  miesiąc 7
+  2006-07-24  1 tyg.  szczyt 12%  miesiąc 7
+  2007-07-16  1 tyg.  szczyt 23%  miesiąc 7
+  2010-06-07  1 tyg.  szczyt 18%  miesiąc 6
+  2010-07-12  1 tyg.  szczyt 24%  miesiąc 7
+  2012-07-02  1 tyg.  szczyt 13%  miesiąc 7
+  2012-07-23  1 tyg.  szczyt 12%  miesiąc 7
+  2013-04-01  1 tyg.  szczyt 15%  miesiąc 4
+  2015-08-03  1 tyg.  szczyt 14%  miesiąc 8
+  2018-07-30  1 tyg.  szczyt 14%  miesiąc 7
+  2019-06-10  1 tyg.  szczyt 15%  miesiąc 6
+  2020-08-10  1 tyg.  szczyt 12%  miesiąc 8
+  2021-06-14  2 tyg.  szczyt 14%  miesiąc 6
+  2022-09-26  1 tyg.  szczyt 12%  miesiąc 9
+  2024-12-30  1 tyg.  szczyt 13%  miesiąc 12
+  2026-02-02  2 tyg.  szczyt 17%  miesiąc 2
+  2026-06-29  1 tyg.  szczyt 15%  miesiąc 6
+
+wysokość: mediana 0.143, zakres 0.118-0.244
+lato (VI-VIII): 14, przełom roku (XII-I): 1
+częstość: 0.0145 na tydzień
+
+Obserwowana wysokość zawiera szum, a piki mniejsze niż próg nie są tu widoczne,
+więc zakres gamma_spike jest przesunięty w dół względem obserwowanego (wybór p_spike: 05_verify.py).
